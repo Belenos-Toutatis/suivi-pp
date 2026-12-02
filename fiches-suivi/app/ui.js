@@ -808,7 +808,7 @@ function kpisJour(date, sems, wi) {
     if (r) remplis++;
   }
   const profs = creneauxDu(S, date).flatMap(p => { const cr = creneau(S, sems, date, p), n = PERIODS[p];   /* créneau partagé : l'enseignant absent d'un des groupes */
-    return cr.absent ? [`${esc(cr.prof || cr.mat)} · ${esc(cr.mat)} (${n})`] : !cr.divise ? [] : [...cr.grp.filter(g => g.absent).map(g => `${esc(g.prof || g.mat)} · ${esc(g.mat)} (${n})`), ...(cr.baseAbsent ? [`${esc(cr.baseProf || cr.baseMat)} · ${esc(cr.baseMat)} (${n})`] : [])]; });
+    return cr.absent ? [cr.annule ? `${esc(cr.mat)} (${n}) : cours annulé` : `${esc(cr.prof || cr.mat)} · ${esc(cr.mat)} (${n})`] : !cr.divise ? [] : [...cr.grp.filter(g => g.absent).map(g => `${esc(g.prof || g.mat)} · ${esc(g.mat)} (${n})`), ...(cr.baseAbsent ? [`${esc(cr.baseProf || cr.baseMat)} · ${esc(cr.baseMat)} (${n})`] : [])]; });
   const eleves = S.eleves.map((e, s) => ({ e, a: absCreneaux(S, date, s) })).filter(x => x.e.nom.trim() && x.a.length && eleveActif(S, S.eleves.indexOf(x.e), date)).map(x => esc(x.e.nom));
   const prec = wi > 0 ? statsSemaine(S, sems, wi - 1) : null, cour = wi >= 0 ? statsSemaine(S, sems, wi) : null;
   const pc = v => (v == null ? "—" : Math.round(v * 100) + "\u202f%");
@@ -902,9 +902,9 @@ function ficheHTML(date, edit, part = null) {
   // enseignant absent : « ABSENT » en tête, pour qu'il reste lisible même si le nom est coupé ou imprimé sans couleur
   /* créneau partagé : l'enseignant absent d'un seul groupe est signalé à côté de son nom */
   const profTxt = c => !c.divise || c.absent ? c.prof : [...new Set([...c.grp.map(g => g.prof + (g.absent ? " (absent)" : "")), ...(c.baseMat ? [c.baseProf + (c.baseAbsent ? " (absent)" : "")] : [])].filter(x => x && x !== " (absent)"))].join(" / ");
-  const thProf = crs.map((c, i, _a, p = ps[i]) => `<th colspan="4" class="prof g0 ${c.absent ? "absent" : ""}${c.remplace ? " rempl" : ""}${tl((c.absent ? "ABSENT – " : "") + profTxt(c), 15, 19)}" title="${c.prof ? `Enseignant en ${PERIODS[p]}\n**${esc(profTxt(c))}**${c.remplace ? "\n• remplaçant ce jour-là" : ""}${c.absent ? "\n• absent : pas de cours" : ""}` : ""}">${c.absent ? "ABSENT – " : ""}${esc(profTxt(c))}${edit && c.mat ? `<button type="button" class="rempl-b no-print" data-rempl="${p}" title="Absent ou remplacé ?\n• enseignant absent\n• remplacé par un collègue (autre matière possible)" aria-label="Enseignant absent ou remplacé en ${PERIODS[p]}">✎</button>` : ""}</th>`).join("");
+  const thProf = crs.map((c, i, _a, p = ps[i]) => `<th colspan="4" class="prof g0 ${c.absent ? "absent" : ""}${c.remplace ? " rempl" : ""}${tl((c.absent ? (c.annule ? "ANNULÉ – " : "ABSENT – ") : "") + profTxt(c), 15, 19)}" title="${c.prof ? `Enseignant en ${PERIODS[p]}\n**${esc(profTxt(c))}**${c.remplace ? "\n• remplaçant ce jour-là" : ""}${c.absent ? (c.annule ? "\n• cours annulé : pas de cours" : "\n• absent : pas de cours") : ""}` : ""}">${c.absent ? (c.annule ? "ANNULÉ – " : "ABSENT – ") : ""}${esc(profTxt(c))}${edit && c.mat ? `<button type="button" class="rempl-b no-print" data-rempl="${p}" title="Absent, annulé ou remplacé ?\n• enseignant absent\n• cours annulé (l’enseignant est là)\n• remplacé par un collègue (autre matière possible)" aria-label="Enseignant absent ou remplacé en ${PERIODS[p]}">✎</button>` : ""}</th>`).join("");
   const trAbs = edit ? `<tr class="no-print"><th colspan="2" class="lab">Enseignant absent ?</th>${crs.map((c, i, _a, p = ps[i]) => `<th colspan="4" class="g0"${c.mat ? ` data-pabsth="${p}"` : ""}>${c.mat
-    ? `<label class="pabs" title="Enseignant absent\nPas de cours sur ce créneau : ses cases ne sont pas à remplir.\n• Astuce : glisser sur plusieurs cases « absent » les coche d’un coup"><input type="checkbox" data-pabs="${p}" ${c.absent ? "checked" : ""} aria-label="Enseignant absent en ${PERIODS[p]}"> absent</label>` : ""}</th>`).join("")}</tr>` : "";
+    ? `<label class="pabs" title="Enseignant absent\nPas de cours sur ce créneau : ses cases ne sont pas à remplir.\n• Astuce : glisser sur plusieurs cases « absent » les coche d’un coup"><input type="checkbox" data-pabs="${p}" ${c.absent ? "checked" : ""} aria-label="${c.annule ? "Cours annulé" : "Enseignant absent"} en ${PERIODS[p]}"> ${c.annule ? "annulé" : "absent"}</label>` : ""}</th>`).join("")}</tr>` : "";
   // à l'écran, un clic sur un code (TB, S…) met tout le cours dans ce code
   const thCodes = crs.map((c0, i, _a, p = ps[i]) => codes.map((c, k) => `<th class="code ${k ? "" : "g0"}" data-col="${p}.${k}">${edit && !off && c0.mat && !c0.absent
     ? `<button type="button" class="col-b" data-colx="${p}.${k}" title="Tout le cours ${PERIODS[p]} en ${c}\n• Toutes les cases « ${c} » de ce cours sont cochées, pour les élèves présents\n• Cliquer à nouveau les efface" aria-label="Mettre tout le cours ${PERIODS[p]}${c0.mat ? " " + esc(c0.mat) : ""} en ${c}">${c}</button>` : c}</th>`).join("")).join("");
@@ -2115,7 +2115,7 @@ async function editerCreneau(d, p, ind = null) {
   /* « Autre activité » (v1.96.0) : une sortie, une formation… à la place du cours, avec ou sans enseignant, sur un ou plusieurs
      créneaux du jour d'un coup. Même donnée qu'un remplacement (j.mat, j.prof) : une activité est un cours remplacé sans enseignant imposé. */
   const part = j0.act && j0.act[p];   /* activité d'une partie de la classe (v1.96.1) */
-  const etat = part ? "act" : cr.absent ? "absent" : j0.prof && j0.prof[p] && !(j0.mat && p in j0.mat && !ordreMatieres(S).includes(j0.mat[p])) ? "rempl" : j0.mat && p in j0.mat ? (ordreMatieres(S).includes(j0.mat[p]) ? "rempl" : "act") : "normal";
+  const etat = part ? "act" : cr.absent ? (coursAnnule(S, d, p) ? "annule" : "absent") : j0.prof && j0.prof[p] && !(j0.mat && p in j0.mat && !ordreMatieres(S).includes(j0.mat[p])) ? "rempl" : j0.mat && p in j0.mat ? (ordreMatieres(S).includes(j0.mat[p]) ? "rempl" : "act") : "normal";
   const jourCr = creneauxDu(S, d).map(q => ({ q, m: creneau(S, sems, d, q).mat || (w && dj < nbJours(S) ? edtPour(S, d)[w.type][dj][q].mat : "") })).filter(x => x.m);
   const nomsAct = [...new Set([...S.classeEleves, ...S.eleves, ...S.individuels].map(e => (e.nom || "").trim()).filter(Boolean).map(n => n))].filter((n, i, l) => l.findIndex(x => cleNom(x) === cleNom(n)) === i).sort((a, b) => a.localeCompare(b, "fr"));
   /* d'office : les inscrits de l'activité ; ouverte depuis une fiche individuelle sans activité de la classe, cet élève seul */
@@ -2127,6 +2127,7 @@ async function editerCreneau(d, p, ind = null) {
   const html = `${avecEl ? `<div class="crn"><label class="crn-o"><input type="checkbox" id="crn-el"${elAbs ? " checked" : ""}><span><b>${esc(ind.nom || "Élève")} : absent(e) à ce cours</b><small>ne compte ni dans la réussite ni dans la retenue ; noté sur toutes ses fiches (toute la journée : clic sur le jour)</small></span></label></div>` : ""}<div class="crn">
     <label class="crn-o"><input type="radio" name="crn" value="normal"${etat === "normal" ? " checked" : ""}><span><b>Cours normal</b><small>${edtMat ? `${esc(edtMat)}${edtProf ? " – " + esc(edtProf) : ""} (emploi du temps)` : "pas de cours à l’emploi du temps"}</small></span></label>
     <label class="crn-o"><input type="radio" name="crn" value="absent"${etat === "absent" ? " checked" : ""}><span><b>Enseignant absent</b><small>pas de cours : rien à noter sur ce créneau, sur toutes les fiches</small></span></label>
+    <label class="crn-o"><input type="radio" name="crn" value="annule"${etat === "annule" ? " checked" : ""}><span><b>Cours annulé</b><small>l’enseignant est là, mais le cours n’a pas lieu (réunion, examen, conseil…) : rien à noter sur ce créneau, sur toutes les fiches</small></span></label>
     <label class="crn-o"><input type="radio" name="crn" value="rempl"${etat === "rempl" ? " checked" : ""}><span><b>Remplacé</b><small>par un collègue de la classe dans une autre matière, ou par un collègue qui n’a pas la classe</small></span></label>
     <div class="crn-r"><label class="champ">Enseignant <input type="text" id="crn-prof" list="crn-profs" value="${esc((j0.prof && j0.prof[p]) || (etat === "rempl" ? cr.prof : ""))}" placeholder="ex. Mme LIMANDE" autocomplete="off"></label>
       <label class="champ">Matière ou activité <input type="text" id="crn-mat" list="crn-mats" value="${esc(etat === "rempl" ? cr.mat : edtMat || "")}" placeholder="ex. Permanence" autocomplete="off"></label>
@@ -2158,8 +2159,8 @@ async function editerCreneau(d, p, ind = null) {
       valider: v => v.etat === "rempl" && !v.prof && !(v.mat && v.mat !== edtMat) ? "Indiquez au moins l’enseignant ou la matière du remplacement." : v.etat === "act" && !v.act ? "Indiquez l’activité (ex. Sortie au cinéma)." : v.etat === "act" && v.pour === "eleves" && !v.actEl.length ? "Cochez les élèves qui ont cette activité (ou choisissez « toute la classe »)." : "" }, { ok: "Enregistrer" });
   if (!v) return;
   const j = jour(S, d, true);
-  if (v.etat === "absent") {
-    if (!(await annulerCours(d, [p]))) return;
+  if (v.etat === "absent" || v.etat === "annule") {
+    if (!(await annulerCours(d, [p], v.etat === "annule"))) return;
     delete j.prof[p]; delete j.mat[p];
   } else if (v.etat === "rempl") {
     delete j.profAbs[p];
@@ -2176,12 +2177,12 @@ async function editerCreneau(d, p, ind = null) {
     if (!Object.keys(j.act).length) delete j.act;
   } else { delete j.profAbs[p]; delete j.prof[p]; delete j.mat[p]; }
   if (v.etat !== "act" && j.act) { delete j.act[p]; if (!Object.keys(j.act).length) delete j.act; }
-  const cur = avecEl ? ABS_PRESETS.jour.filter(x => absIndiv(S, ind, d, x)) : [], change = avecEl && v.etat !== "absent" && v.el !== elAbs;
+  const cur = avecEl ? ABS_PRESETS.jour.filter(x => absIndiv(S, ind, d, x)) : [], change = avecEl && v.etat !== "absent" && v.etat !== "annule" && v.el !== elAbs;
   if (change && !(await fixerAbsIndiv(ind, d, v.el ? [...cur, p] : cur.filter(x => x !== p)))) { commit(); return; }
   commit();
   if (change && v.etat === etat) { toast(`${ind.nom} : ${v.el ? "absent(e)" : "présent(e)"} en ${PERIODS[p]}. Ctrl+Z pour annuler.`, 5000); return; }
   if (v.etat === "act") { toast(`${v.actPs.sort((a, b) => ORDRE_P.indexOf(a) - ORDRE_P.indexOf(b)).map(q => PERIODS[q]).join(", ")} : ${v.act}${v.actProf ? " avec " + v.actProf : ""}${v.pour === "eleves" ? ` (${v.actEl.length === 1 ? v.actEl[0] : nbMot(v.actEl.length, "élève")} ; les autres ont cours)` : ""}. Ctrl+Z pour annuler.`, 5000); return; }
-  toast(v.etat === "absent" ? `${PERIODS[p]} : enseignant absent.` : v.etat === "rempl" ? `${PERIODS[p]} : remplacé${v.prof ? " par " + v.prof : ""}${p in j.mat ? " (" + j.mat[p] + ")" : ""}.` : `${PERIODS[p]} : cours normal.`, 5000);
+  toast(v.etat === "absent" ? `${PERIODS[p]} : enseignant absent.` : v.etat === "annule" ? `${PERIODS[p]} : cours annulé.` : v.etat === "rempl" ? `${PERIODS[p]} : remplacé${v.prof ? " par " + v.prof : ""}${p in j.mat ? " (" + j.mat[p] + ")" : ""}.` : `${PERIODS[p]} : cours normal.`, 5000);
 }
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-crn]")) { e.preventDefault(); e.target.click(); } });   /* cours d’un créneau : aussi au clavier */
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-crn]"); if (!t || !S) return; const [d, p] = t.dataset.crn.split("|"); editerCreneau(d, Number(p), t.dataset.crni !== undefined ? S.individuels[t.dataset.crni] || null : null); });
@@ -2201,15 +2202,15 @@ async function effacerCoursAnnules() {
   x.forEach(([j, k]) => delete j.x[k]); cl.forEach(([j, k]) => delete j.cl[k]); ind.forEach(([i, k]) => delete i.saisies[k]);
   return true;
 }
-async function annulerCours(d, ps) {
+async function annulerCours(d, ps, annule = false) {   /* annule (v1.97.0) : cours annulé, l'enseignant n'est pas absent */
   const j = jour(S, d, true), dans = k => ps.includes(Number(k));
   const x = Object.keys(j.x || {}).filter(k => dans(k.split(".")[2])), cl = Object.keys(j.cl || {}).filter(k => dans(k.split(".")[1]));
   const ind = S.individuels.flatMap(i => ps.filter(p => i.saisies[`${d}.${p}`]).map(p => [i, p]));
   const lignes = [ind.length && `• les codes de ${nbMot(new Set(ind.map(([i]) => i)).size, "suivi individuel", "suivis individuels")} (${[...new Set(ind.map(([i]) => i.nom || "élève"))].join(", ")})`,   /* ordre individuelles → collectives → classe ; la boîte échappe elle-même le texte */
     x.length && `• ${x.length} croix sur la fiche collective`, cl.filter(k => j.cl[k].replace(CODE_ABSENT, "")).length && `• des codes de ${nbMot(cl.filter(k => j.cl[k].replace(CODE_ABSENT, "")).length, "élève")} sur la fiche de classe`].filter(Boolean);
-  if (lignes.length && !(await demander("Enseignant absent", `Des saisies existent déjà sur ${ps.length > 1 ? "ces créneaux" : "ce créneau"} :\n${lignes.join("\n")}\n\nCours annulé : les effacer et marquer l’enseignant absent ?`, { ok: "Effacer et marquer absent", danger: true }))) return false;
+  if (lignes.length && !(await demander(annule ? "Cours annulé" : "Enseignant absent", `Des saisies existent déjà sur ${ps.length > 1 ? "ces créneaux" : "ce créneau"} :\n${lignes.join("\n")}\n\nCours annulé : les effacer${annule ? "" : " et marquer l’enseignant absent"} ?`, { ok: annule ? "Effacer et annuler le cours" : "Effacer et marquer absent", danger: true }))) return false;
   x.forEach(k => delete j.x[k]); cl.forEach(k => delete j.cl[k]); ind.forEach(([i, p]) => delete i.saisies[`${d}.${p}`]);
-  ps.forEach(p => { j.profAbs[p] = true; });
+  ps.forEach(p => { j.profAbs[p] = annule ? "annule" : true; });
   return true;
 }
 /* ---------- absence d'un élève : notée une fois, sur toutes ses fiches (v1.94.0) ----------

@@ -292,6 +292,19 @@ jour n'est pas une matière de la classe s'affiche comme activité. Livré vite 
     remise) : verts le 25/11, en échec le 27/11, sur toutes les versions. Date figée dans les deux tests. Tout nouveau test qui lit un
     avis, une retenue « en cours » ou une fiche « à venir » fige `aujourdhui`.
 
+### Cours annulé sans que l'enseignant soit absent (v1.97.0, demandé le 2026-12-03)
+
+L'utilisateur : *« un cours peut juste être annulé, sans que l'enseignant soit absent »*. Choix **Cours annulé** de la fenêtre d'un
+créneau (`editerCreneau`), entre « Enseignant absent » et « Remplacé » : l'enseignant est là, mais le cours n'a pas lieu (réunion,
+examen, conseil…). Même effet qu'un enseignant absent sur toutes les fiches (pas de cours, rien à noter, ni réussite ni retenue ;
+les saisies déjà faites s'effacent après confirmation, `annulerCours(d, ps, annule)`), seul le libellé change : « annulé » (fiche de
+classe), « ANNULÉ – » et case « annulé » (fiche collective), « … : cours annulé » (fiche individuelle), « … (M3) : cours annulé »
+dans les absences du jour.
+- Donnée : `jours[d].profAbs[p] = "annule"` (`true` = enseignant absent). `normalizeState` garde « annule », toute autre valeur vraie
+  vaut `true` ; une version plus ancienne y voit un enseignant absent, le cours reste annulé. `creneau()` pose `annule`
+  (`coursAnnule`), `coursPour` le garde. La case « absent » de la fiche collective l'enlève comme une absence.
+- Démonstration : musique du jeudi 26/11 annulée. Test : `fiches-suivi/e2e_cours_annule.js`.
+
 ### Absence d'un élève : notée une fois, sur toutes ses fiches (v1.94.0, demandé le 2026-11-25)
 
 L'utilisateur : *« ajoute-le, pour tous les types de fiches de suivi »*. Une absence se note depuis n'importe quelle fiche et vaut pour

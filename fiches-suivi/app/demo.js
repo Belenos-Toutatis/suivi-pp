@@ -44,6 +44,9 @@ function demoState() {
   // MOSTOWSKI Michał absent en M2 le 08/12
   { const date = "2026-11-19"; const j = jour(st, date, true);
     for (let p = 0; p < 7; p++) if (creneau(st, sems, date, p).mat === "Allemand") j.profAbs[p] = true; }
+  // Cours annulé sans que l'enseignant soit absent (v1.97.0) : musique du jeudi 26/11 (répétition du concert de Noël)
+  { const date = "2026-11-26"; const j = jour(st, date, true);
+    for (let p = 0; p < 7; p++) if (creneau(st, sems, date, p).mat === "Éd. Musicale") j.profAbs[p] = "annule"; }
   jour(st, "2026-11-24", true).abs[2] = [0, 1, 2, 3, 4, 5, 6];
   jour(st, "2026-12-03", true).abs[1] = [4, 5, 6];
   jour(st, "2026-12-08", true).abs[4] = [1];          // MOSTOWSKI Michał absent sur un seul créneau (M2, rendez-vous)

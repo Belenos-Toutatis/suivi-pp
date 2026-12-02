@@ -135,7 +135,7 @@ const TUTO = [
       faire: "Saisie rapide : choisissez un code dans la palette, puis cliquez (ou cliquez-glissez) les cases ; un 2e clic sur ce code le désélectionne. Sans code choisi, un clic choisit la case, puis tapez la lettre du code. Au clavier : flèches, la lettre du code, Espace pour l’élève suivant. « ☰ Choisir » pour mettre plusieurs codes dans une case." },
     { route: "#classesem", cible: "td.cs-mat.crn-b", titre: "3. Enseignant absent ou remplacé",
       but: "Un collègue absent : pas de cours, rien à noter. Un collègue remplacé : par un collègue de la classe dans une autre matière, ou par quelqu’un qui n’a pas la classe.",
-      faire: "Cliquez la matière du créneau (ici, ou la matière sur une fiche individuelle, ou le ✎ de la fiche collective) : « Enseignant absent » ou « Remplacé » avec l’enseignant et la matière, même s’ils ne sont pas dans les listes. Toutes les fiches en tiennent compte." },
+      faire: "Cliquez la matière du créneau (ici, ou la matière sur une fiche individuelle, ou le ✎ de la fiche collective) : « Enseignant absent », « Cours annulé » ou « Remplacé » avec l’enseignant et la matière, même s’ils ne sont pas dans les listes. Toutes les fiches en tiennent compte." },
     { route: "#classesem", cible: ".cs-resp", titre: "4. Le responsable du jour",
       but: "L’élève qui porte la fiche d’un cours à l’autre, imprimé en haut de la fiche.",
       faire: "Indiquez-le pour chaque jour (ou laissez vide pour l’écrire à la main)." },

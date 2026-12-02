@@ -422,7 +422,7 @@ function normalizeState(st) {
     for (const [p, v] of Object.entries(obj(j.mat))) if (okP(p)) n.mat[p] = str(v);
     for (const [p, v] of Object.entries(obj(j.salle))) if (okP(p)) n.salle[p] = str(v);
     for (const [p, v] of Object.entries(obj(j.prof))) if (okP(p) && str(v).trim()) n.prof[p] = str(v);
-    for (const [p, v] of Object.entries(obj(j.profAbs))) if (okP(p) && v) n.profAbs[p] = true;
+    for (const [p, v] of Object.entries(obj(j.profAbs))) if (okP(p) && v) n.profAbs[p] = v === "annule" ? "annule" : true;   /* "annule" (v1.97.0) : cours annulé, enseignant présent */
     for (const [s, v] of Object.entries(obj(j.abs))) {
       if (!okS(s)) continue;
       const l = (typeof v === "string" ? ABS_PRESETS[v] || [] : arr(v)).filter(p => Number.isInteger(p) && p >= 0 && p < NB_P);
@@ -581,6 +581,10 @@ function absIndiv(st, ind, d, p) {
 /** Absence longue d'un enseignant (du … au …), avec un remplaçant éventuel ; undefined s'il n'est pas absent ce jour-là. */
 const absenceLongue = (st, prof, date) => (prof ? (st.absencesProf || []).find(a => a.prof && a.prof.trim() === String(prof).trim() && a.du && a.au && date >= a.du && date <= a.au) : undefined);   // les deux dates sont nécessaires
 function profAbsent(st, date, p) { const j = st.jours[date]; return !!(j && j.profAbs && j.profAbs[p]); }
+/* Cours annulé sans que l'enseignant soit absent (v1.97.0, demandé le 2026-12-03) : rangé dans profAbs avec la valeur "annule"
+   (true = enseignant absent). Les deux font la même chose (pas de cours, rien à noter, sur toutes les fiches) ; seul le libellé
+   change. Une version plus ancienne y voit un enseignant absent : le cours reste annulé. */
+function coursAnnule(st, date, p) { const j = st.jours[date]; return !!(j && j.profAbs && j.profAbs[p] === "annule"); }
 function eleveActif(st, s, date) {
   const e = st.eleves[s]; if (!e || !e.nom.trim()) return false;
   return !(e.debut && date < e.debut) && !(e.fin && date > e.fin);
@@ -615,6 +619,7 @@ function creneau(st, sems, date, p) {
   const absL = !remplace && mat ? absenceLongue(st, prof, date) : null;
   if (absL && absL.remplacant) { prof = absL.remplacant; remplace = true; }
   const r = { mat, salle, prof, remplace, forced, absent: !!mat && (profAbsent(st, date, p) || (!!absL && !absL.remplacant)), grp: [], divise: false, baseMat: mat, baseSalle: salle, baseProf: mat ? prof : "", demi: demi ? demi.label || (demi.moment === "matin" ? "matinée sans cours" : "après-midi sans cours") : "" };
+  r.annule = r.absent && coursAnnule(st, date, p);   /* cours annulé, enseignant présent (v1.97.0) */
   const act = !off && j && j.act && j.act[p];   /* activité d'une partie de la classe (v1.96.1) : lue élève par élève par coursPour */
   if (act && Array.isArray(act.noms)) { r.actEl = {}; for (const n of act.noms) r.actEl[cleNom(n)] = { mat: act.mat, prof: act.prof || "" }; r.actPart = act; }
   if (grp.length) {          // créneau partagé entre groupes ou options : libellé pour toute la classe, cours de chaque élève avec coursPour()
@@ -623,7 +628,7 @@ function creneau(st, sems, date, p) {
     r.mat = [...r.grp.map(x => x.g === x.mat ? x.mat : `${x.mat} (${x.g})`), ...(mat ? [`${mat} (les autres)`] : [])].join(" / ");
     r.prof = [...new Set([...r.grp.map(x => x.prof), ...(mat ? [prof] : [])].filter(Boolean))].join(" / ");
     r.salle = [...new Set([...r.grp.map(x => x.salle), salle].filter(Boolean))].join(" / ");
-    r.absent = profAbsent(st, date, p); r.baseAbsent = !!absL && !absL.remplacant;   /* absence longue de l'enseignant des autres élèves : seulement leur cours */
+    r.absent = profAbsent(st, date, p); r.annule = coursAnnule(st, date, p); r.baseAbsent = !!absL && !absL.remplacant;   /* absence longue de l'enseignant des autres élèves : seulement leur cours */
   }
   return r;
 }
@@ -640,7 +645,7 @@ function coursPour(cr, grps, nom) {
   if (!cr.divise) return cr;
   if (!grps) return cr.grp.every(g => g.absent) && (!cr.baseMat || cr.baseAbsent) ? { ...cr, absent: true } : cr;   /* élève hors de la liste de la classe : annulé si tous les cours du créneau le sont */
   const m = cr.grp.find(x => grps.includes(x.g));
-  return m ? { ...cr, mat: m.mat, salle: m.salle || cr.baseSalle, prof: m.prof, groupe: m.g, absent: cr.absent || !!m.absent } : { ...cr, mat: cr.baseMat, salle: cr.baseSalle, prof: cr.baseProf, groupe: "", absent: cr.baseMat ? cr.absent || !!cr.baseAbsent : false };
+  return m ? { ...cr, mat: m.mat, salle: m.salle || cr.baseSalle, prof: m.prof, groupe: m.g, absent: cr.absent || !!m.absent, annule: !!cr.annule } : { ...cr, mat: cr.baseMat, salle: cr.baseSalle, prof: cr.baseProf, groupe: "", absent: cr.baseMat ? cr.absent || !!cr.baseAbsent : false };
 }
 /** Renomme une matière partout où elle sert (emploi du temps, cours remplacés). */
 function renommerMatiere(st, ancien, nouveau) {
