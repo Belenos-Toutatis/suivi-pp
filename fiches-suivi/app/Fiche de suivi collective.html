@@ -1291,7 +1291,11 @@ table.somm-el td.tend { color: var(--muted); font-size: 12px; }
 #boite .imp-gr { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0 8px; display: grid; gap: 6px; }
 #boite .imp-gl { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 8px; align-items: center; } #boite .imp-gl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #boite .imp-noms li.maj { color: var(--accent); }
-.indiv-parallele { margin-top: 14px; } table.evol.par td a { text-decoration: none; color: inherit; } table.evol.par th.l a { color: inherit; text-decoration: none; font-weight: 600; }
+.indiv-parallele { margin-top: 14px; } .indiv-parallele > .row { flex-wrap: wrap; gap: 8px; }
+table.evol.par tr.el > th, table.evol.par tr.el > td { border-top: 2px solid var(--ink); font-weight: 600; }
+table.evol.par tr.obj th.l { font-weight: 400; font-size: 12.5px; padding-left: 26px; color: var(--muted); } table.evol.par tr.obj th.l .num { color: var(--ink); }
+table.evol.par tr.obj td { font-size: 12.5px; } table.evol.par tr.obj .pn { font-size: 12px; }
+.obj-etat { font-size: 12px; font-weight: 600; white-space: nowrap; } .obj-etat.ok { color: var(--pa-v-t, #1e6b3a); } .obj-etat.al { color: var(--danger, #a3262a); } table.evol.par td a { text-decoration: none; color: inherit; } table.evol.par th.l a { color: inherit; text-decoration: none; font-weight: 600; }
 table.evol.par .fl { font-size: 11px; margin-left: 3px; }
 /* fiche de classe : palette de saisie rapide, semaine après semaine */
 .pal-cl .pal-c { min-width: 0; display: inline-flex; gap: 5px; align-items: center; background: var(--paper); } .pal-cl .pal-c small { font-size: 12px; }
@@ -6768,6 +6772,10 @@ function courbeParallele(d) {
     <line x1="${g}" x2="${W - dr}" y1="${y(fin)}" y2="${y(fin)}" stroke="#2b6b3d" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${W - dr}" y="${y(fin) - 4}" text-anchor="end" font-size="10.5" fill="#2b6b3d">fin du suivi : ${S.finSuiviIndiv.seuil} %</text>
     ${d.cols.map((c, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#667">S${c.w.num}</text>`).join("")}${lignes}</svg>`;
 }
+let parObjectif = true;              // « Tous les suivis » : détail par objectif sous chaque élève (v1.99.0) ; false = ensemble seulement
+try { if (localStorage.getItem(LS_KEY + "-parobj") === "0") parObjectif = false; } catch (e) { /* stockage indisponible */ }
+document.addEventListener("click", e => { const b = S && e.target.closest && e.target.closest("[data-parobj]"); if (!b) return;
+  parObjectif = b.dataset.parobj === "1"; try { localStorage.setItem(LS_KEY + "-parobj", parObjectif ? "1" : "0"); } catch (e2) { /* stockage indisponible */ } render(); });
 /** Vue d'ensemble : courbes superposées et tableau élèves × semaines (réussite de l'ensemble des objectifs de chaque fiche), avis sur le maintien. */
 function paralleleIndivHTML(imprime) {
   const d = donneesParallele();
@@ -6777,15 +6785,25 @@ function paralleleIndivHTML(imprime) {
       const ev = f.g !== null && prec !== null ? evolution(f.g, prec) : ""; if (f.g !== null) { prec = f.g; vals.push(f.g); }
       return `<td>${imprime ? "" : `<a href="#indiv/${esc(sv.ind.id)}:${f.c.fin}" title="${esc(sv.ind.nom)} · fiche du ${fmtDM(f.c.debut)} au ${fmtDM(f.c.fin)}\n• réussite : ${pctTxt(f.g)}${f.gI ? `\n• ${f.gI} « ${esc(S.codage[3].code)} »` : ""}\n• ${f.n} cours notés\nClic : ouvrir la fiche">`}<span class="pn${NIV_CLASSE[niveauReussite(S, f.g, f.gI)] || ""}">${pctTxt(f.g)}</span>${ev && ev !== "=" ? `<span class="fl ${/[↑↗]/.test(ev) ? "up" : "dn"}">${ev}</span>` : ""}${imprime ? "" : "</a>"}</td>`; }).join("");
     const t = tendanceIndiv(vals);
-    return `<tr><th class="l" scope="row">${legendeSerie(sv.k, COUL_EL[sv.k % COUL_EL.length])}${imprime ? esc(sv.ind.nom) : `<a href="#indiv/${esc(sv.ind.id)}">${esc(sv.ind.nom) || "<i>élève à indiquer</i>"}</a>`}</th>${cases}
-      <td class="tend" title="Tendance\nMoyenne des 2 dernières fiches comparée aux 2 précédentes.">${t === null ? "" : `${flecheTendance(t)} ${ptsTxt(t)}`}</td><td><span class="avis-chip ${sv.avis.niv}" title="${sv.avis.titre}\n${sv.avis.sous ? esc(sv.avis.sous) + "\n" : ""}• règle : ${esc(sv.avis.regle)}">${sv.avis.titre}</span></td></tr>`; }).join("");
+    /* détail par objectif (v1.99.0) : une ligne par objectif sous celle de l'élève, mêmes semaines, même pastille, sa tendance et son état */
+    const objs = !parObjectif ? "" : sv.ind.objectifs.map((o, k) => { let pr = null; const vs = [];
+      const cs = d.cols.map(c => { const f = sv.par.get(c.wi), v = f ? f.v[k] : undefined; if (v === undefined) return `<td class="vide">—</td>`; if (v === null) return `<td class="vide" title="${esc(sv.ind.nom)} · ${NUM_OBJ[k]} ${esc(o)}\nFiche du ${fmtDM(f.c.debut)} au ${fmtDM(f.c.fin)} : rien de noté pour cet objectif">·</td>`;
+        const ev = pr !== null ? evolution(v, pr) : ""; pr = v; vs.push(v);
+        return `<td>${imprime ? "" : `<a href="#indiv/${esc(sv.ind.id)}:${f.c.fin}" title="${esc(sv.ind.nom)} · ${NUM_OBJ[k]} ${esc(o)}\nFiche du ${fmtDM(f.c.debut)} au ${fmtDM(f.c.fin)}\n• réussite : ${pctTxt(v)}${f.nI[k] ? `\n• ${f.nI[k]} « ${esc(S.codage[3].code)} »` : ""}\nClic : ouvrir la fiche">`}<span class="pn${NIV_CLASSE[niveauReussite(S, v, f.nI[k])] || ""}">${pctTxt(v)}</span>${f.nI[k] ? `<small class="nI"> ${f.nI[k]} ${esc(S.codage[3].code)}</small>` : ""}${ev && ev !== "=" ? `<span class="fl ${/[↑↗]/.test(ev) ? "up" : "dn"}">${ev}</span>` : ""}${imprime ? "" : "</a>"}</td>`; }).join("");
+      const to = tendanceIndiv(vs), r = sv.avis.raisons.find(x => typeof x === "object" && x.k === k);
+      const etat = !r ? "" : r.ok ? `<span class="obj-etat ok" title="Objectif atteint\n${esc(r.txt)}">✓ atteint</span>` : r.alerte ? `<span class="obj-etat al" title="Objectif à surveiller\n${esc(r.txt)}">⚠ à surveiller</span>` : "";
+      return `<tr class="obj"><th class="l" scope="row"><span class="num">${NUM_OBJ[k]}</span> ${esc(o) || "<i>objectif à écrire</i>"}</th>${cs}
+        <td class="tend" title="Tendance de cet objectif\nMoyenne des 2 dernières fiches comparée aux 2 précédentes.">${to === null ? "" : `${flecheTendance(to)} ${ptsTxt(to)}`}</td><td>${etat}</td></tr>`; }).join("");
+    return `<tr class="${parObjectif ? "el" : ""}"><th class="l" scope="row">${legendeSerie(sv.k, COUL_EL[sv.k % COUL_EL.length])}${imprime ? esc(sv.ind.nom) : `<a href="#indiv/${esc(sv.ind.id)}">${esc(sv.ind.nom) || "<i>élève à indiquer</i>"}</a>`}</th>${cases}
+      <td class="tend" title="Tendance\nMoyenne des 2 dernières fiches comparée aux 2 précédentes.">${t === null ? "" : `${flecheTendance(t)} ${ptsTxt(t)}`}</td><td><span class="avis-chip ${sv.avis.niv}" title="${sv.avis.titre}\n${sv.avis.sous ? esc(sv.avis.sous) + "\n" : ""}• règle : ${esc(sv.avis.regle)}">${sv.avis.titre}</span></td></tr>${objs}`; }).join("");
   const corps = `<div class="evol-defil">${courbeParallele(d)}</div>
     <div class="evol-defil"><table class="evol par"><thead><tr><th class="l">Réussite de chaque fiche</th>${d.cols.map(c => `<th title="Semaine ${c.w.num} (${c.w.type})\ndu ${fmtDM(c.w.lundi)} au ${fmtDM(c.w.jours.at(-1))}\n• la fiche dont le jour de remise tombe cette semaine">S${c.w.num}<br><small>${fmtDM(c.w.lundi)}</small></th>`).join("")}<th class="tend-h">Tendance</th><th class="avis-h">Avis</th></tr></thead><tbody>${lignes}</tbody></table></div>
-    <p class="petit muted">Réussite de chaque fiche = part des cours notés « ${esc(S.codage[0].sens)} » ou « ${esc(S.codage[1].sens)} », tous objectifs réunis (chaque élève a ses propres objectifs). Une fiche est rangée dans la semaine de son jour de remise.</p>`;
+    <p class="petit muted">Réussite de chaque fiche = part des cours notés « ${esc(S.codage[0].sens)} » ou « ${esc(S.codage[1].sens)} », ${parObjectif ? ", tous objectifs réunis sur la ligne de l’élève, puis objectif par objectif en dessous (chaque élève a ses propres objectifs)" : ", tous objectifs réunis (chaque élève a ses propres objectifs)"}. Une fiche est rangée dans la semaine de son jour de remise.</p>`;
   if (imprime) return `<div class="evol-imp${d.cols.length > 10 ? " large" : ""}"><div class="f-head"><div class="f-title" role="heading" aria-level="2">Suivis individuels – tous les suivis en parallèle</div></div>
     <p><b>Classe :</b> ${esc(S.classe)} · <b>Semaines :</b> ${d.cols[0].w.num} à ${d.cols[d.cols.length - 1].w.num} · <b>Professeur principal :</b> ${esc(S.referent)}</p>${corps}</div>`;
   return `<div class="card indiv-parallele"><div class="row"><h2 style="margin:0">Tous les suivis en parallèle</h2><span class="chip">${d.suivis.length} élève${d.suivis.length > 1 ? "s" : ""}</span><span class="spacer"></span>
-    <button data-act="print-parallele" title="Imprimer\nUne page : courbes et tableau de tous les suivis."><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Imprimer</button></div>
+    <div class="seg" role="group" aria-label="Réussite affichée"><button type="button" data-parobj="0" class="${parObjectif ? "" : "on"}" aria-pressed="${!parObjectif}" title="Ensemble des objectifs\nUne ligne par élève.">Ensemble</button><button type="button" data-parobj="1" class="${parObjectif ? "on" : ""}" aria-pressed="${parObjectif}" title="Détail par objectif\nSous chaque élève, une ligne par objectif : comment chacun évolue, semaine après semaine.">Par objectif</button></div>
+    <button data-act="print-parallele" title="Imprimer\nCourbes et tableau de tous les suivis, tels qu’affichés (ensemble ou par objectif)."><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Imprimer</button></div>
     <p class="hint">Chaque élève suivi, semaine par semaine : on voit d’un coup d’œil qui progresse, qui stagne et qui décroche. Un clic sur une pastille ouvre la fiche.</p>${corps}</div>`;
 }
 /** Tous les suivis individuels, à imprimer (bouton ou Ctrl+P). */

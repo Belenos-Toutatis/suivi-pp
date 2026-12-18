@@ -6,12 +6,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const p = await b.newPage(); await require("./boites")(p, {}); await p.setViewport({ width: 1024, height: 768 }); const errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.goto("file://" + DIR + "/app/Fiche de suivi collective.html"); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.evaluate(() => { doDemo(); window.aujourdhui = () => "2026-11-25"; /* date figée (le test échouait à partir du 27/11) */ window.__t = []; window.print = () => { window.__t.push([document.title, document.querySelectorAll("#print-area .page").length]); }; location.hash = "#indivtous"; }); await wait(500);
-  const r = await p.evaluate(() => ({ lignes: [...document.querySelectorAll(".indiv-parallele table.evol tbody tr")].map(tr => tr.querySelector("th").textContent.trim()), cols: document.querySelectorAll(".indiv-parallele table.evol thead th").length, courbes: document.querySelectorAll(".indiv-parallele svg polyline").length, avis: [...document.querySelectorAll(".indiv-parallele .avis-chip")].map(x => x.textContent) }));
+  const r = await p.evaluate(() => ({ lignes: [...document.querySelectorAll(".indiv-parallele table.evol tbody tr:not(.obj)")].map(tr => tr.querySelector("th").textContent.trim()), cols: document.querySelectorAll(".indiv-parallele table.evol thead th").length, courbes: document.querySelectorAll(".indiv-parallele svg polyline").length, avis: [...document.querySelectorAll(".indiv-parallele .avis-chip")].map(x => x.textContent) }));
   console.log(JSON.stringify(r));
   ok(r.lignes.join() === "BRIDGE Michael,MOSTOWSKI Michał,PODEANU Mihaela" && r.courbes >= 3, "menu « Tous les suivis » : une ligne et une courbe par élève suivi");
   ok(r.cols >= 8 && r.avis.join() === "Maintien conseillé,Fin du suivi envisageable,Maintien nécessaire", "une colonne par semaine, tendance et avis de chacun : " + r.avis.join(" · "));
-  const lien = await p.$eval(".indiv-parallele table.evol tbody tr:nth-child(3) td a", a => a.getAttribute("href"));
-  await p.click(".indiv-parallele table.evol tbody tr:nth-child(3) td a"); await wait(400);
+  const tr3 = (await p.$$(".indiv-parallele table.evol tbody tr:not(.obj)"))[2];   /* 3e élève (sous chacun, ses lignes d'objectifs : v1.99.0) */
+  const der = (await tr3.$$("td a")).at(-1);   /* la plus récente : le tableau s'ouvre défilé vers les dernières semaines */
+  const lien = await der.evaluate(a => a.getAttribute("href"));
+  await der.click(); await wait(400);
   ok(await p.evaluate(h => location.hash === h && h.startsWith("#indiv/demo-podeanu:"), lien), "clic sur une pastille : la fiche de cet élève pour cette semaine (" + lien + ")");
   await p.evaluate(() => { location.hash = "#indivtous"; }); await wait(400);
   await p.click('[data-act="print-parallele"]'); await wait(300);

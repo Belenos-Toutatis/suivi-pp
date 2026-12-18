@@ -342,3 +342,14 @@ Les cartes de « Fiches individuelles » suivaient l'ordre de création. Deux ge
   n'ouvre rien. Au doigt, pas de glisser (le doigt fait défiler la page) : le bouton suffit.
 - L'ordre est celui de `S.individuels` : il vaut aussi pour « Tous les suivis » et les fiches de la semaine. Ctrl+Z
   défait un tri ou un glisser. Test : `fiches-suivi/e2e_ordre_indiv.js`.
+
+### « Tous les suivis » : détail par objectif (v1.99.0, demandé le 2026-12-18)
+
+La vue « Tous les suivis côte à côte » ne donnait que la réussite de chaque fiche, tous objectifs réunis. Demandé : voir comment
+CHAQUE objectif évolue, sans onglet de plus.
+- Bascule **Ensemble / Par objectif** dans la carte (gardée dans le navigateur, `LS_KEY + "-parobj"` ; « Par objectif » par défaut).
+- « Par objectif » : sous la ligne de l'élève (trait épais au-dessus), une ligne par objectif — numéro et texte, pastille de chaque
+  semaine (mêmes valeurs que `serieIndiv`, « TI » à côté), flèche d'une fiche à l'autre, tendance de l'objectif, et son état tiré
+  de `avisMaintien` (« ✓ atteint », « ⚠ à surveiller »). « · » : fiche remplie mais rien de noté pour cet objectif.
+- Clic sur une pastille : la fiche. L'impression suit l'affichage. Les courbes restent celles de l'ensemble.
+- Test : `fiches-suivi/e2e_par_objectif.js` (valeurs comparées aux fiches, bascule gardée, impression, 1024 px, thème sombre).
