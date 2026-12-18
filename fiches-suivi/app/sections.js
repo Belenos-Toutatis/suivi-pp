@@ -927,7 +927,7 @@ function carteIndiv(i) {
   const objs = i.objectifs.map((o, k) => { const v = der ? der.v[k] : null, nv = v === null ? "" : niveauReussite(S, v, der.nI[k]);
     return `<div class="ic-obj"><span>${NUM_OBJ[k]} ${esc(o) || "<i>objectif à écrire</i>"}</span>${v === null ? `<span class="muted small">—</span>` : `<span class="pn${NIV_CLASSE[nv] || ""}">${pctTxt(v)}</span>`}
       <span class="barre" aria-hidden="true"><i style="width:${v === null ? 0 : Math.round(v * 100)}%;background:${COUL_NIV_BAR[nv] || COUL_NIV_BAR[""]}"></i></span></div>`; }).join("");
-  return `<a class="ind-carte ic2 ${a.niv}" href="#indiv/${esc(i.id)}" title="${esc(i.nom) || "Élève à indiquer"}\n${a.titre}${a.sous ? "\n" + esc(a.sous) : ""}\nClic : ouvrir son suivi">
+  return `<a class="ind-carte ic2 ${a.niv}" href="#indiv/${esc(i.id)}" data-indcarte="${esc(i.id)}" draggable="false" title="${esc(i.nom) || "Élève à indiquer"}\n${a.titre}${a.sous ? "\n" + esc(a.sous) : ""}\nClic : ouvrir son suivi${S.individuels.length > 1 ? "\nGlisser : changer l’ordre des cartes" : ""}">
     <span class="ic-bande" aria-hidden="true"></span>
     <div class="ic-haut"><span class="ic-av" aria-hidden="true">${esc(initiales(i.nom))}</span><div><b>${esc(i.nom) || "<i>élève à indiquer</i>"}</b><span class="avis-chip ${a.niv}">${a.titre}</span></div></div>
     <div class="ic-gros">${der ? `<div><div class="ic-val" style="color:${COUL_NIV_TXT[nivG] || "var(--ink)"}">${pctTxt(der.g)}</div><small class="muted">fiche du ${fmtDM(der.c.debut)} ${dl === null ? "" : `<b class="${dl > 0 ? "up" : dl < 0 ? "dn" : ""}">${dl > 0 ? "▲ " : dl < 0 ? "▼ " : "= "}${ptsTxt(dl)}</b>`}</small></div><div class="ic-spark">${sparkIndiv(serie)}</div>` : `<small class="muted">Aucune fiche remplie pour l’instant.</small>`}</div>
@@ -1112,8 +1112,8 @@ function viewIndiv(arg) {
   if (!ind) {
     const cartes = S.individuels.map(i => carteIndiv(i)).join("");
     return `<div class="page-tete"><div class="titres"><span class="surtitre">Suivis individuels · un élève, ses objectifs, une fiche jusqu’au jour de remise</span><h1 data-titre>Fiches individuelles</h1></div>
-      <div class="actions">${S.individuels.length > 1 ? `<a class="btn" href="#indivtous" title="Tous les suivis\nL’évolution de chaque élève, côte à côte.">Voir tous les suivis côte à côte</a>` : ""}${S.individuels.length ? `<button data-act="print-ind-semaine" title="Imprimer les fiches de la semaine\nLa fiche de chaque élève suivi pour la semaine choisie, en un seul PDF."><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Fiches de la semaine…</button>` : ""}<button class="primary" data-act="ind-ajout" title="Nouveau suivi individuel\n• un élève, ses objectifs (1 à ${MAX_IND_OBJ})\n• une fiche jusqu’au jour de remise">+ Nouveau suivi individuel</button></div></div>
-      ${S.individuels.length ? `<div class="ind-grille">${cartes}</div>` : `<div class="card"><p>Aucun suivi individuel pour l’instant. Un suivi individuel, c’est une fiche pour un élève, avec ses propres objectifs, qu’il fait remplir par chaque enseignant et dépose le jour de remise ; la famille reçoit le bilan par courriel.</p></div>`}`;
+      <div class="actions">${S.individuels.length > 1 ? `<button data-act="ind-trier" title="Trier par ordre alphabétique\nLes cartes se rangent par nom d’élève. Pour un autre ordre : glissez une carte à sa place.\nCtrl+Z permet d’annuler.">Trier A → Z</button>` : ""}${S.individuels.length > 1 ? `<a class="btn" href="#indivtous" title="Tous les suivis\nL’évolution de chaque élève, côte à côte.">Voir tous les suivis côte à côte</a>` : ""}${S.individuels.length ? `<button data-act="print-ind-semaine" title="Imprimer les fiches de la semaine\nLa fiche de chaque élève suivi pour la semaine choisie, en un seul PDF."><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Fiches de la semaine…</button>` : ""}<button class="primary" data-act="ind-ajout" title="Nouveau suivi individuel\n• un élève, ses objectifs (1 à ${MAX_IND_OBJ})\n• une fiche jusqu’au jour de remise">+ Nouveau suivi individuel</button></div></div>
+      ${S.individuels.length ? `${S.individuels.length > 1 ? `<p class="muted small ind-ordre-aide no-print">Glissez une carte pour changer l’ordre, ou « Trier A → Z ».</p>` : ""}<div class="ind-grille">${cartes}</div>` : `<div class="card"><p>Aucun suivi individuel pour l’instant. Un suivi individuel, c’est une fiche pour un élève, avec ses propres objectifs, qu’il fait remplir par chaque enseignant et dépose le jour de remise ; la famille reçoit le bilan par courriel.</p></div>`}`;
   }
   const cy = cyclesIndiv(ind);
   const c = cy.find(x => x.fin === fin) || cycleCourant(cy);
@@ -1251,6 +1251,42 @@ document.addEventListener("click", e => {
 });
 let selInd = null, selIndFraiche = false;    // dernière case choisie de la fiche individuelle ; « fraîche » : choisie (clic, clavier), pas encore écrite par un glisser
 document.addEventListener("focusin", e => { const td = e.target.closest && e.target.closest("td[data-ic]"); if (td) { selInd = td.dataset.ic; if (!peintureInd) selIndFraiche = true; } });
+/* ---------- ordre des cartes des suivis individuels (v1.98.0) : « Trier A → Z », ou glisser une carte à sa place ---------- */
+/** Range les suivis par nom d'élève (casse et accents indifférents) ; un suivi sans nom va à la fin. Renvoie false si l'ordre ne change pas. */
+function trierIndivAlpha() {
+  const cle = i => (i.nom || "").trim(), tri = [...S.individuels].sort((a, b) => !cle(a) - !cle(b) || cle(a).localeCompare(cle(b), "fr", { sensitivity: "base" }));
+  if (tri.every((i, k) => i === S.individuels[k])) return false;
+  S.individuels.splice(0, S.individuels.length, ...tri); return true;
+}
+/** Déplace le suivi `id` avant (ou après) le suivi `cible`. Renvoie false si rien ne bouge. */
+function deplacerIndiv(id, cible, apres) {
+  const L = S.individuels, a = L.findIndex(i => i.id === id); if (a < 0 || id === cible) return false;
+  const avant = L.map(i => i.id).join("\n"), [ind] = L.splice(a, 1); let b = L.findIndex(i => i.id === cible);
+  if (b < 0) { L.splice(a, 0, ind); return false; }
+  L.splice(b + (apres ? 1 : 0), 0, ind); return L.map(i => i.id).join("\n") !== avant;
+}
+document.addEventListener("click", e => { const t = S && e.target.closest && e.target.closest("[data-act='ind-trier']"); if (!t) return;
+  if (!trierIndivAlpha()) { toast("Les cartes sont déjà dans l’ordre alphabétique."); return; }
+  commit(); toast("Cartes triées par ordre alphabétique. Ctrl+Z pour annuler."); });
+let glisseCarte = null;              // { id, x0, y0, bouge, cible, apres }
+let clicCarteAnnule = false;         // un glisser de carte ne doit pas ouvrir le suivi
+function marquerCarte(g) { document.querySelectorAll(".ind-grille [data-indcarte]").forEach(c => { const on = g && g.bouge && c.dataset.indcarte === g.cible;
+  c.classList.toggle("glisse", !!(g && g.bouge && c.dataset.indcarte === g.id)); c.classList.toggle("depot-avant", !!(on && !g.apres)); c.classList.toggle("depot-apres", !!(on && g.apres)); }); }
+document.addEventListener("pointerdown", e => { if (!S || e.button !== 0 || e.pointerType === "touch" || !e.target.closest || S.individuels.length < 2) return;
+  const c = e.target.closest(".ind-grille [data-indcarte]"); if (!c) return;
+  glisseCarte = { id: c.dataset.indcarte, x0: e.clientX, y0: e.clientY, bouge: false, cible: null, apres: false }; });
+document.addEventListener("pointermove", e => { const g = glisseCarte; if (!g) return;
+  if (!g.bouge) { if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 8) return; g.bouge = true; document.body.classList.add("glisse-carte"); }
+  const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest(".ind-grille [data-indcarte]");
+  if (c && c.dataset.indcarte !== g.id) { const r = c.getBoundingClientRect(); g.cible = c.dataset.indcarte; g.apres = e.clientX > r.left + r.width / 2; }
+  else if (c) g.cible = null;
+  marquerCarte(g); e.preventDefault(); });
+function finGlisseCarte(e) { const g = glisseCarte; if (!g) return; glisseCarte = null; document.body.classList.remove("glisse-carte"); marquerCarte(null);
+  if (!g.bouge) return;
+  clicCarteAnnule = true; setTimeout(() => { clicCarteAnnule = false; }, 400);
+  if (e.type === "pointerup" && g.cible && deplacerIndiv(g.id, g.cible, g.apres)) commit(); }
+document.addEventListener("pointerup", finGlisseCarte); document.addEventListener("pointercancel", finGlisseCarte);
+document.addEventListener("click", e => { if (clicCarteAnnule && e.target.closest && e.target.closest("[data-indcarte]")) { e.preventDefault(); e.stopPropagation(); } clicCarteAnnule = false; }, true);
 document.addEventListener("click", async e => {
   if (!S) return;
   const t = e.target.closest && e.target.closest("[data-io], [data-goi], [data-act='ind-ajout'], [data-act='print-ind'], [data-act='print-ind-tout'], [data-act='print-famille'], [data-act='copier-objet'], [data-act='copier-message'], [data-act='print-evol'], [data-act='print-bmi']");

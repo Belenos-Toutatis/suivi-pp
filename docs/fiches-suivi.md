@@ -331,3 +331,14 @@ les trois familles ; le modèle de chacune ne change pas : fiche individuelle `i
 - « Toute la journée », « le matin », « l'après-midi » sont enregistrés comme tels (`listeAbs`) : la fiche collective les dit ainsi.
 - Démonstration : les absences de la fiche collective sont aussi sur les fiches individuelles et de classe (retirées en dernier, les
   autres tirages ne bougent pas). Test : `fiches-suivi/e2e_absence_eleve.js`.
+
+### Ordre des cartes des suivis individuels (v1.98.0, demandé le 2026-12-18)
+
+Les cartes de « Fiches individuelles » suivaient l'ordre de création. Deux gestes, dès deux suivis :
+- **Trier A → Z** (bouton de l'en-tête) : `trierIndivAlpha` range `S.individuels` par nom (casse et accents indifférents, un suivi
+  sans nom à la fin). Déjà trié : un message, aucun cran d'annulation.
+- **Glisser une carte** à sa place (souris) : moitié gauche de la carte visée = avant, moitié droite = après (`deplacerIndiv`) ;
+  la carte glissée s'estompe, un trait marque le dépôt. Moins de 8 px de mouvement reste un clic (le suivi s'ouvre) ; un glisser
+  n'ouvre rien. Au doigt, pas de glisser (le doigt fait défiler la page) : le bouton suffit.
+- L'ordre est celui de `S.individuels` : il vaut aussi pour « Tous les suivis » et les fiches de la semaine. Ctrl+Z
+  défait un tri ou un glisser. Test : `fiches-suivi/e2e_ordre_indiv.js`.

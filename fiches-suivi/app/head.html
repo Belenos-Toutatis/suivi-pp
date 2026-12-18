@@ -1340,6 +1340,12 @@ table.evol.clb td.sep, table.evol.clb th.sep { border-left: 2px solid var(--ink)
 .ic2 .ic-pied .btn { margin-left: auto; } .btn.s { height: 30px; padding: 0 10px; font-size: 13px; }
 .ic2 .ic-pied .btn { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
 .ind-carte.ic2:hover .ic-pied .btn { border-color: var(--accent); color: var(--accent); }
+/* ordre des cartes (v1.98.0) : la carte glissée s'estompe, un trait marque où elle se posera */
+.ind-ordre-aide { margin: -4px 0 8px; }
+body.glisse-carte, body.glisse-carte * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.ind-carte.glisse { opacity: .45; }
+.ind-carte.depot-avant { box-shadow: inset 5px 0 0 var(--accent); border-color: var(--accent); }
+.ind-carte.depot-apres { box-shadow: inset -5px 0 0 var(--accent); border-color: var(--accent); }
 table.evol.clb tr.moy th, table.evol.clb tr.moy td { border-top: 2px solid var(--ink); font-weight: 700; background: var(--surface2); }
 table.evol.clb [data-clbsem] { cursor: pointer; } table.evol.clb .survol:not(.choisie) { background: var(--accent-weak); } table.evol.clb td[data-clbsem]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .clb-sur { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; } .clb-sur button { padding: 3px 10px; font-size: 13px; }
