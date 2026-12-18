@@ -338,7 +338,8 @@ Les cartes de « Fiches individuelles » suivaient l'ordre de création. Deux ge
 - **Trier A → Z** (bouton de l'en-tête) : `trierIndivAlpha` range `S.individuels` par nom (casse et accents indifférents, un suivi
   sans nom à la fin). Déjà trié : un message, aucun cran d'annulation.
 - **Glisser une carte** à sa place (souris) : moitié gauche de la carte visée = avant, moitié droite = après (`deplacerIndiv`) ;
-  la carte glissée s'estompe, un trait marque le dépôt. Moins de 8 px de mouvement reste un clic (le suivi s'ouvre) ; un glisser
+  la carte glissée s'estompe, une copie suit le curseur (v1.99.1, `fantomeCarte` : `pointer-events: none`, elle ne cache pas la carte
+  visée), un trait marque le dépôt. Moins de 8 px de mouvement reste un clic (le suivi s'ouvre) ; un glisser
   n'ouvre rien. Au doigt, pas de glisser (le doigt fait défiler la page) : le bouton suffit.
 - L'ordre est celui de `S.individuels` : il vaut aussi pour « Tous les suivis » et les fiches de la semaine. Ctrl+Z
   défait un tri ou un glisser. Test : `fiches-suivi/e2e_ordre_indiv.js`.

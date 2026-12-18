@@ -1288,14 +1288,23 @@ function marquerCarte(g) { document.querySelectorAll(".ind-grille [data-indcarte
   c.classList.toggle("glisse", !!(g && g.bouge && c.dataset.indcarte === g.id)); c.classList.toggle("depot-avant", !!(on && !g.apres)); c.classList.toggle("depot-apres", !!(on && g.apres)); }); }
 document.addEventListener("pointerdown", e => { if (!S || e.button !== 0 || e.pointerType === "touch" || !e.target.closest || S.individuels.length < 2) return;
   const c = e.target.closest(".ind-grille [data-indcarte]"); if (!c) return;
-  glisseCarte = { id: c.dataset.indcarte, x0: e.clientX, y0: e.clientY, bouge: false, cible: null, apres: false }; });
+  const r = c.getBoundingClientRect();
+  glisseCarte = { id: c.dataset.indcarte, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, bouge: false, cible: null, apres: false, fantome: null }; });
+/** Copie de la carte qui suit le curseur pendant le glisser (v1.99.1) : on voit ce qu'on déplace ; transparente aux clics, elle ne gêne pas la recherche de la carte visée. */
+function fantomeCarte(g, e) {
+  if (!g.fantome) { const c = document.querySelector(`.ind-grille [data-indcarte="${CSS.escape(g.id)}"]`); if (!c) return;
+    const f = c.cloneNode(true), r = c.getBoundingClientRect(); ["href", "title", "data-indcarte", "data-tip"].forEach(a => f.removeAttribute(a));
+    f.classList.remove("glisse", "depot-avant", "depot-apres"); f.classList.add("carte-fantome"); f.setAttribute("aria-hidden", "true"); f.style.width = r.width + "px";
+    document.body.appendChild(f); g.fantome = f; }
+  g.fantome.style.left = (e.clientX - g.dx) + "px"; g.fantome.style.top = (e.clientY - g.dy) + "px";
+}
 document.addEventListener("pointermove", e => { const g = glisseCarte; if (!g) return;
   if (!g.bouge) { if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 8) return; g.bouge = true; document.body.classList.add("glisse-carte"); }
   const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest(".ind-grille [data-indcarte]");
   if (c && c.dataset.indcarte !== g.id) { const r = c.getBoundingClientRect(); g.cible = c.dataset.indcarte; g.apres = e.clientX > r.left + r.width / 2; }
   else if (c) g.cible = null;
-  marquerCarte(g); e.preventDefault(); });
-function finGlisseCarte(e) { const g = glisseCarte; if (!g) return; glisseCarte = null; document.body.classList.remove("glisse-carte"); marquerCarte(null);
+  fantomeCarte(g, e); marquerCarte(g); e.preventDefault(); });
+function finGlisseCarte(e) { const g = glisseCarte; if (!g) return; glisseCarte = null; document.body.classList.remove("glisse-carte"); marquerCarte(null); if (g.fantome) g.fantome.remove();
   if (!g.bouge) return;
   clicCarteAnnule = true; setTimeout(() => { clicCarteAnnule = false; }, 400);
   if (e.type === "pointerup" && g.cible && deplacerIndiv(g.id, g.cible, g.apres)) commit(); }

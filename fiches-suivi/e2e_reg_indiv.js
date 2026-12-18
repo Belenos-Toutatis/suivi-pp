@@ -6,7 +6,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const p = await b.newPage(); const msgs = []; let rep = null; await require("./boites")(p, { messages: msgs, reponse: () => rep }); await p.setViewport({ width: 1024, height: 768 });
   const errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.goto("file://" + DIR + "/app/Fiche de suivi collective.html"); await p.evaluate(() => localStorage.clear()); await p.reload();
-  await p.evaluate(() => doDemo()); await wait(200);
+  await p.evaluate(() => { doDemo(); window.aujourdhui = () => "2026-11-25"; /* date figée : l’aperçu de la consigne montre la fiche en cours (le test échouait le 18/12, jour de remise un vendredi) */ }); await wait(200);
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await wait(300); };
   await go("#reglages/suivisIndiv");
   ok(await p.evaluate(() => document.querySelector(".rub a.on b").textContent === "Fiches individuelles" && document.querySelectorAll("[data-pal-ind]").length === 0), "rubrique « Suivis individuels » ouverte");
