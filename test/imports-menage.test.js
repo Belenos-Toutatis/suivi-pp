@@ -117,3 +117,62 @@ test('💾 Données : sept imports en trois groupes ; dates perdues dans Sauvega
   assert.deepStrictEqual([...h.matchAll(/class="don-imp-t">([^<]+)/g)].map(m => m[1]), ['La classe', 'La vie scolaire', 'Les résultats']);
   assert.ok(!h.includes('imp-file-recup') && rub('sauvegarde').includes('imp-file-recup'));
 });
+
+// ── L'export des punitions (v1.102.0) ── colonnes d'un vrai export, contenu INVENTÉ. 46288 = 23/09/2026, 46298 = 03/10/2026.
+const TETE_PUN = ['Élève', 'Civilité', 'Classe', 'Type', 'Motif', 'Demandeur', "Date de l'événement", 'Programmation', 'Réalisation', 'Travail à faire', 'Commentaire', 'État'];
+const PUN = [TETE_PUN,
+  ['MARTIN Noé', 'M.', '5E', 'Retenue', 'Manquement au règlement intérieur', 'Vie scolaire', '46288', '30/09/2026 12:00 (1h)', 'Non réalisée', '; 0 pièces jointes', '', 'Non verrouillée'],
+  ['MARTIN Noé', 'M.', '5E', 'Exclusion ponctuelle de cours', 'Insolence', 'BETA Claire', '46298', '', 'Réalisée', 'Copier la leçon ; 1 pièce jointe', 'Vu avec le CPE', 'Verrouillée'],
+  ['DE LA TOUR Jean-Marc', 'M.', '5E', 'Retenue', 'Observations trop nombreuses', 'Vie scolaire', '46298', '07/10/2026 12:00 (1h);14/10/2026 12:00 (1h)', 'Non réalisée', '; 0 pièces jointes', '', 'Non verrouillée']];
+const APPL = `{ obs: true, abs: true, retObs: new Set(), retAbs: new Set(), pun: new Set(b.pun.filter(x => !x.deja || x.maj).map(x => x.cle)), fiche: new Set(), diff: new Set() }`;
+
+test('export des punitions : reconnu (jamais pris pour des observations), rangé en incidents avec date, état et commentaire', () => {
+  ev(CLASSE); sb.__r = PUN;
+  assert.strictEqual(ev(`_punMbnEst(__r)`), true);
+  assert.strictEqual(ev(`_punMbnEst([['Élève','Civilité','Classe','Type','Motif','Demandeur','Donnée le','Informations complémentaires']])`), false, 'les observations gardent leur chemin');
+  assert.strictEqual(ev(`_punMbnEst([['Élève','Classe','Régime de sortie']])`), false);
+  const r = evObj(`(() => { const lu = _punMbnLire(__r), b = _recapBilan(getCls(), lu, { 2: '+' }); const n = _recapAppliquer(b, ${APPL});
+    return { n: [n.eleves, n.pun, n.obs], noe: S.eleves.a.incidents.map(i => [i.date, i.type, i.objet, i.texte]), obs: _obsMbnOf('a').length, neuf: b.eleves[0], jm: S.eleves[n.ids.get('+2')].incidents[0].texte, civ: b.fiche.map(f => f.texte) }; })()`);
+  assert.deepStrictEqual(r.n, [1, 3, 0]); assert.strictEqual(r.obs, 0);
+  assert.deepStrictEqual(r.noe, [
+    ['2026-09-23', 'retenue', 'Manquement au règlement intérieur', 'État : Non réalisée · Programmée : 30/09/2026 12:00 (1h) · Demandeur : Vie scolaire · D\'après l\'export des punitions de Mon Bureau Numérique.'],
+    ['2026-10-03', 'exclusion_cours', 'Insolence', 'État : Réalisée · Travail : Copier la leçon · Commentaire : Vu avec le CPE · Demandeur : BETA Claire · D\'après l\'export des punitions de Mon Bureau Numérique.']]);
+  assert.deepStrictEqual([r.neuf.nom, r.neuf.prenom], ['DE LA TOUR', 'Jean-Marc'], '« NOM Prénom » des tableurs');
+  assert.match(r.jm, /Programmée : 07\/10\/2026 12:00 \(1h\), 14\/10\/2026 12:00 \(1h\)/);
+  assert.deepStrictEqual(r.civ, ['M.', 'M.'], 'la civilité, seulement où elle manque');
+});
+
+test('punition déjà importée : l\'état se met à jour, votre texte reste ; un incident noté à la main n\'est pas touché', () => {
+  ev(CLASSE); sb.__r = PUN;
+  ev(`(() => { const b = _recapBilan(getCls(), _punMbnLire(__r), {}); _recapAppliquer(b, ${APPL}); S.eleves.a.incidents[0].texte = 'Mère prévenue. · ' + S.eleves.a.incidents[0].texte; })()`);
+  const bil = `_recapBilan(getCls(), _punMbnLire(__r), {}).pun.filter(x => x.sid === 'a').map(x => [x.deja, !!x.maj])`;
+  assert.deepStrictEqual(evObj(bil), [[true, false], [true, false]], 'même fichier : rien à faire');
+  sb.__r = PUN.map((l, i) => i === 1 ? l.map(c => c === 'Non réalisée' ? 'Réalisée' : c) : l);
+  assert.deepStrictEqual(evObj(bil), [[true, true], [true, false]]);
+  const n = ev(`(() => { const b = _recapBilan(getCls(), _punMbnLire(__r), {}); return _recapAppliquer(b, ${APPL}).maj; })()`);
+  assert.strictEqual(n, 1);
+  assert.match(ev(`S.eleves.a.incidents[0].texte`), /^Mère prévenue\. · État : Réalisée · Programmée/);
+  assert.strictEqual(ev(`S.eleves.a.incidents.length`), 2);
+  assert.strictEqual(ev(`_recapTexteMaj('Noté par moi', 'État : Réalisée')`), null);
+  // Le PDF, plus pauvre, n'efface pas la programmation venue du tableur.
+  assert.strictEqual(ev(`_recapTexteMaj(S.eleves.a.incidents[0].texte, 'État : Réalisée · Demandeur : Vie scolaire · D\\'après le récapitulatif vie scolaire de Mon Bureau Numérique.')`), null);
+});
+
+test('« où le trouver dans MBN » : rappelé pour les chemins connus, rien d\'inventé pour les autres', () => {
+  assert.match(ev(`_mbnOuHTML('punitions')`), /Vie scolaire ▸ Événements/);
+  assert.match(ev(`_mbnOuHTML('observations')`), /Vie scolaire ▸ Événements/);
+  assert.strictEqual(ev(`_mbnOuHTML('inconnu')`), '');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'suivi pp.html'), 'utf8');
+  for (const k of ['recap', 'observations', 'punitions', 'regimes', 'bulletins', 'trombi', 'moyennes']) {
+    assert.ok(src.includes(`_mbnOuHTML('${k}')`), k);
+    assert.match(ev(`_mbnOuHTML('${k}')`), /▸/, k);
+  }
+});
+
+test('moyennes en tableur : titres au-dessus de l\'en-tête sautés, mêmes notes que le CSV', () => {
+  sb.__r = [['Synthèse 5E'], [], ['Nom et prénom de l\'élève', 'Périodes', 'MATHEMATIQUES(M. X)', 'Moy.'], ['MARTIN Noé', 'Semestre 1', '12.300000000000001', '11.5'], ['DURAND Léa', 'Semestre 1', 'Abs', '']];
+  const p = evObj(`_moyParse(_moyRowsTexte(__r))`), c = evObj(`_moyParse("Nom et prénom de l'élève;Périodes;MATHEMATIQUES(M. X);Moy.\\nMARTIN Noé;Semestre 1;12,3;11,5\\nDURAND Léa;Semestre 1;Abs;")`);
+  assert.ok(!p.error, p.error);
+  assert.deepStrictEqual(p.rows.map(r => [r.nomAffiche, r.periode, r.notes, r.generale]), c.rows.map(r => [r.nomAffiche, r.periode, r.notes, r.generale]));
+  assert.strictEqual(p.rows[0].generale, 11.5);
+});

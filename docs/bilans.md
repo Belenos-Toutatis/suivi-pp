@@ -24,6 +24,20 @@ Entrée **datée et qualifiée** par élève : `stu.bilans`, `_BILAN_TYPES` = `c
 - Les deux champs grandissent avec leur texte (`field-sizing: content`, `_autoTaille` ; minimum 120 px bilan, 90 px décisions).
 - `postLoadHook` écarte les entrées illisibles ; rien à purger à part (sur l'élève). Démo : quatre décisions.
 
+### Mentions et avertissements d'un conseil (v1.104.0)
+
+- Catalogue `MENTIONS_DEFAUT`, réglé dans 💾 Données ▸ 🎓 Conseil de classe (`prefs.mentions`, `null` = d'office) : positives (Félicitations,
+  Encouragements cochées ; Compliments, Tableau d'honneur décochées) et négatives (Avertissement travail, comportement cochées ;
+  assiduité et blâmes décochés). On coche ce qui existe, on renomme, on ajoute. D'office : se décoche, ne se supprime pas ; donnée à un
+  élève : ne se supprime pas.
+- `stu.mentions` : une entrée par conseil (même règle de moment que `_bilanCible`), `pos` (une seule) et `neg` (plusieurs). Sans
+  entrée, `_mentionDe` lit la mention dans la fin du bilan.
+- ⚠️ **Un avertissement n'est JAMAIS écrit dans la remarque** : il n'apparaît pas au bulletin. On le voit dans la fiche (sous le bilan
+  d'un conseil, « Hors bulletin »), la fiche imprimée, le tableau du moment et la feuille du conseil.
+- **Feuille du conseil de classe** (`_conseilPrintHTML` ; 🖨 Imprimer…, `mper-quoi` = `conseil`, ou depuis la fenêtre 🎓) : paysage, taille
+  FIXE (9 pt en A4), autant de pages qu'il faut, en-tête répété, colonne « Décision du conseil » vide pour écrire à la main (ou les
+  décisions déjà notées). Pour le professeur principal seul, c'est écrit dessus.
+
 ### Synthèse de période imprimable
 
 La fenêtre `mperiode` demande **un MOMENT** (ceux de « Synthèse pour » : conseil, mi-période, point du mois, par période). La feuille est **bornée au moment** (`_ficheBornes` : période entière pour un conseil, **du début au milieu pour la mi-période** — arbitré —, le mois pour un point du mois), porte le bilan et les décisions de CE moment ; titre = le moment (« Point de septembre — 5e C »). `_periodeSynthese(cls, idx, { type, col })` (ou `(cls, pIdx, {type})`) : sans `col`, la période entière. Blocs `_PERIODE_BLOCS` (observations · moyennes · non rendus · incidents · contacts · bilan), forme `tableau` (paysage) ou `fiches` (portrait). Le résumé dit combien d'élèves sont **sans bilan rédigé** ; il décrit la feuille réellement imprimée (`_periodePrintRefresh` passe le moment `col` à `_periodeSynthese` : mêmes élèves, mêmes relevés, bilan DE CE MOMENT sans repli sur un autre type). Choix retenus pour la session (`_periodePrintOpts`).

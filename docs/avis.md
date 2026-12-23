@@ -200,6 +200,29 @@ bulletins…* sous *＋ Nouvelle feuille d'avis* —, 💾 Données ▸ Importer
   PDF minimal écrit à la main — pas de bibliothèque : noms inventés). Vérifié dans le navigateur : la fixture lue,
   revue, rangée, panneau et lecture ; audit deux thèmes : 0 défaut. ⚠️ Non vérifié : le vrai PDF de l'utilisateur.
 
+#### 📄 Bulletins annotés : le PDF de MBN complété (v1.103.0)
+
+Demandé le 2026-12-23 : *« réexporter les bulletins avec la remarque générale proposée, insérée, et les remarques positives
+ou négatives surlignées comme dans le logiciel »* ; arbitré : **appliquer les modifications au PDF existant**, ne pas le
+recréer (l'app n'en garde ni les cadres, ni les traits, ni le logo). Fenêtre `mbulannot` (`openBulletinsAnnotes` : panneau
+de la feuille « bulletin », 💾 Données ▸ Exporter) ; bloc « 📄 BULLETINS ANNOTÉS » du script.
+
+- **Le fichier** : l'original octet pour octet, puis une mise à jour (`_pdfMettreAJour`) — pages touchées réécrites avec
+  leurs flux d'origine entre `q` et `Q`, plus le nôtre ; table des références classique ou en flux (PDF 1.5) selon
+  l'original. `_pdfOpen` garde pour cela le numéro de génération (`gen`). Textes en Helvetica standard (WinAnsi, `_bulHex` :
+  un émoji est retiré).
+- **Surlignage** : la feuille « bulletin » de la période (`_bullCamp`) et ses tons. `_bullLire(pages, true)` garde la place
+  des lignes (`zones`), `_bulBandes` retrouve chaque passage lettre à lettre, sans les espaces. ⚠️ **Rien au jugé** : une
+  appréciation réécrite depuis l'import n'est pas surlignée, elle est comptée et la fenêtre propose de réimporter. Fond en
+  mode « produit » (le texte reste net), traits plein / tireté comme à l'écran, couleurs du thème clair (testé). Légende en
+  bas de page, à décocher. IA désactivée : pas de couleurs.
+- **Appréciation générale proposée** = le bilan du conseil de la période. ⚠️ Vu sur un vrai brouillon : **MBN n'imprime
+  aucune case tant qu'elle n'est pas saisie**. Elle se place donc sous « Communication avec la famille » de la DERNIÈRE page
+  de l'élève (`_bulBas`), 9 puis 8 puis 7,5 pt, sinon sur une page ajoutée. Déjà imprimée par MBN (`_BUL_GENERALE`, ou le
+  bilan retrouvé dans la page) : laissée. ⚠️ Son intitulé dans un bulletin REMPLI n'a pas encore été vu.
+- Les deux exemplaires d'un élève (deux responsables) sont annotés ; un bulletin sans élève correspondant reste tel quel.
+- Tests : `test/bulletins-annotes.test.js`. Vérifié sur 5 vrais bulletins caviardés, encore sans appréciations.
+
 #### Le retour : l'appréciation retravaillée dans le bilan du conseil (v1.76.0)
 
 L'utilisateur retravaille ses appréciations dans une conversation (son projet claude.ai : `directive.md`,

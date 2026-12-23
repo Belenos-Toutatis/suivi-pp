@@ -109,9 +109,9 @@ Ce fichier ne garde que le cœur (décisions, modèle, conventions, invariants, 
 | `docs/documents.md` | Documents (un papier, plusieurs réponses ; options d'un champ) · Écran 📄 Retours : ramassage, impression d'un document et de la grille |
 | `docs/moyennes.md` | Moyennes par matière : import, statistiques, affichage, impression · Écran 📈 Moyennes |
 | `docs/elections.md` | Élection des délégués : cadre réglementaire, modèle, bureau de vote, accord en genre, un siège après l'autre, saisie bulletin par bulletin, **arithmétique**, projection en direct, PV, après l'élection (remplacements, éco-délégués) · Écran 🏫 Vie de classe (heures de vie de classe) |
-| `docs/bilans.md` | Bilans de période · Décisions d'un moment · Synthèse de période imprimable · Bouton « 🖨 Imprimer… » · Fiche élève imprimée |
-| `docs/ia.md` | Synthèse par une IA (un élève, toute la classe, la synthèse DE la classe) · Bilan corrigé ou reformulé · Bilan d'une fiche de suivi individuelle · Désactiver l'IA · Envoi direct à Claude par l'API · Longueur, chiffres, plein écran |
-| `docs/avis.md` | Avis des collègues (circuit Nuage, colonnes, objectif, message, disciplines et matières, revue, lecture/écriture, module .ods et Andika, onglet 🗣) · 🎨 Ton des avis · 📄 Bulletins (import, retour dans le bilan) · Vers MBN (favori) |
+| `docs/bilans.md` | Bilans de période · Décisions d'un moment · Mentions et avertissements, feuille du conseil · Synthèse de période imprimable · Bouton « 🖨 Imprimer… » · Fiche élève imprimée |
+| `docs/ia.md` | Synthèse par une IA (un élève, toute la classe, la synthèse DE la classe) · Bilan corrigé ou reformulé · 🎓 Remarques générales du bulletin (consigne, retouches) · Bilan d'une fiche de suivi individuelle · Désactiver l'IA · Envoi direct à Claude par l'API · Longueur, chiffres, plein écran |
+| `docs/avis.md` | Avis des collègues (circuit Nuage, colonnes, objectif, message, disciplines et matières, revue, lecture/écriture, module .ods et Andika, onglet 🗣) · 🎨 Ton des avis · 📄 Bulletins (import, retour dans le bilan, PDF annoté) · Vers MBN (favori) |
 | `docs/fiches-suivi.md` | Onglet 📋 Suivis : messages, Ctrl+Z, carte de la fiche, carte de chaleur, réglages communs (le reste : `fiches-suivi/CLAUDE.md`) |
 | `docs/photos.md` | 📷 Photos des élèves, trombinoscope |
 | `docs/incidents.md` | Incidents et instances, PDF joints, lecteur |
@@ -200,6 +200,8 @@ stu = {
   bilans: [ { id, date: 'YYYY-MM-DD', ts, type: 'conseil' | 'miperiode', texte } ],
   // Décisions prises en réunion pour un moment de bilan (v1.46.13) — une par moment, à côté du bilan (même règle de moment que `_bilanCible`). Absent = aucune.
   decisions: [ { id, date: 'YYYY-MM-DD', ts, type: 'conseil' | 'miperiode' | 'mois', texte } ],
+  // Mention et avertissements d'un conseil (v1.104.0) — ids du catalogue `prefs.mentions`. `neg` n'est jamais écrit dans la remarque.
+  mentions: [ { id, date: 'YYYY-MM-DD', ts, type: 'conseil', pos: mentionId | '', neg: [ ...mentionIds ], sansPassage? } ],
 }
 
 // Catalogue des instances — pré-rempli (INSTANCES_DEFAUT, `builtin: true`), renommable,

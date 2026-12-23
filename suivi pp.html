@@ -908,6 +908,7 @@ table.dt tbody tr.row-cur td { background: var(--paper-warm); }
 .rc-list { display: flex; flex-direction: column; gap: 3px; font-size: .88em; margin-top: 4px; }
 .rc-l { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .rc-l input { margin-top: 3px; flex: none; }
+.mbn-ou { font-size: .9em; margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--rule-line); }
 .rc-ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 6px; }
 .rc-ph label { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; font-size: .82em; border: 1px solid var(--rule-line); border-radius: var(--radius-md); padding: 6px; background: var(--paper); cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
 .rc-ph label.off { border-style: dashed; } .rc-ph label.off img { opacity: .5; }
@@ -2112,6 +2113,45 @@ del.ia-leg { color: var(--com-del); }
 .ia-rv { border-left: 3px dashed var(--i-bilan); padding: 4px 10px; margin-block: 8px; }
 .ia-rv-h { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .ia-rv-t { white-space: pre-line; font-size: 13.5px; margin-top: 4px; }
+/* 🎓 Remarques générales du bulletin (v1.104.0) : une ligne par élève, ses données à gauche, la remarque à droite. */
+#mrg > .mb { width: min(1180px, 97vw); max-width: 1180px; }
+.rg-haut { margin-top: 0; }
+.rg-dem { margin-top: 10px; padding: 6px 12px; border: 1px solid var(--rule-line); border-left: 4px solid var(--i-bilan); border-radius: 6px; }
+.rg-dem > summary { cursor: pointer; font-weight: 700; color: var(--ink-blue); }
+#mrg textarea, .rg-cons { width: 100%; box-sizing: border-box; font: inherit; font-size: 13.5px; line-height: 1.45; margin-top: 6px; }
+.rg-cons { max-width: 1000px; }
+.rg-col { margin-top: 10px; padding: 8px 12px; border: 1px dashed var(--rule-line); border-radius: 6px; }
+.rg-tete { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 12px 0 4px; font-size: 13.5px; }
+.rg-c { border: 1px solid var(--rule-line); border-radius: 10px; padding: 0 8px; font-size: 12.5px; background: var(--paper); }
+.rg-l { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); gap: 4px 16px; padding: 10px 2px; border-top: 1px solid var(--rule-line); }
+.rg-nom { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--link-fg); text-align: left; cursor: pointer; }
+.rg-nom:hover { text-decoration: underline; }
+.rg-st { font-size: 12.5px; color: var(--pencil); line-height: 1.4; }
+.rg-st strong { color: var(--ink-deep); font-size: 14px; }
+.rg-l .rg-txt { margin-top: 0; font-size: 14.5px; resize: vertical; }
+.rg-fin { font-size: 13.5px; font-style: italic; }
+.rg-fin:empty { display: none; }
+.rg-fin .pf-mu { font-style: normal; }
+.rg-r { display: flex; flex-wrap: wrap; gap: 5px 7px; align-items: center; margin-top: 5px; font-size: 13px; }
+.rg-lb { min-width: 88px; font-size: 12px; font-weight: 700; color: var(--pencil); }
+.rg-ch { border: 1px solid var(--rule-line); background: var(--paper); color: var(--ink-deep); border-radius: 12px; padding: 1px 9px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.rg-ch:hover:not(:disabled) { border-color: var(--ink-blue); }
+.rg-ch:disabled { opacity: .5; cursor: default; }
+.rg-ch.pos.on { background: var(--don-ok-bg); color: var(--don-ok-fg); border-color: currentColor; font-weight: 700; }
+.rg-ch.neg.on { background: var(--alert-bg); color: var(--alert-fg); border-color: var(--alert-bd); font-weight: 700; }
+.rg-mo { margin-top: 5px; padding-left: 8px; border-left: 2px dashed var(--i-bilan); font-size: 12.5px; color: var(--pencil); }
+.rg-att { font-weight: 700; color: var(--don-warn-fg); background: var(--don-warn-bg); border-radius: 4px; padding: 0 5px; }
+.rg-al { color: var(--alert-fg); background: var(--alert-bg); border-radius: 4px; padding: 0 5px; }
+input.rg-ask { flex: 1 1 220px; min-width: 0; margin: 0; padding: 3px 8px; font-size: 13px; }
+.rg-ok { margin-left: auto; }
+#mrg .rg-pied { position: sticky; bottom: -22px; margin-bottom: -22px; background: var(--paper); padding: 8px 0 14px; border-top: 1px solid var(--rule-line); }   /* -22 px : sous la marge basse de la fenêtre, rien ne passe dessous */
+html[data-theme="dark"] #mrg .rg-pied { background: var(--paper-warm); }
+.rg-fiche { margin-top: 6px; }
+.rg-h { margin: 0 0 6px; color: var(--ink-blue); }
+@media (max-width: 720px) { .rg-l { grid-template-columns: 1fr; } }
+/* La feuille du conseil : la place d'écrire la décision à la main. */
+.pp-t.pp-cc tbody td { height: 13mm; }
+.pp-t.pp-cc strong.pp-l { font-weight: 700; }
 /* Fiche refondue (v1.44.0) : plein écran, ou ancrée à droite de la liste. */
 #mfiche.plein { padding: 0; }
 #mfiche.plein .fi-mb { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; padding: 0 22px 14px; }
@@ -2487,6 +2527,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
       <button class="btn btn-g btn-sm" onclick="openClassesModal()" title="Créer, renommer, réordonner ou supprimer une classe">🏫 Classes…</button>
       <button class="btn btn-g btn-sm" onclick="openTagsModal()" title="Les options suivies : LATIN, BILINGUE, DNL…">🏷 Options…</button>
       <button class="btn btn-g btn-sm ia-only" onclick="openSynthIAClasse()" title="Une synthèse par élève, pour toute la classe en une seule demande à un assistant : un JSON dont les noms sont remplacés par des repères, relu avant de partir">🤖 Synthèses par une IA…</button>
+      <button class="btn btn-g btn-sm" onclick="openRemarques()" title="La remarque générale du bulletin de chaque élève, avec sa mention et les avertissements proposés : à la main, ou rédigée puis retouchée par une IA">🎓 Remarques du bulletin…</button>
       <button class="btn btn-g btn-sm" onclick="openMbnConseil()" title="Écrire les bilans du conseil, comme appréciations générales, dans le conseil de classe de Mon Bureau Numérique — par un favori que vous lancez dans votre session MBN">🏫 Vers MBN…</button>
       <button class="btn btn-g btn-sm" onclick="openPeriodePrint()" title="La liste telle qu'elle est à l'écran, ou la synthèse d'un moment (conseil, mi-période, point du mois) en tableau ou en fiches — Ctrl+P fait pareil">🖨 Imprimer…</button>
       <input type="search" id="eleve-search" placeholder="🔍 nom, prénom, option…" oninput="setEleveFilter(this.value)" style="margin-left:auto;min-width:180px">
@@ -2602,6 +2643,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 <div id="mi" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:900px;width:100%;max-height:92vh;overflow-y:auto">
     <h2>📥 Importer des élèves</h2>
+    <div id="imp-ou"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <button class="btn btn-g btn-sm" onclick="document.getElementById('imp-file-csv').click()" title="Fichier CSV / TSV / TXT — l'encodage Windows (Pronote, SIECLE) est reconnu automatiquement">📂 Ouvrir un fichier…</button>
       <input type="file" id="imp-file-csv" accept=".csv,.tsv,.txt,.xlsx,.ods,text/csv,text/tab-separated-values,text/plain" style="display:none" onchange="_impFileSelected(this)">
@@ -2848,7 +2890,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
   <div class="mb" style="max-width:960px;width:100%">
     <h2 id="miac-title">🤖 Synthèses par une IA — toute la classe</h2>
     <div class="tb-hint">Une seule demande pour toute la classe : chaque élève reçoit un repère tiré au hasard ([Élève 14]), le même partout. Rien ne part sans votre geste « Copier », « Télécharger » ou « Envoyer à Claude » — et l'envoi direct vous montre une dernière fois tout ce qui part.</div>
-    <div class="ia-etape"><span class="ia-n">1</span>Le moment, les élèves, les données<button class="ia-b ia-lien" onclick="iaVersSynthClasseUI()" title="Une synthèse DE la classe, courte : ambiance de travail, situation des élèves, esprit de la classe — à partir de vos bilans">Une synthèse de la classe…</button></div>
+    <div class="ia-etape"><span class="ia-n">1</span>Le moment, les élèves, les données<button class="ia-b ia-lien" onclick="iaVersRemarquesUI()" id="miac-rg" title="Pour un conseil de classe : la remarque du bulletin, sa mention et les avertissements, élève par élève">🎓 Remarques du bulletin…</button><button class="ia-b ia-lien" style="margin-left:0" onclick="iaVersSynthClasseUI()" title="Une synthèse DE la classe, courte : ambiance de travail, situation des élèves, esprit de la classe — à partir de vos bilans">Une synthèse de la classe…</button></div>
     <div class="ia-row"><label class="ia-bloc">Moment <select id="miac-mom" onchange="iaLotMomentUI(this.value)"></select></label><label class="ia-bloc"><input type="checkbox" id="miac-seul" onchange="iaLotSeulUI(this.checked)">Seulement les élèves sans synthèse pour ce moment</label><span id="miac-n" class="tb-hint"></span></div>
     <div id="miac-blocs" class="ia-blocs"></div>
     <div id="miac-forme" class="ia-row ia-forme"></div>
@@ -2879,11 +2921,53 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     </div>
   </div>
 </div>
+<!-- ═══════════════ 🎓 Remarques générales du bulletin (v1.104.0) ═══════════════ -->
+<div id="mrg" class="mo" onclick="closeMod(this,event)">
+  <div class="mb">
+    <h2 id="mrg-title">🎓 Remarques générales du bulletin</h2>
+    <div class="ia-row rg-haut"><label class="ia-bloc">Conseil <select id="mrg-mom" data-autofocus onchange="rgMomentUI(this.value)"></select></label><label class="ia-bloc">Élèves <select id="mrg-qui" onchange="rgQuiUI(this.value)"></select></label><button type="button" class="ia-b ia-lien" onclick="closeMod2('mrg');openDonnees('conseil')" title="Les mentions et avertissements de votre établissement, la consigne">⚙ Mentions et consigne…</button></div>
+    <details class="rg-dem ia-only" id="mrg-dem">
+      <summary>🤖 Faire rédiger par une IA</summary>
+      <div class="ia-etape"><span class="ia-n">1</span>Les données et la consigne</div>
+      <div id="mrg-blocs" class="ia-blocs"></div>
+      <details class="ia-cons">
+        <summary>Consigne donnée à l'IA</summary>
+        <textarea id="mrg-cons" class="rg-cons" rows="16" maxlength="8000" aria-label="Consigne de la remarque générale" onchange="rgConsigneUI(this.value)"></textarea>
+        <div class="ia-row"><button class="btn btn-g btn-sm" id="mrg-cons-raz" onclick="rgConsigneUI(null)">↺ Remettre la consigne par défaut</button><span class="tb-hint">Les mentions possibles, la longueur et la forme de la réponse sont ajoutées par l'app.</span></div>
+      </details>
+      <div class="ia-etape"><span class="ia-n">2</span>Ce qui va partir : relisez, corrigez</div>
+      <div class="tb-hint">Une section par élève, sous son repère (« ### [Élève 14] » : ne touchez pas à ces lignes). Les noms que l'app connaît sont déjà remplacés ; corrigez ce qui pourrait encore faire reconnaître quelqu'un.</div>
+      <textarea id="mrg-txt" class="ia-lit" rows="11" spellcheck="false" aria-label="Données qui seront envoyées" oninput="iaTexteSaisi()"></textarea>
+      <div id="mrg-verif" class="ia-verif"></div>
+      <div class="ia-row"><button class="btn btn-p" onclick="rgEnvoyerUI()" title="Par l'API d'Anthropic : vous verrez une dernière fois tout ce qui part">📤 Envoyer à Claude</button><button class="btn btn-s" onclick="rgCopierUI()" title="À coller dans l'assistant de votre choix, sans clé d'API">📋 Copier pour un assistant</button><button class="btn btn-g btn-sm" onclick="rgCollerUI()">📥 Coller une réponse</button><button class="btn btn-g btn-sm" onclick="rgRefaireUI()" title="Repartir des données de l'app">↺ Refaire le texte</button></div>
+      <div id="mrg-api" class="ia-api"></div>
+    </details>
+    <div id="mrg-col" class="rg-col" hidden>
+      <label for="mrg-rep" class="tb-hint">Collez toute la réponse de l'assistant : les prénoms sont remis ici, rien n'est enregistré avant votre ✓.</label>
+      <textarea id="mrg-rep" rows="5" placeholder="La réponse de l'assistant…"></textarea>
+      <div class="ia-row"><button class="btn btn-p btn-sm" onclick="rgCollerOkUI()">Lire la réponse</button><button class="btn btn-g btn-sm" onclick="document.getElementById('mrg-col').hidden=true">Fermer</button></div>
+    </div>
+    <div id="mrg-tete" class="rg-tete"></div>
+    <div id="mrg-liste"></div>
+    <div class="ma rg-pied">
+      <button class="btn btn-g" onclick="rgImprimerUI()" title="Pour vous, au conseil de classe : une ligne par élève, avec les avertissements proposés">🖨 Feuille du conseil</button>
+      <button class="btn btn-g" onclick="closeMod2('mrg')">Fermer</button>
+      <button class="btn btn-p" id="mrg-ok" onclick="rgEnregistrerUI()">✓ Enregistrer</button>
+    </div>
+  </div>
+</div>
 <!-- ═══════════════ 📄 Import des bulletins (v1.75.0) ═══════════════ -->
 <div id="mbull" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:860px;width:100%">
     <h2>📄 Importer les bulletins</h2>
     <div id="mbull-body"></div>
+  </div>
+</div>
+<!-- ═══════════════ 📄 Bulletins annotés (v1.103.0) ═══════════════ -->
+<div id="mbulannot" class="mo" onclick="closeMod(this,event)">
+  <div class="mb" style="max-width:760px;width:100%">
+    <h2>📄 Bulletins annotés</h2>
+    <div id="mbulannot-body"></div>
   </div>
 </div>
 <!-- ═══════════════ 📤 Envoi direct à Claude : la dernière vérification (v1.73.0) ═══════════════ -->
@@ -3188,9 +3272,10 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
   <div class="mb" style="max-width:820px;width:100%;max-height:92vh">
     <h2>📥 Importer les moyennes — <span id="mmoyimp-cls"></span></h2>
     <div class="tb-hint" style="margin-bottom:8px">L'export des moyennes du bureau numérique : une ligne par élève, une colonne par matière. Les élèves sont reconnus par leur nom, les matières par leur intitulé — une matière nouvelle s'ajoute simplement aux autres.</div>
+    <div id="mmoyimp-ou"></div>
     <div class="fg" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <button class="btn btn-g btn-sm" onclick="document.getElementById('mmoyimp-file').click()">📂 Choisir le fichier CSV</button>
-      <input type="file" id="mmoyimp-file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" style="display:none" onchange="_moyFileSelected(this)">
+      <input type="file" id="mmoyimp-file" accept=".csv,.tsv,.txt,.xlsx,.ods,text/csv,text/tab-separated-values,text/plain" style="display:none" onchange="_moyFileSelected(this)">
       <span id="mmoyimp-fname" class="tb-hint"></span>
     </div>
     <div class="fg"><label for="mmoyimp-txt">… ou collez le tableau</label>
@@ -3359,6 +3444,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
       <div class="mfp-opts">
         <label><input type="radio" name="mper-quoi" value="liste" onchange="_periodePrintRefresh()"> <span><strong>La liste telle qu'à l'écran</strong> — où en est-on aujourd'hui : les colonnes, le tri et les filtres affichés</span></label>
         <label><input type="radio" name="mper-quoi" value="moment" onchange="_periodePrintRefresh()"> <span><strong>La synthèse d'un moment</strong> — conseil, mi-période ou point du mois : tout est borné à ce moment, son bilan et ses décisions</span></label>
+        <label><input type="radio" name="mper-quoi" value="conseil" onchange="_periodePrintRefresh()"> <span><strong>La feuille du conseil de classe</strong> — pour vous seul : moyenne, vie scolaire, remarque générale, mention et avertissements proposés, et la place d'écrire la décision</span></label>
         <label><input type="radio" name="mper-quoi" value="trombi" onchange="_periodePrintRefresh()"> <span><strong>Le trombinoscope</strong> — les photos des élèves de la liste, avec leur nom</span></label></div></div>
     <div id="mper-tzone" hidden style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
       <div class="fg" style="max-width:200px"><label for="mper-tcols">Photos par rangée</label>
@@ -3371,10 +3457,10 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
         <select id="mper-moment" onchange="_periodePrintRefresh()" style="max-width:100%"></select>
         <div class="tb-hint" style="margin-top:3px">Les moments de « Synthèse pour » (carte de chaleur, fiche) : conseil, mi-période, point du mois.</div></div>
     </div>
-    <div class="fg"><label>Blocs</label>
+    <div class="fg" id="mper-bz"><label>Blocs</label>
       <div id="mper-blocs" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <div class="fg" style="flex:3;min-width:200px"><label for="mper-forme">Forme</label>
+    <div id="mper-fz">
+      <div class="fg" style="min-width:200px"><label for="mper-forme">Forme</label>
         <select id="mper-forme" onchange="_periodePrintRefresh()" style="max-width:100%">
           <option value="tableau">tableau — une ligne par élève, paysage, sur une page</option>
           <option value="complete">fiches — la fiche de chaque élève, une page par élève, portrait</option>
@@ -3912,8 +3998,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.101.0';
-const APP_BUILD_DATE = '2026-12-23T06:42:30Z';
+const APP_VERSION    = '1.104.0';
+const APP_BUILD_DATE = '2026-12-23T09:06:47Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -4027,6 +4113,11 @@ const DEFAULT_PREFS = {
   iaConsigne: '',
   iaConsigneClasse: '',   // la même chose pour toute la classe d'un coup (v1.70.0)
   iaConsigneSynthClasse: '',   // et pour la synthèse DE la classe (v1.71.0)
+  // Conseil de classe (v1.104.0) : le catalogue des mentions (null = celui d'office), la consigne de la remarque générale
+  // ('' = celle proposée), et « Passage en 4e. » à la fin du dernier bulletin.
+  mentions: null,
+  rgConsigne: '',
+  rgPassage: true,
   // Les colonnes MASQUÉES de la liste des élèves (v1.41.0) — des clés ; écran et papier.
   elevesColsOff: [],
   // Les RÉGIMES D'ENTRÉE et DE SORTIE de l'établissement (v1.45.2, vus dans l'export MBN de
@@ -4298,6 +4389,9 @@ const _MODAL_RERENDER = {
   // Ctrl+Z : le papier redevenait à rendre, la fenêtre disait encore « tout est rendu »).
   mAppDialog: () => { if (_appDialogRedessin) _appDialogRedessin(); },
   mmbncc:   () => _mbnCcRender(),
+  mbulannot: () => _bulARender(),
+  // Après Ctrl+Z : la proposition reste affichée, de nouveau « à enregistrer ».
+  mrg:      () => { if (!_rg) return; for (const [sid, e] of Object.entries(_rg.el)) if (S.eleves[sid] && e.v.length) e.base = _rgEnreg(_rg, sid).texte; _rgRender(); },
   mtags:    () => renderTagsModal(),
   mclasses: () => renderClassesModal(),
 };
@@ -4944,6 +5038,12 @@ function _sanitizeCoreSections() {
     e.bilans = e.bilans.filter(_isPlainObj);
     // Décisions d'un moment de bilan (v1.46.13) : absent = aucune.
     if (e.decisions !== undefined) { if (Array.isArray(e.decisions)) e.decisions = e.decisions.filter(x => _isPlainObj(x) && _ymdValid(x.date)); else delete e.decisions; }
+    // Mention et avertissements d'un conseil (v1.104.0) : absent = rien ; jamais créé d'office.
+    if (e.mentions !== undefined) {
+      const l = Array.isArray(e.mentions) ? e.mentions.filter(x => _isPlainObj(x) && _ymdValid(x.date) && typeof x.type === 'string') : [];
+      for (const x of l) { if (typeof x.pos !== 'string') x.pos = ''; if (!Array.isArray(x.neg)) x.neg = []; if (x.neg.some(y => typeof y !== 'string')) x.neg = x.neg.filter(y => typeof y === 'string'); }
+      if (!l.length) delete e.mentions; else if (l.length !== e.mentions.length) e.mentions = l;
+    }
     // Synthèses par une IA (v1.69.0) : même règle ; un texte qui n'est pas une chaîne n'est pas une synthèse.
     if (e.synthIA !== undefined) { if (Array.isArray(e.synthIA)) e.synthIA = e.synthIA.filter(x => _isPlainObj(x) && _ymdValid(x.date) && typeof x.texte === 'string' && x.texte.trim()); else delete e.synthIA; }
     // Observations notées dans MBN (v1.46.0) : absent = aucune ; jamais créé d'office.
@@ -5348,6 +5448,8 @@ const DON_RUBS = [
     mots: 'classe classes annee renommer options tags codes groupes pronote regimes entree sortie demi pension' },
   { k: 'periodes', ic: '🗓', t: 'Année et périodes', sous: 'le découpage de l\'année et le relevé des carnets',
     mots: 'periodes periode semestre trimestre dates debut conseil code absent couleurs paliers carnet observations' },
+  { k: 'conseil', ic: '🎓', t: 'Conseil de classe', sous: 'les mentions, avertissements et blâmes de l\'établissement ; la consigne de la remarque générale du bulletin',
+    mots: 'conseil classe mentions encouragements felicitations compliments tableau honneur avertissement avertissements blame travail comportement assiduite remarque generale bulletin appreciation consigne passage ia' },
   { k: 'disciplines', ic: '📚', t: 'Disciplines et matières', sous: 'les onglets des feuilles d\'avis, les enseignants, les options — et ce que chaque matière importée devient',
     mots: 'disciplines discipline matieres matiere professeurs enseignants onglets avis collegues domaine champ option code latin moyennes fiches suivi rattacher' },
   { k: 'salles', ic: '🪑', t: 'Salles et placements', sous: 'une grille par salle, vue du bureau : qui est assis où, et dans quel ordre on ramasse',
@@ -5416,6 +5518,7 @@ function _donChip(k) {
     case 'disciplines': { const n = _donARattacher(cls).length;
       return n ? { txt: `${n} à rattacher`, cl: 'warn', titre: 'Des matières importées ne sont rangées dans aucune discipline' } : { txt: `${_disciplinesAll().filter(d => d.actif).length} actives` }; }
     case 'salles': { const n = nb(S.salles); return { txt: n ? _pl(n, 'salle') : 'aucune' }; }
+    case 'conseil': return { txt: _pl(_mentions().filter(x => x.actif).length, 'mention'), titre: 'Mentions, avertissements et blâmes qui existent dans l\'établissement' };
     case 'instances': return { txt: `${_instancesActives().length}`, titre: 'Instances proposées à la saisie d\'un incident' };
     case 'apparence': return { txt: `${_POLICES[_applyPolices().ecran]?.label || 'Andika'} · ${document.documentElement.getAttribute('data-theme') === 'dark' ? 'sombre' : 'clair'}` };
     case 'ia': { if (!_iaOn()) return { txt: 'désactivées', titre: 'Fonctions d\'IA désactivées : rien ne s\'en affiche, rien n\'est effacé' };
@@ -5506,6 +5609,7 @@ function _donRubHTML(k) {
     case 'disciplines': return _disciplinesTableHTML();
     case 'ia': return _iaReglagesHTML();
     case 'salles': return _sallesEditorHTML();
+    case 'conseil': return _conseilReglagesHTML();
     case 'instances': return `<div class="pref-help" style="margin-bottom:8px">Les instances proposées à la saisie d'un incident. Renommez, décrivez, décochez celles que votre établissement n'utilise pas, ajoutez les vôtres. Une instance d'office ne se supprime pas : elle se décoche — des entrées d'une autre année peuvent s'en servir.</div>${_instancesTableHTML()}`;
     case 'apparence': {
       const sombre = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -5531,16 +5635,17 @@ function _donRubHTML(k) {
       return sec('Sauvegarder · exporter', `<div class="don-ligne"><button class="btn btn-p" onclick="exportJSON()" title="Télécharger un fichier JSON contenant TOUTES vos données. Sauvegarde manuelle ou transfert vers une autre machine.">⬇ Exporter (.json)</button><span class="tb-hint">toutes les données, dans un fichier : sauvegarde à la main, ou passage à un autre poste</span></div>
           <div class="don-ligne"><button class="btn btn-g" onclick="document.getElementById('imp-file').click()">⬆ Reprendre une sauvegarde (.json)…</button><span class="tb-hint">un fichier exporté par l'app : REMPLACE tout, après confirmation (Ctrl+Z annule)</span></div>
           <div class="don-ligne"><button class="btn btn-g" onclick="suivisTelechargerAutonome()" title="L'application des fiches de suivi en un seul fichier .html, VIERGE (aucun élève, aucune donnée), qui s'enregistre dans sa propre page. Elle sait importer une classe d'un tableur ou d'une sauvegarde de Plan de classe.">📋 Télécharger la fiche de suivi autonome</button><span class="tb-hint">pour un collègue : les fiches de suivi seules, vierges</span></div>
-          <div class="don-ligne"><button class="btn btn-g" onclick="openMbnConseil()" title="Les bilans du conseil deviennent les appréciations générales du conseil de classe de Mon Bureau Numérique, par un favori lancé dans votre session MBN">🏫 Appréciations vers MBN…</button><span class="tb-hint">le bilan du conseil de chaque élève, dans le conseil de classe de MBN</span></div>`)
+          <div class="don-ligne"><button class="btn btn-g" onclick="openMbnConseil()" title="Les bilans du conseil deviennent les appréciations générales du conseil de classe de Mon Bureau Numérique, par un favori lancé dans votre session MBN">🏫 Appréciations vers MBN…</button><span class="tb-hint">le bilan du conseil de chaque élève, dans le conseil de classe de MBN</span></div>
+          <div class="don-ligne"><button class="btn btn-g" onclick="openBulletinsAnnotes()" title="Le PDF des bulletins de Mon Bureau Numérique, rendu avec les passages surlignés et votre bilan du conseil — dans un nouveau fichier">📄 Bulletins annotés…</button><span class="tb-hint">le PDF des bulletins de MBN, avec vos couleurs et l'appréciation générale proposée</span></div>`)
         + sec('Importer', `<div class="don-imp-t">La classe</div><div class="don-imps">
       ${imp('👥', 'Élèves', 'liste Pronote, SIECLE ou tableur (.csv, .xlsx, .ods, ou collée)', 'dans Élèves ▸ Importer', b('openImportStudents()', '📥 Importer…'))}
       ${imp('🪑', 'Plan de classe', 'plan-classe-*.json : élèves, groupes, options, aménagements, places, ordres de ramassage', '', b("document.getElementById('imp-file-pdc').click()", '📥 Importer…'))}
       ${imp('🍽', 'Régimes', 'export « régimes de sortie » de MBN (.xlsx) : demi-pension et ses jours, entrée, sortie', 'dans Élèves ▸ 🍽 Régimes', b('openMbnImport()', '📥 Importer…'))}
       ${imp('📷', 'Photos', 'le trombinoscope de MBN (.pdf) ; elles sont aussi dans le récapitulatif vie scolaire', 'dans la fiche, une à la fois', b('openTrombiImport()', '📥 Importer…'))}
     </div><div class="don-imp-t">La vie scolaire</div><div class="don-imps">
-      ${imp('🏫', 'Vie scolaire', 'le récapitulatif de MBN (.pdf) : observations, punitions, absences, retards, photos, identité, options, régimes — ou l\'export des observations (.xlsx)', 'dans Observations', b('openRecapImport()', '📥 Importer…'))}
+      ${imp('🏫', 'Vie scolaire', 'le récapitulatif de MBN (.pdf) : observations, punitions, absences, retards, photos, identité, options, régimes — ou les exports des observations et des punitions (.xlsx)', 'dans Observations', b('openRecapImport()', '📥 Importer…'))}
     </div><div class="don-imp-t">Les résultats</div><div class="don-imps">
-      ${imp('📈', 'Moyennes', 'export des moyennes de MBN (.csv)', 'dans Moyennes', b('openMoyImport()', '📥 Importer…'))}
+      ${imp('📈', 'Moyennes', 'export des moyennes de MBN (.csv, .xlsx, .ods)', 'dans Moyennes', b('openMoyImport()', '📥 Importer…'))}
       ${imp('📄', 'Bulletins', 'le PDF des bulletins de MBN : les appréciations des professeurs deviennent des avis des collègues', 'dans Avis des collègues', b('openBullImport()', '📥 Importer…'))}
     </div><p class="tb-hint" style="margin:0">MBN = Mon Bureau Numérique.</p>`)
         + sec('Outils', `<div class="don-ligne"><button class="btn btn-g" onclick="openStructure()">🔍 Décrire un fichier sans ses données…</button><span class="tb-hint">un PDF ou un tableau collé : la mise en page reste, les lettres deviennent X et les chiffres 9 — pour faire connaître un format sans le montrer</span></div>`)
@@ -6636,6 +6741,129 @@ function decisionSet(cls, sid, mode, texte) {
   stu.decisions.push({ id: uid('d'), ts: Date.now(), date: mode.date, type: _bilanType(mode.type).key, texte: txt });
   return 'ajout';
 }
+// ── MENTIONS DU CONSEIL DE CLASSE (v1.104.0) ── l'utilisateur : les encouragements et félicitations terminent la remarque
+// générale ; les avertissements (travail, comportement, parfois assiduité) et, dans certains établissements, le blâme n'y
+// figurent PAS : on les annonce au conseil. Le catalogue est donc réglable (💾 Données ▸ Conseil de classe) :
+// `prefs.mentions` = [{ id, sens: 'pos' | 'neg', label, phrase, quand, actif }], null = celui d'office. `phrase` (positives) :
+// ce que l'app écrit à la fin de la remarque ; `quand` : le critère, lu par l'IA. Une mention d'office se décoche, ne se
+// supprime pas. ⚠️ Remplacé, jamais modifié en place (`DEFAULT_PREFS`).
+const MENTIONS_DEFAUT = [
+  { id: 'felicitations', sens: 'pos', label: 'Félicitations', phrase: 'Félicitations du conseil de classe.', quand: 'très bons résultats dans l\'ensemble, travail et attitude irréprochables', actif: true },
+  { id: 'compliments', sens: 'pos', label: 'Compliments', phrase: 'Compliments du conseil de classe.', quand: 'bons résultats et travail sérieux, un cran au-dessous des félicitations', actif: false },
+  { id: 'encouragements', sens: 'pos', label: 'Encouragements', phrase: 'Encouragements du conseil de classe.', quand: 'travail sérieux, efforts ou progrès nets, même si les résultats restent moyens ; attitude correcte', actif: true },
+  { id: 'tableau_honneur', sens: 'pos', label: 'Tableau d\'honneur', phrase: 'Tableau d\'honneur.', quand: 'bons résultats et attitude sérieuse', actif: false },
+  { id: 'av_travail', sens: 'neg', label: 'Avertissement travail', phrase: '', quand: 'travail personnel très insuffisant et répété : travaux non faits, matériel oublié, leçons non apprises', actif: true },
+  { id: 'av_comportement', sens: 'neg', label: 'Avertissement comportement', phrase: '', quand: 'comportement qui gêne les cours ou les autres, signalé par plusieurs professeurs ou par des incidents', actif: true },
+  { id: 'av_assiduite', sens: 'neg', label: 'Avertissement assiduité', phrase: '', quand: 'absences non valables ou retards nombreux', actif: false },
+  { id: 'bl_travail', sens: 'neg', label: 'Blâme travail', phrase: '', quand: 'un avertissement travail déjà donné et rien n\'a changé', actif: false },
+  { id: 'bl_comportement', sens: 'neg', label: 'Blâme comportement', phrase: '', quand: 'un avertissement comportement déjà donné et rien n\'a changé, ou des faits graves', actif: false },
+];
+function _mentions() {
+  const d = new Map(MENTIONS_DEFAUT.map(x => [x.id, x])), vus = new Set(), out = [];
+  for (const x of Array.isArray(_prefs().mentions) ? _prefs().mentions : []) {
+    if (!_isPlainObj(x) || typeof x.id !== 'string' || !/^[\w-]{1,40}$/.test(x.id) || vus.has(x.id)) continue;
+    const b = d.get(x.id), sens = b ? b.sens : x.sens, txt = (k, n) => (typeof x[k] === 'string' ? x[k] : b ? b[k] : '').trim().slice(0, n);
+    const label = txt('label', 60);
+    if (!label || (sens !== 'pos' && sens !== 'neg')) continue;
+    vus.add(x.id);
+    out.push({ id: x.id, sens, label, phrase: sens === 'pos' ? txt('phrase', 120) || `${label} du conseil de classe.` : '', quand: txt('quand', 240), actif: x.actif !== false, office: !!b });
+  }
+  for (const x of MENTIONS_DEFAUT) if (!vus.has(x.id)) out.push({ ...x, office: true });
+  return out;
+}
+function _mentionsActives(sens) { return _mentions().filter(x => x.actif && x.sens === sens); }
+function _mentionDef(id) { return _mentions().find(x => x.id === id) || null; }
+// Une mention inconnue (retirée du catalogue sur l'autre poste) garde son nom technique plutôt que de disparaître.
+function _mentionLabel(id) { const m = _mentionDef(id); return m ? m.label : String(id || ''); }
+function _mentionUsee(id) { return Object.values(S.eleves).some(e => Array.isArray(e.mentions) && e.mentions.some(m => _isPlainObj(m) && (m.pos === id || (Array.isArray(m.neg) && m.neg.includes(id))))); }
+// Sans pushUndo ni save. → true si le catalogue change.
+function _mentionsEcrire(l) { _prefs().mentions = l.map(({ office, ...x }) => x); return true; }
+function mentionDefSet(id, patch) {
+  const l = _mentions(), m = l.find(x => x.id === id);
+  if (!m) return false;
+  for (const k of ['label', 'phrase', 'quand']) if (typeof patch[k] === 'string') { const v = patch[k].trim(); if (v || k === 'quand') m[k] = v; }
+  if (typeof patch.actif === 'boolean') m.actif = patch.actif;
+  return _mentionsEcrire(l);
+}
+function mentionDefAdd(sens, label) {
+  const t = String(label || '').trim().slice(0, 60);
+  if (!t || (sens !== 'pos' && sens !== 'neg')) return null;
+  const l = _mentions();
+  if (l.some(x => x.sens === sens && _iaPlie(x.label) === _iaPlie(t))) return null;
+  const m = { id: uid('mt').replace(/[^\w-]/g, '_'), sens, label: t, phrase: sens === 'pos' ? `${t} du conseil de classe.` : '', quand: '', actif: true };
+  _mentionsEcrire([...l, m]);
+  return m;
+}
+function mentionDefRemove(id) {
+  const m = _mentionDef(id);
+  if (!m || m.office || _mentionUsee(id)) return false;
+  return _mentionsEcrire(_mentions().filter(x => x.id !== id));
+}
+// ── La mention et les avertissements d'UN élève, pour UN conseil : `stu.mentions = [{ id, ts, date, type, pos, neg: [], sansPassage? }]`,
+// une entrée par moment (`_momentEst`, comme les décisions) ; absent = rien de proposé.
+function _mentionCible(cls, sid, mode) {
+  const stu = S.eleves[sid];
+  if (!stu || !mode || !Array.isArray(stu.mentions)) return null;
+  return stu.mentions.filter(_isPlainObj).filter(e => _momentEst(cls, e, mode)).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] || null;
+}
+// Ce qui vaut pour ce moment : l'entrée, sinon ce que la remarque écrite à la main dit déjà (« … Félicitations du conseil de classe. »).
+function _mentionDe(cls, sid, mode) {
+  const e = _mentionCible(cls, sid, mode);
+  if (e) return { pos: typeof e.pos === 'string' ? e.pos : '', neg: Array.isArray(e.neg) ? e.neg.filter(x => typeof x === 'string') : [], sansPassage: e.sansPassage === true, note: true };
+  const b = mode && mode.type === 'conseil' ? _bilanCible(cls, sid, mode) : null;
+  return { pos: b ? _rgDecoupe(b.texte).pos : '', neg: [], sansPassage: false, note: false };
+}
+// Écrit l'entrée du moment ; tout vide la retire. Sans pushUndo ni save. → true si quelque chose change.
+function mentionSet(cls, sid, mode, m) {
+  const stu = S.eleves[sid];
+  if (!stu || !mode || !_ymdValid(mode.date)) return false;
+  const pos = String(m.pos || ''), ordre = _mentions().map(x => x.id), neg = [...new Set((m.neg || []).filter(Boolean))].sort((a, b) => ordre.indexOf(a) - ordre.indexOf(b)), sans = !!m.sansPassage, e = _mentionCible(cls, sid, mode);
+  if (!pos && !neg.length && !sans) { if (!e) return false; stu.mentions = stu.mentions.filter(x => x !== e); if (!stu.mentions.length) delete stu.mentions; return true; }
+  if (e && e.pos === pos && JSON.stringify(e.neg) === JSON.stringify(neg) && !!e.sansPassage === sans) return false;
+  const v = { id: e ? e.id : uid('mn'), ts: Date.now(), date: e ? e.date : mode.date, type: _bilanType(mode.type).key, pos, neg };
+  if (sans) v.sansPassage = true;
+  stu.mentions = [...(Array.isArray(stu.mentions) ? stu.mentions : []).filter(x => x !== e), v];
+  return true;
+}
+// En clair, pour le papier : { pos: 'Félicitations', neg: ['Avertissement travail'] }.
+function _mentionTexte(cls, sid, mode) { const m = _mentionDe(cls, sid, mode); return { pos: m.pos ? _mentionLabel(m.pos) : '', neg: m.neg.map(_mentionLabel) }; }
+// ── La FIN de la remarque générale : la mention positive, puis « Passage en 4e. » au dernier bulletin de l'année. C'est l'app
+// qui l'écrit (toujours la même formule, et la longueur est réservée), jamais l'IA.
+function _rgPassage(cls, pIdx) {
+  if (_prefs().rgPassage === false || pIdx !== _periods(cls).length - 1) return '';
+  const m = /^\s*([3-6])(?!\d)/.exec(cls.nom || ''), n = m ? +m[1] : 0;
+  return n > 3 ? `Passage en ${n - 1}e.` : '';   // après la 3e, l'orientation ne se résume pas à une phrase
+}
+function _rgFin(cls, col, m) {
+  const d = m && m.pos ? _mentionDef(m.pos) : null;
+  return [d ? d.phrase : '', m && m.sansPassage ? '' : _rgPassage(cls, col.pIdx)].filter(Boolean);
+}
+// Le texte coupé de sa fin : { corps, pos, passage } — les dernières phrases qui sont une mention du catalogue ou un passage.
+function _rgDecoupe(texte) {
+  const norm = s => _iaPlie(s).replace(/[’`]/g, '\'').replace(/[\s.!]+$/, '').replace(/\s+/g, ' ').trim();
+  const cat = _mentions().filter(x => x.sens === 'pos').flatMap(x => [[norm(x.phrase), x.id], [norm(x.label), x.id], [norm(x.label + ' du conseil de classe'), x.id], [norm('les ' + x.label), x.id]]);
+  let t = String(texte ?? '').trim(), pos = '', passage = '';
+  for (let k = 0; k < 4 && t; k++) {
+    const m = /(?:^|[.!?…»)]\s+|\n\s*)([^.!?…\n]+[.!\s]*)$/.exec(t);
+    if (!m) break;
+    const n = norm(m[1]), c = cat.find(x => x[0] === n);
+    if (/^passage en (?:classe de )?(?:\d ?(?:e|eme)|seconde|2nde)$/.test(n)) passage = passage || m[1].trim();
+    else if (c) pos = pos || c[1];
+    else break;
+    t = t.slice(0, t.length - m[1].length).trim();
+  }
+  return { corps: t, pos, passage };
+}
+function _rgCompose(corps, fin) {
+  let c = String(corps || '').trim();
+  if (c && fin.length && !/[.!?…»")]$/.test(c)) c += '.';
+  return [c, ...fin].filter(Boolean).join(' ');
+}
+// La place à garder pour la fin la plus longue possible : ce que la remarque ne doit pas dépasser.
+function _rgPlace(cls, col) {
+  const l = Math.max(0, ..._mentionsActives('pos').map(x => _rgFin(cls, col, { pos: x.id }).join(' ').length), _rgFin(cls, col, {}).join(' ').length);
+  return Math.max(60, _appreciationMax() - (l ? l + 1 : 0));
+}
 // ── SYNTHÈSE PAR UNE IA d'un moment (v1.69.0) ── la réponse rapportée de l'assistant, une par
 // élève et par MOMENT (même règle que les décisions), À CÔTÉ du bilan et non dedans (arbitré :
 // le bilan reste le texte du PP, la synthèse une aide à la lecture). `ts` = le jour où elle
@@ -7221,7 +7449,7 @@ function _mbnRender() {
   const cls = getCls();
   if (!box || !cls) return;
   const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir l'export MBN… <input type="file" accept=".xlsx,.ods,.csv,.tsv,.txt" style="display:none" onchange="mbnFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, l'export des <strong>régimes de sortie</strong> de la classe (.xlsx) : élève, régime de ½ pension, jours, régime de sortie, régime d'entrée. L'app montre ce qui changerait, élève par élève, avant d'appliquer. Une case vide de l'export ne vide rien ici.</div>`;
+  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, l'export des <strong>régimes de sortie</strong> de la classe (.xlsx) : élève, régime de ½ pension, jours, régime de sortie, régime d'entrée. L'app montre ce qui changerait, élève par élève, avant d'appliquer. Une case vide de l'export ne vide rien ici.</div>` + _mbnOuHTML('regimes');
   if (!_mbn) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div><div class="ma"><button class="btn btn-g" onclick="closeMod2('mmbn')">Fermer</button></div>`; return; }
   if (_mbn.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(_mbn.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div><div class="ma"><button class="btn btn-g" onclick="closeMod2('mmbn')">Fermer</button></div>`; return; }
   const L = _mbnLignes();
@@ -7434,6 +7662,23 @@ function _obsMbnAppliquer(nouveaux, retirer, completes) {
   }
 }
 let _obsMbnImp = null;   // { fichier, lignes, manuel: { nom: sid|'' }, retirer: Set(id), illisibles } — la séance d'import
+// 📍 Où s'obtient chaque fichier dans Mon Bureau Numérique (demandé, v1.102.0) : rappelé dans la fenêtre de chaque import.
+// Les chemins viennent de l'utilisateur, jamais devinés : une clé absente n'affiche rien. Texte sûr (écrit ici), en HTML.
+const MBN_OU = {
+  observations: 'rubrique <strong>Vie scolaire ▸ Événements</strong>, les observations, puis l\'export Excel (le fichier s\'appelle <code>evenements_observations_….xlsx</code>)',
+  punitions: 'rubrique <strong>Vie scolaire ▸ Événements</strong>, les punitions, puis l\'export Excel (<code>evenements_punitions_….xlsx</code>)',
+  recap: '<strong>Fiches élèves ▸ Télécharger ▸ Télécharger sans les contacts</strong>',
+  regimes: '<strong>Fiches élèves ▸ Tous les élèves ▸ Régime de sortie</strong>, puis l\'icône Excel',
+  trombi: '<strong>Fiches élèves ▸ Classes / groupes ▸ Télécharger ▸ Trombinoscope</strong>',
+  moyennes: '<strong>Évaluations ▸ Conseils de classe</strong>, l\'icône PDF « Télécharger la synthèse de conseil de classe », format de fichier <strong>tableur</strong> (c\'est un fichier CSV), « Masquer les colonnes vides »',
+  bulletins: '<strong>Évaluations ▸ Conseils de classe</strong>, l\'icône « Compléter les appréciations générales », puis <strong>Télécharger les bulletins</strong> — ils arrivent par courrier électronique dans MBN',
+};
+// La liste des élèves de MBN demande un accès administrateur : le récapitulatif et les régimes la remplacent.
+function _elevesSansListeHTML() {
+  return `<div class="mbn-ou">💡 <strong>Pas de liste sous la main ?</strong> Dans Mon Bureau Numérique, elle demande un accès administrateur. Deux fichiers la remplacent : le <strong>récapitulatif vie scolaire</strong> (nom, prénom, naissance, options, groupe, demi-pension, photo) puis l'export des <strong>régimes de sortie</strong> (civilité, jours de demi-pension, entrée, sortie). Restent à noter à la main : les aménagements (PAP, PPRE…), les dates d'arrivée et de départ. ${getCls()
+    ? `<button class="btn btn-g btn-sm" onclick="closeMod2('mi');openRecapImport()">📥 Récapitulatif…</button>` : 'Créez d\'abord la classe (🏫 Créer une classe à la main), puis 💾 Données ▸ Importer ▸ Vie scolaire.'}</div>`;
+}
+function _mbnOuHTML(k) { return MBN_OU[k] ? `<div class="mbn-ou">📍 <strong>Où le trouver dans Mon Bureau Numérique :</strong> ${MBN_OU[k]}.</div>` : ''; }
 // 🏫 Vie scolaire (v1.100.0) : UNE entrée pour les deux fichiers de MBN — le récapitulatif (PDF) et l'export des
 // observations (tableur). Le contenu du fichier décide de la fenêtre de revue : `mrecap` ou `mobsmbn`.
 const _VIE_CHOIX = (classe, texte) => `<label class="btn ${classe}" style="cursor:pointer">📂 ${texte} <input type="file" accept="application/pdf,.pdf,.xlsx,.ods,.csv,.tsv,.txt" style="display:none" onchange="vieScolaireFichierUI(this)"></label>`;
@@ -7443,20 +7688,64 @@ async function vieScolaireFichierUI(input) {
   input.value = '';
   let pdf = /\.pdf$/i.test(f.name);
   try { if (!pdf) pdf = _pdfLatin1(new Uint8Array(await f.slice(0, 1024).arrayBuffer())).includes('%PDF-'); } catch (_) {}
-  const [voulue, autre] = pdf ? ['mrecap', 'mobsmbn'] : ['mobsmbn', 'mrecap'];
+  // ⚠️ Le tableur est lu AVANT de choisir : l'export des punitions a les mêmes colonnes Élève, Type, Motif et une date,
+  // il passait pour des observations (v1.102.0).
+  let rows = null, err = null;
+  if (!pdf) try { rows = await _tableurLire(f); } catch (e) { err = 'Lecture impossible : ' + (e && e.message || e); }
+  const pun = !!rows && _punMbnEst(rows);
+  const [voulue, autre] = pdf || pun ? ['mrecap', 'mobsmbn'] : ['mobsmbn', 'mrecap'];
   if (document.getElementById(autre)?.classList.contains('on')) closeMod2(autre);
   const ouvrir = !document.getElementById(voulue)?.classList.contains('on');
-  if (pdf) { if (ouvrir) openRecapImport(); await recapFichier(f); }
-  else { _obsMbnImp = null; if (ouvrir) { _obsMbnRender(); openMod('mobsmbn'); } await obsMbnFichier(f); }
+  if (pdf || pun) { if (ouvrir) openRecapImport(); if (pdf) await recapFichier(f); else recapPunitions(f.name, rows); }
+  else { _obsMbnImp = err ? { fichier: f.name, err } : null; if (rows) obsMbnFichier(f.name, rows); else _obsMbnRender(); if (ouvrir) openMod('mobsmbn'); }
 }
-async function obsMbnFichier(f) {
-  try {
-    const rows = await _tableurLire(f), lu = _obsMbnLire(rows);
-    if (!lu.ok) { _obsMbnImp = { fichier: f.name, err: _mbnLire(rows).ok ? 'C\'est l\'export des régimes, pas celui des observations : importez-le par 💾 Données ▸ Importer ▸ 🍽 Régimes.' : lu.err }; return _obsMbnRender(); }
-    _obsMbnImp = { fichier: f.name, lignes: _mbnRapprocher(getCls(), lu.lignes), manuel: {}, retirer: new Set(), illisibles: lu.illisibles };
-  } catch (e) { _obsMbnImp = { fichier: f.name, err: 'Lecture impossible : ' + (e && e.message || e) }; }
+function obsMbnFichier(nom, rows) {
+  const lu = _obsMbnLire(rows);
+  if (!lu.ok) _obsMbnImp = { fichier: nom, err: _mbnLire(rows).ok ? 'C\'est l\'export des régimes, pas celui des observations : importez-le par 💾 Données ▸ Importer ▸ 🍽 Régimes.' : lu.err };
+  else _obsMbnImp = { fichier: nom, lignes: _mbnRapprocher(getCls(), lu.lignes), manuel: {}, retirer: new Set(), illisibles: lu.illisibles };
   _obsMbnRender();
 }
+// ── L'export des PUNITIONS (.xlsx, v1.102.0) ── Élève · Civilité · Classe · Type · Motif · Demandeur · Date de l'événement
+// (nombre de série) · Programmation (« jj/mm/aaaa hh:mm (1h) », plusieurs séparées par « ; ») · Réalisation · Travail à faire
+// (« ; n pièces jointes » quand il est vide) · Commentaire · État (verrouillage : ignoré). PUR.
+function _punMbnColonnes(entete) {
+  const n = (entete || []).map(h => _impNormHeader(String(h ?? ''))), t = re => n.findIndex(h => re.test(h));
+  return { ..._obsMbnColonnes((entete || []).map(h => String(h ?? ''))), civ: t(/^civilite/), prog: t(/^programmation/), etat: t(/^realisation/), travail: t(/^travail/), info: t(/^commentaire/) };
+}
+const _punMbnTete = rows => (rows || []).findIndex(r => (r || []).some(c => /^(eleve|eleves|nom prenom|nom et prenom)$/.test(_impNormHeader(String(c ?? '')))));
+function _punMbnEst(rows) {
+  const h = _punMbnTete(rows);
+  if (h < 0) return false;
+  const c = _punMbnColonnes(rows[h]);
+  return c.date >= 0 && (c.prog >= 0 || c.etat >= 0);
+}
+// → la même forme que `_recapLire` (`page` = rang de l'élève, sert de clé), pour passer par la même revue. PUR.
+function _punMbnLire(rows) {
+  const h = _punMbnTete(rows), col = _punMbnColonnes(rows[h]), eleves = new Map();
+  const v = (r, k) => col[k] >= 0 ? String((r || [])[col[k]] ?? '').replace(/\s+/g, ' ').replace(/ · /g, ' - ').trim() : '';
+  for (const r of rows.slice(h + 1)) {
+    const nom = v(r, 'eleve').replace(/\s*\((M\.?|Mme|Mlle|Mr\.?)\)\s*$/i, '');
+    if (!nom) continue;
+    const cle = `${nom}|${v(r, 'classe')}`;
+    if (!eleves.has(cle)) eleves.set(cle, { nom, page: eleves.size + 1, naissance: null, classe: v(r, 'classe'), groupes: [], regime: '', sortie: '',
+      civilite: /^(m\.?|mr\.?|monsieur)$/i.test(v(r, 'civ')) ? 'M' : /^(mme|mlle|madame)\.?$/i.test(v(r, 'civ')) ? 'F' : null, observations: [], punitions: [], absences: [], illisibles: 0 });
+    const el = eleves.get(cle), d = _obsMbnDate(v(r, 'date'));
+    if (!d) { el.illisibles++; continue; }
+    el.punitions.push({ date: d.date, consequence: v(r, 'type'), motif: v(r, 'motif'), etat: v(r, 'etat'), par: v(r, 'par'), info: v(r, 'info'),
+      prog: v(r, 'prog').split(/\s*;\s*/).filter(Boolean).join(', '), travail: v(r, 'travail').replace(/\s*;?\s*\d+ pièces? jointes?$/i, '').trim(), source: 'l\'export des punitions' });
+  }
+  return { source: 'punitions', periode: null, eleves: [...eleves.values()] };
+}
+function recapPunitions(nom, rows) {
+  _recapFermer();
+  const cls = getCls(), lu = _punMbnLire(rows);
+  // Un export de plusieurs classes : seuls les élèves de la classe ouverte sont gardés, les autres sont comptés.
+  const cle = _trombiClasseCle, ici = e => !!cls && [cls.nom, cls.id].some(x => cle(x) === cle(e.classe));
+  if (lu.eleves.some(ici)) { const g = lu.eleves.filter(e => ici(e) || !e.classe); lu.horsClasse = lu.eleves.length - g.length; lu.eleves = g; }
+  _recap = lu.eleves.length ? _recapSeance(nom, lu) : { fichier: nom, err: 'Aucune punition dans ce fichier.' };
+  _recapRender();
+}
+const _recapSeance = (fichier, lu) => ({ fichier, lu, manuel: {}, obs: true, abs: true, retObs: new Set(), retAbs: new Set(), punOff: new Set(), ficheOff: new Set(), diffOn: new Set(), photo: {}, urls: new Map() });
 function _obsMbnLignes() { return (_obsMbnImp?.lignes || []).map(l => _obsMbnImp.manuel[l.nom] !== undefined ? { ...l, sid: _obsMbnImp.manuel[l.nom] || null } : l); }
 function obsMbnRattacherUI(nom, sid) { if (!_obsMbnImp) return; _obsMbnImp.manuel[nom] = sid || ''; _obsMbnRender(); }
 function obsMbnRetirerUI(id, on) { if (!_obsMbnImp) return; if (on) _obsMbnImp.retirer.add(id); else _obsMbnImp.retirer.delete(id); _obsMbnRender(); }
@@ -7469,7 +7758,7 @@ function _obsMbnRender() {
   const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, l'export des <strong>observations</strong> de la classe (.xlsx) : élève, type, motif, demandeur, date. Elles sont gardées <strong>à part</strong> du relevé du carnet, et comptées à côté de lui. Réimporter le même export n'ajoute que les nouvelles ; une observation déjà lue dans le récapitulatif PDF est reconnue, et complétée (heure, commentaire).</div>`;
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mobsmbn')">Fermer</button></div>`;
   if (!I) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
-  if (I.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(I.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
+  if (I.err) { box.innerHTML = intro + _mbnOuHTML('observations') + `<div class="al al-w">⚠️ ${_escName(I.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   const L = _obsMbnLignes();
   const bil = _obsMbnBilan(cls, L);
   const nom = sid => { const s = S.eleves[sid]; return s ? `${s.nom} ${s.prenom}` : sid; };
@@ -7735,7 +8024,22 @@ function _recapIncident(x) {
   const type = _recapInstance(x.consequence);
   const conseq = x.consequence && _structNorm(_instanceOf(type).label) !== _structNorm(x.consequence) ? x.consequence : '';
   return { date: x.date, type, objet: x.motif || x.consequence || 'Punition',
-    texte: [conseq, x.etat ? `État : ${x.etat}` : '', x.par ? `Demandeur : ${x.par}` : '', 'D\'après le récapitulatif vie scolaire de Mon Bureau Numérique.'].filter(Boolean).join(' · ') };
+    texte: [conseq, x.etat ? `État : ${x.etat}` : '', x.prog ? `Programmée : ${x.prog}` : '', x.travail ? `Travail : ${x.travail}` : '', x.info ? `Commentaire : ${x.info}` : '',
+      x.par ? `Demandeur : ${x.par}` : '', `D'après ${x.source || 'le récapitulatif vie scolaire'} de Mon Bureau Numérique.`].filter(Boolean).join(' · ') };
+}
+// Une punition déjà importée, relue plus tard (retenue faite, date fixée…) : seuls les segments que l'app écrit elle-même
+// sont remplacés ou ajoutés, ce que vous avez écrit autour reste. null = rien à changer, ou incident noté à la main. PUR.
+function _recapTexteMaj(ancien, neuf) {
+  const segs = String(ancien || '').split(' · '), fin = segs.findIndex(x => /^D'après .*Mon Bureau Numérique/.test(x));
+  if (fin < 0) return null;
+  for (const n of neuf.split(' · ')) {
+    const k = ['État', 'Programmée', 'Travail', 'Commentaire', 'Demandeur'].find(k => n.startsWith(k + ' : '));
+    if (!k) continue;
+    const i = segs.findIndex(x => x.startsWith(k + ' : '));
+    if (i >= 0) segs[i] = n; else segs.splice(segs.findIndex(x => /^D'après .*Mon Bureau Numérique/.test(x)), 0, n);
+  }
+  const t = segs.join(' · ');
+  return t === ancien ? null : t;
 }
 // ⚠️ Le rattachement manuel est indexé par la PAGE (la ligne lue), jamais par le nom : deux homonymes du
 // PDF reçoivent chacun leur élève.
@@ -7751,6 +8055,7 @@ function _recapRattache(cls, lu, manuel) {
 // « Jean-Marc DE LA TOUR » → { prenom, nom } : le récapitulatif écrit le prénom D'ABORD, le nom en capitales à la fin. PUR.
 function _recapNom(txt) {
   const t = String(txt || '').trim().split(/\s+/).filter(Boolean), maj = x => /\p{L}/u.test(x) && x === x.toLocaleUpperCase('fr');
+  if (t.length > 1 && maj(t[0]) && !maj(t[t.length - 1])) { let d = 1; while (maj(t[d])) d++; return { prenom: t.slice(d).join(' '), nom: t.slice(0, d).join(' ') }; }   // « NOM Prénom » des tableurs
   let k = t.length;
   while (k > 1 && maj(t[k - 1])) k--;
   if (k === t.length && k > 1) k--;   // aucun mot en capitales à la fin : le dernier fait le nom
@@ -7814,19 +8119,22 @@ function _recapBilan(cls, lu, manuel) {
       if (champs.length) abs.modifies.push({ sid, id: e.id, avant: e, apres: a, champs }); else abs.connus++;
     }
     for (const [k, e] of app) if (!vus.has(k) && dans(e.debut)) abs.retirables.push({ sid, ev: e });
-    const vuesP = new Map();
+    const vuesP = new Map(), vusI = new Set();
     for (const l of lignes) for (const x of l.punitions) {
       const inc = _recapIncident(x);
-      const deja = (stu.incidents || []).some(i => i && i.date === inc.date && i.type === inc.type && _impNormHeader(i.objet) === _impNormHeader(inc.objet));
+      const conn = (stu.incidents || []).find(i => i && !vusI.has(i) && i.date === inc.date && i.type === inc.type && _impNormHeader(i.objet) === _impNormHeader(inc.objet)), deja = !!conn;
+      const neuf = conn && _recapTexteMaj(conn.texte, inc.texte), maj = neuf ? { id: conn.id, avant: conn.texte, apres: neuf } : null;
+      if (conn) vusI.add(conn);
       const c0 = `${sid}|${inc.date}|${inc.type}|${_impNormHeader(inc.objet)}`, k = (vuesP.get(c0) || 0) + 1;
       vuesP.set(c0, k);
-      pun.push({ sid, inc, deja, cle: k > 1 ? `${c0}#${k}` : c0 });   // deux punitions identiques : deux cases
+      pun.push({ sid, inc, deja, maj, cle: k > 1 ? `${c0}#${k}` : c0 });   // deux punitions identiques : deux cases
     }
     const l = lignes[0], vide = v => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
     // Vide ici : `fiche` (coché d'office). Différent ici : `diff`, « avant → après », JAMAIS coché d'office (v1.100.0).
     const champ = (k, label, apres, texte, avantTexte) => { if (vide(apres)) return;
       if (vide(stu[k])) fiche.push({ sid, champ: k, label, avant: stu[k] ?? null, apres, texte, cle: `${sid}|${k}` });
       else if (avantTexte && stu[k] !== apres) diff.push({ sid, champ: k, label, avant: stu[k], apres, texte, avantTexte: avantTexte(stu[k]), cle: `${sid}|${k}` }); };
+    champ('civilite', 'Civilité', l.civilite || null, l.civilite === 'M' ? 'M.' : 'Mme');
     champ('naissance', 'Naissance', l.naissance, l.naissance && _fmtDateFr(l.naissance), _fmtDateFr);
     const rg = _impNormRegime(l.regime);
     champ('regime', 'Demi-pension', rg, _regimeOf(rg)?.label || rg, v => _regimeOf(v)?.label || v);
@@ -7867,7 +8175,10 @@ function _recapAppliquer(bil, choix) {
   if (ret.size) for (const s of Object.values(S.eleves)) if (Array.isArray(s.absMbn)) {
     const k = s.absMbn.length; s.absMbn = s.absMbn.filter(e => !ret.has(e?.id)); n.retAbs += k - s.absMbn.length; if (!s.absMbn.length) delete s.absMbn;
   }
-  for (const x of bil.pun) if (!x.deja && choix.pun?.has(x.cle) && incidentAdd(vrai(x.sid), x.inc)) n.pun++;
+  for (const x of bil.pun) if (choix.pun?.has(x.cle)) {
+    if (!x.deja) { if (incidentAdd(vrai(x.sid), x.inc)) n.pun++; }
+    else if (x.maj) { const i = (S.eleves[x.sid]?.incidents || []).find(i => i?.id === x.maj.id); if (i) { i.texte = x.maj.apres; n.maj++; } }
+  }
   for (const f of [...bil.fiche.filter(f => choix.fiche?.has(f.cle)), ...(bil.diff || []).filter(f => choix.diff?.has(f.cle))]) {
     const s = S.eleves[vrai(f.sid)];
     if (!s) continue;
@@ -7908,7 +8219,7 @@ async function recapFichier(f) {
     if (pjDirHandle && !_photos.ready) await _photosRefresh(false);
     if (document.getElementById('mrecap')?.classList.contains('on') === false) return;   // fermée pendant la lecture
     if (!lu.eleves.length) _recap = { fichier: f.name, err: 'Aucun élève trouvé : est-ce bien le récapitulatif vie scolaire de Mon Bureau Numérique (un PDF avec du texte, pas une page scannée) ?' };
-    else _recap = { fichier: f.name, lu, manuel: {}, obs: true, abs: true, retObs: new Set(), retAbs: new Set(), punOff: new Set(), ficheOff: new Set(), diffOn: new Set(), photo: {},
+    else _recap = { ..._recapSeance(f.name, lu),
       urls: new Map(_recapPhotos(lu.eleves.map(e => ({ ...e, sid: 'p' + e.page }))).items.map(x => [x.page, URL.createObjectURL(new Blob([x.jpeg], { type: 'image/jpeg' }))])) };
     // Une classe encore VIDE : tous les élèves du PDF s'y ajoutent (sauf si c'est une autre classe).
     const cls = getCls();
@@ -7930,7 +8241,7 @@ function recapUI(quoi, cle, on) {
 }
 function _recapChoix(bil) {
   return { obs: _recap.obs, abs: _recap.abs, retObs: _recap.retObs, retAbs: _recap.retAbs,
-    pun: new Set(bil.pun.filter(x => !x.deja && !_recap.punOff.has(x.cle)).map(x => x.cle)),
+    pun: new Set(bil.pun.filter(x => (!x.deja || x.maj) && !_recap.punOff.has(x.cle)).map(x => x.cle)),
     fiche: new Set(bil.fiche.filter(f => !_recap.ficheOff.has(f.cle)).map(f => f.cle)),
     diff: new Set(bil.diff.filter(f => _recap.diffOn.has(f.cle)).map(f => f.cle)),
     // Une photo déjà là n'est remplacée que si on la coche ; sans dossier, aucune ne peut être écrite.
@@ -7961,10 +8272,11 @@ function _recapRender() {
   if (!box || !cls) return;
   const R = _recap;
   const choix = _VIE_CHOIX('btn-p', 'Choisir le fichier (PDF ou Excel)…');
-  const intro = R?.lu ? '' : `<div class="tb-hint" style="margin-bottom:10px">Deux fichiers de Mon Bureau Numérique, l'app reconnaît lequel :
-    <ul style="margin:4px 0 6px;padding-left:20px"><li>le <strong>récapitulatif vie scolaire</strong> de la classe (<strong>PDF</strong>, une page par élève) : observations, punitions (rangées en incidents), absences et retards, <strong>photos</strong>, et l'identité des élèves — nom, prénom, naissance, options, groupe, régimes. Un élève absent de la classe peut y être ajouté ;</li>
-    <li>l'<strong>export des observations</strong> (<strong>Excel</strong>) : les observations seules, avec leur heure et leur commentaire.</li></ul>
-    Le fichier est lu sur cet ordinateur ; rien n'est appliqué avant que vous ne validiez, et Ctrl+Z défait tout sauf les photos (ce sont des fichiers).</div>`;
+  const intro = R?.lu ? '' : `<div class="tb-hint" style="margin-bottom:6px">Trois fichiers de Mon Bureau Numérique, l'app reconnaît lequel :</div>
+    <ul style="margin:0 0 8px;padding-left:20px"><li>le <strong>récapitulatif vie scolaire</strong> de la classe (<strong>PDF</strong>, une page par élève) : observations, punitions (rangées en incidents), absences et retards, <strong>photos</strong>, et l'identité des élèves — nom, prénom, naissance, options, groupe, régimes. Un élève absent de la classe peut y être ajouté.${_mbnOuHTML('recap')}</li>
+    <li>l'<strong>export des observations</strong> (<strong>Excel</strong>) : les observations seules, avec leur heure et leur commentaire.${_mbnOuHTML('observations')}</li>
+    <li>l'<strong>export des punitions</strong> (<strong>Excel</strong>) : rangées en incidents, avec la date de la retenue, si elle a été faite et le commentaire.${_mbnOuHTML('punitions')}</li></ul>
+    <div class="tb-hint" style="margin-bottom:10px">Le fichier est lu sur cet ordinateur ; rien n'est appliqué avant que vous ne validiez, et Ctrl+Z défait tout sauf les photos (ce sont des fichiers).</div>`;
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mrecap')">Fermer</button></div>`;
   if (!R) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (R.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(R.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
@@ -7973,46 +8285,49 @@ function _recapRender() {
   const per = R.lu.periode;
   const L = _recapRattache(cls, R.lu, R.manuel);
   const ck = (quoi, cle, on, lab) => `<label class="rc-l"><input type="checkbox"${on ? ' checked' : ''} onchange="recapUI('${quoi}', '${_escJsAttr(cle)}', this.checked)"> <span>${lab}</span></label>`;
-  const blocs = [];
+  const blocs = [], PUN = R.lu.source === 'punitions';   // l'export des punitions ne porte qu'elles : le reste ne s'affiche pas
   // Rattachement — la liste garde ce qui a été choisi à la main : on peut revenir dessus
   const autre = _recapAutreClasse(cls, R.lu);
-  if (autre) blocs.push(`<div class="al al-w">⚠️ Ce récapitulatif porte la classe <strong>« ${_escName(autre.label)} »</strong>, et la classe ouverte est <strong>« ${_escName(cls.nom)} »</strong> : vérifiez avant d'appliquer.</div>`);
+  if (autre) blocs.push(`<div class="al al-w">⚠️ Ce fichier porte la classe <strong>« ${_escName(autre.label)} »</strong>, et la classe ouverte est <strong>« ${_escName(cls.nom)} »</strong> : vérifiez avant d'appliquer.</div>`);
+  if (R.lu.horsClasse) blocs.push(`<div class="tb-hint">${_pl(R.lu.horsClasse, 'élève')} d'autres classes dans ce fichier : laissé${R.lu.horsClasse > 1 ? 's' : ''} de côté.</div>`);
   const aVoir = L.filter(l => !l.sid || R.manuel[l.page] !== undefined), sans = aVoir.filter(l => !l.sid);
   const nomPdf = l => { const e = _recapNom(l.nom); return e.nom + ' ' + e.prenom; };
   const opts = l => `<option value="">— ignorer —</option><option value="+"${l.nouveau ? ' selected' : ''}>➕ Ajouter à la classe : ${_escName(nomPdf(l))}</option>${cls.eleves.map(id => S.eleves[id]).filter(Boolean).map(s => `<option value="${_escAttr(s.id)}"${l.sid === s.id ? ' selected' : ''}>${_escName(s.nom + ' ' + s.prenom)}</option>`).join('')}`;
   if (aVoir.length) {
     const proches = new Map(aVoir.map(l => [l.page, _recapProches(cls, l)])), surs = sans.filter(l => !l.homonyme && !proches.get(l.page).length);
-    blocs.push(`<div class="al${sans.length ? ' al-w' : ''}"><strong>${sans.length ? `${_pl(sans.length, 'élève')} du PDF introuvable${sans.length > 1 ? 's' : ''} dans la classe` : `${_pl(aVoir.length, 'élève')} rattaché${aVoir.length > 1 ? 's' : ''} ou ajouté${aVoir.length > 1 ? 's' : ''} par votre choix`}</strong>${sans.some(l => l.homonyme) ? ' (ou homonymes)' : ''} — ajoutez l'élève, choisissez qui c'est, ou laissez « ignorer ».
+    blocs.push(`<div class="al${sans.length ? ' al-w' : ''}"><strong>${sans.length ? `${_pl(sans.length, 'élève')} du fichier introuvable${sans.length > 1 ? 's' : ''} dans la classe` : `${_pl(aVoir.length, 'élève')} rattaché${aVoir.length > 1 ? 's' : ''} ou ajouté${aVoir.length > 1 ? 's' : ''} par votre choix`}</strong>${sans.some(l => l.homonyme) ? ' (ou homonymes)' : ''} — ajoutez l'élève, choisissez qui c'est, ou laissez « ignorer ».
     ${surs.length > 1 ? `<button class="btn btn-g btn-sm" onclick="recapUI('ajouterTous')">➕ Ajouter ces ${surs.length} élèves à la classe</button>` : ''}
-    <div class="rc-grid">${aVoir.map(l => `<span>${_escName(l.nom)} · page ${l.page}${!l.sid && proches.get(l.page).length ? `<br><span class="tb-hint">ressemble à ${proches.get(l.page).map(s => _escName(s.nom + ' ' + s.prenom)).join(', ')}</span>` : ''}</span><select onchange="recapUI('rattacher', '${_escJsAttr(String(l.page))}', this.value)" style="max-width:100%" aria-label="Élève de la page ${l.page}">${opts(l)}</select>`).join('')}</div></div>`);
+    <div class="rc-grid">${aVoir.map(l => `<span>${_escName(l.nom)} · ${PUN ? _pl(l.punitions.length, 'punition') : `page ${l.page}`}${!l.sid && proches.get(l.page).length ? `<br><span class="tb-hint">ressemble à ${proches.get(l.page).map(s => _escName(s.nom + ' ' + s.prenom)).join(', ')}</span>` : ''}</span><select onchange="recapUI('rattacher', '${_escJsAttr(String(l.page))}', this.value)" style="max-width:100%" aria-label="Qui est ${_escAttr(l.nom)} ?">${opts(l)}</select>`).join('')}</div></div>`);
   }
   const absents = cls.eleves.filter(id => S.eleves[id] && _isStudentActive(S.eleves[id]) && !bil.sids.includes(id));
-  if (absents.length) blocs.push(`<div class="tb-hint">Élèves de la classe absents du récapitulatif : ${absents.map(id => _escName(nom(id))).join(', ')}.</div>`);
+  if (absents.length && !PUN) blocs.push(`<div class="tb-hint">Élèves de la classe absents du récapitulatif : ${absents.map(id => _escName(nom(id))).join(', ')}.</div>`);
   const liste = (items, f) => items.length ? `<div class="rc-list">${items.map(f).join('')}</div>` : '';
   // Observations
   const parEl = new Map(); for (const x of bil.obs.nouveaux) parEl.set(x.sid, [...(parEl.get(x.sid) || []), x.ev]);
-  blocs.push(`<section class="rc-sec"><h3>📓 Observations</h3>${bil.obs.nouveaux.length
+  if (!PUN) blocs.push(`<section class="rc-sec"><h3>📓 Observations</h3>${bil.obs.nouveaux.length
     ? ck('obs', '', R.obs, `Ajouter <strong>${_pl(bil.obs.nouveaux.length, 'observation')}</strong> nouvelle${bil.obs.nouveaux.length > 1 ? 's' : ''}${bil.obs.connus ? ` · ${bil.obs.connus} déjà dans l'app` : ''}`)
       + liste([...parEl.entries()], ([sid, evs]) => `<div><strong>${_escName(nom(sid))}</strong> — ${evs.map(e => _escName(_obsMbnTexte(e))).join(' ; ')}</div>`)
     : `<p class="tb-hint">Aucune observation nouvelle${bil.obs.connus ? ` (${bil.obs.connus} déjà dans l'app)` : ''}.</p>`}${bil.obs.retirables.length
     ? `<div class="al" style="margin-top:6px">${_pl(bil.obs.retirables.length, 'observation')} de l'app, dans la période du récapitulatif, n'y ${bil.obs.retirables.length > 1 ? 'figurent' : 'figure'} pas — effacée${bil.obs.retirables.length > 1 ? 's' : ''} dans MBN ? Rien n'est retiré sans être coché :${liste(bil.obs.retirables, x => ck('retObs', x.ev.id, R.retObs.has(x.ev.id), `${_escName(nom(x.sid))} · ${_escName(_obsMbnTexte(x.ev))}`))}</div>` : ''}</section>`);
   // Punitions
   const punN = bil.pun.filter(x => !x.deja);
-  blocs.push(`<section class="rc-sec"><h3>⚖️ Punitions → incidents</h3>${bil.pun.length ? liste(bil.pun, x => x.deja
+  blocs.push(`<section class="rc-sec"><h3>⚖️ Punitions → incidents</h3>${bil.pun.length ? liste(bil.pun, x => x.maj
+    ? ck('pun', x.cle, C.pun.has(x.cle), `<strong>${_escName(nom(x.sid))}</strong> · ${_escName(_fmtDateFr(x.inc.date))} · ${_escName(_instanceOf(x.inc.type).label)} — ${_escName(x.inc.objet)} : mettre à jour <span class="tb-hint">(${_escName(x.maj.apres.replace(/ · D'après.*$/, ''))})</span>`)
+    : x.deja
     ? `<div class="tb-hint">✓ ${_escName(nom(x.sid))} · ${_escName(_fmtDateFr(x.inc.date))} · ${_escName(_instanceOf(x.inc.type).label)} — ${_escName(x.inc.objet)} : déjà dans l'app</div>`
     : ck('pun', x.cle, C.pun.has(x.cle), `<strong>${_escName(nom(x.sid))}</strong> · ${_escName(_fmtDateFr(x.inc.date))} · ${_escName(_instanceOf(x.inc.type).label)} — ${_escName(x.inc.objet)} <span class="tb-hint">(${_escName(x.inc.texte.replace(/ · D'après.*$/, ''))})</span>`))
-    : '<p class="tb-hint">Aucune punition dans le récapitulatif.</p>'}</section>`);
+    : '<p class="tb-hint">Aucune punition dans le fichier.</p>'}</section>`);
   // Absences et retards
   const parElA = new Map(); for (const x of bil.abs.nouveaux) parElA.set(x.sid, [...(parElA.get(x.sid) || []), x.ev]);
   const nA = bil.abs.nouveaux.length, nM = bil.abs.modifies.length;
-  blocs.push(`<section class="rc-sec"><h3>🕒 Absences et retards</h3>${nA || nM
+  if (!PUN) blocs.push(`<section class="rc-sec"><h3>🕒 Absences et retards</h3>${nA || nM
     ? ck('abs', '', R.abs, `${nA ? `Ajouter <strong>${nA}</strong> absence${nA > 1 ? 's' : ''} ou retard${nA > 1 ? 's' : ''}` : ''}${nA && nM ? ' · ' : ''}${nM ? `mettre à jour <strong>${nM}</strong> (régularisée, motif…)` : ''}${bil.abs.connus ? ` · ${bil.abs.connus} déjà à jour` : ''}`)
       + liste([...parElA.entries()], ([sid, evs]) => `<div><strong>${_escName(nom(sid))}</strong> — ${evs.map(e => _escName(_absMbnTexte(e))).join(' ; ')}</div>`)
       + liste(bil.abs.modifies, m => `<div>${_escName(nom(m.sid))} · ${_escName(_absMbnTexte(m.avant))} → <strong>${_escName(_absMbnTexte(m.apres))}</strong></div>`)
     : `<p class="tb-hint">Rien de nouveau${bil.abs.connus ? ` (${bil.abs.connus} déjà à jour)` : ''}.</p>`}${bil.abs.retirables.length
     ? `<div class="al" style="margin-top:6px">${bil.abs.retirables.length} absence${bil.abs.retirables.length > 1 ? 's' : ''} ou retard${bil.abs.retirables.length > 1 ? 's' : ''} de l'app, dans la période, n'y ${bil.abs.retirables.length > 1 ? 'figurent' : 'figure'} pas. Rien n'est retiré sans être coché :${liste(bil.abs.retirables, x => ck('retAbs', x.ev.id, R.retAbs.has(x.ev.id), `${_escName(nom(x.sid))} · ${_escName(_absMbnTexte(x.ev))}`))}</div>` : ''}</section>`);
   // Fiche
-  blocs.push(`<section class="rc-sec"><h3>🪪 Compléter les fiches <span class="tb-hint">— seulement ce qui est vide dans l'app</span></h3>${bil.fiche.length
+  if (!PUN || bil.fiche.length) blocs.push(`<section class="rc-sec"><h3>🪪 Compléter les fiches <span class="tb-hint">— seulement ce qui est vide dans l'app</span></h3>${bil.fiche.length
     ? liste(bil.fiche, f => ck('fiche', f.cle, C.fiche.has(f.cle), `${_escName(nom(f.sid))} · ${_escName(f.label)} : <strong>${_escName(f.texte)}</strong>${f.champ === 'tags' ? ` <span class="tb-hint">(${f.apres.filter(a => !tagByAbbr(a)).length ? 'les options inconnues seront ajoutées au catalogue' : 'options déjà au catalogue'})</span>` : ''}`))
     : '<p class="tb-hint">Rien à compléter.</p>'}${bil.diff.length
     ? `<details style="margin-top:6px"${bil.diff.some(f => R.diffOn.has(f.cle)) ? ' open' : ''}><summary>${_pl(bil.diff.length, 'différence')} entre l'app et le PDF — rien n'est remplacé sans être coché</summary>${liste(bil.diff, f => ck('diff', f.cle, C.diff.has(f.cle), `${_escName(nom(f.sid))} · ${_escName(f.label)} : ${_escName(f.avantTexte)} ${f.champ === 'tags' ? '' : '→ '}<strong>${_escName(f.texte)}</strong>`))}</details>` : ''}</section>`);
@@ -8079,18 +8394,19 @@ function _bullEntete(t) {
   return m && m[1].trim() ? { nom: m[1].trim(), classe: m[2].trim(), periode: m[3].trim(), annee: `${m[4]}-${m[5]}` } : null;
 }
 // PUR : les pages (`_recapPages`) → { periode, annee, eleves: [{ nom, classe, page, matieres: [{ nom, profs, groupe, texte }] }], doublons }.
-function _bullLire(pages) {
+function _bullLire(pages, tous) {   // `tous` : les deux exemplaires, et la place de chaque ligne (bulletins annotés)
   const mm = v => v * 25.4 / 72, eleves = [];
   let cur = null, periode = null, annee = null;
   (pages || []).forEach((p, pi) => {
-    const L = p.lines.map(l => ({ x: mm(l.x - p.x0), x2: mm((l.x2 ?? l.x) - p.x0), y: mm(p.y1 - l.y), size: l.size, text: String(l.text || '').trim() }))
+    const L = p.lines.map(l => ({ x: mm(l.x - p.x0), x2: mm((l.x2 ?? l.x) - p.x0), y: mm(p.y1 - l.y), size: l.size, text: String(l.text || '').trim(), o: l }))
       .filter(l => l.text).sort((a, b) => a.y - b.y || a.x - b.x);
     const tl = L.find(l => l.y < 12 && _bullEntete(l.text));
     if (!tl) return;   // pas un bulletin d'élève (page blanche, couverture)
     const e = _bullEntete(tl.text);
     periode = periode || e.periode; annee = annee || e.annee;
     const debut = L.some(l => /^(Année scolaire|Suivi des acquis scolaires)/i.test(l.text));
-    if (!cur || debut || _moyNameKey(e.nom) !== _moyNameKey(cur.nom)) { cur = { nom: e.nom, classe: e.classe, page: pi + 1, matieres: [] }; eleves.push(cur); }
+    if (!cur || debut || _moyNameKey(e.nom) !== _moyNameKey(cur.nom)) { cur = { nom: e.nom, classe: e.classe, page: pi + 1, matieres: [], ...(tous ? { pages: [] } : {}) }; eleves.push(cur); }
+    if (tous) cur.pages.push(pi);
     const th = L.find(l => /^Acquisitions, progr/i.test(l.text));
     const y0 = th ? th.y + 7.5 : 14;
     // En haut d'une page de SUITE, une appréciation commencée sur la page d'avant.
@@ -8108,13 +8424,13 @@ function _bullLire(pages) {
           for (const w of l.text.split(' ')) { if (/\p{Ll}/u.test(w)) break; tete.push(w); }
           const nomM = tete.join(' ').replace(/[\s\-–:]+$/, '').trim();
           if ((nomM.match(/\p{Lu}/gu) || []).length < 2) continue;
-          m = { nom: nomM, profs: '', lignes: [] };
+          m = { nom: nomM, profs: '', lignes: [], ...(tous ? { zones: [] } : {}) };
           cur.matieres.push(m);
         } else if (m) m.profs = `${m.profs} ${l.text}`.trim();
         continue;
       }
       // Une moyenne collée au bout de la ligne (au-delà de 178 mm) n'est pas de l'appréciation.
-      if (l.x >= 88 && l.x < 176) { const c = m || suite; if (c) c.lignes.push(l.x2 > 178 ? l.text.replace(/(\s+(\d{1,2},\d{1,2}|Abs|Disp|NN))+\s*$/i, '') : l.text); }
+      if (l.x >= 88 && l.x < 176) { const c = m || suite; if (c && tous) c.zones.push({ p: pi, y: l.o.y, x: l.o.x, x2: l.o.x2 ?? l.o.x }); if (c) c.lignes.push(l.x2 > 178 ? l.text.replace(/(\s+(\d{1,2},\d{1,2}|Abs|Disp|NN))+\s*$/i, '') : l.text); }
     }
   });
   for (const e of eleves) for (const m of e.matieres) {
@@ -8131,7 +8447,7 @@ function _bullLire(pages) {
   let doublons = 0;
   for (const e of eleves) {
     const sig = _moyNameKey(e.nom) + '|' + JSON.stringify(e.matieres.map(m => [m.nom, m.texte]));
-    if (vus.has(sig)) { doublons++; continue; }
+    if (vus.has(sig)) { doublons++; if (!tous) continue; }
     vus.add(sig); out.push(e);
   }
   return { periode, annee, eleves: out, doublons };
@@ -8213,6 +8529,254 @@ function _bullAppliquer(cls, bil, pIdx, coches, fichier) {
   }
   return { camp, n: choisis.length };
 }
+// ══ 📄 BULLETINS ANNOTÉS (v1.103.0) ══
+// Demandé le 2026-12-23 : rendre les bulletins de MBN avec les passages surlignés comme dans l'app et l'appréciation
+// générale proposée. Le PDF de MBN n'est PAS recréé : le nouveau fichier est l'ancien, octet pour octet, suivi d'une mise
+// à jour (ISO 32000, 7.5.6) — des flux ajoutés aux pages touchées. ⚠️ MBN n'imprime AUCUNE case d'appréciation générale
+// tant qu'elle n'est pas saisie : la nôtre se place sous « Communication avec la famille », ou sur une page ajoutée.
+const _BUL_TONS = { 3: '#9fd693', 2: '#c5e7bc', 1: '#e4f3df', '-1': '#fbe7e3', '-2': '#f6c8bd', '-3': '#efa594' };   // les fonds du thème clair (testé)
+const _BUL_HELV = '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' ').map(Number);
+const _bulMm = v => v * 72 / 25.4, _bulN = v => (Math.round(v * 100) / 100).toString(), _bulRgb = h => [1, 3, 5].map(i => _bulN(parseInt(h.slice(i, i + 2), 16) / 255)).join(' ');
+const _bulPlie = t => String(t ?? '').replace(/\s+/g, '');
+function _bulLargeur(t, corps) { let n = 0; for (const c of String(t)) n += _BUL_HELV[c.normalize('NFD').charCodeAt(0) - 32] ?? (c === '…' || c === '—' ? 1000 : c === 'œ' ? 944 : c === '’' ? 222 : 556); return n / 1000 * corps; }
+// Le texte en WinAnsi (police standard Helvetica, rien à embarquer) ; un signe absent (émoji) est retiré. PUR.
+function _bulHex(t) {
+  const inv = Object.fromEntries(Object.entries(_PDF_WINANSI).map(([k, v]) => [v, +k]));
+  let out = '';
+  for (const c of String(t ?? '').normalize('NFC')) {
+    const p = c.codePointAt(0), code = inv[c] ?? (/[\u2000-\u200a\u202f]/.test(c) ? 0xa0 : c === '\u2212' || c === '\u2011' ? 0x2d : p >= 32 && p < 256 && !(p > 126 && p < 160) ? p : null);
+    if (code !== null) out += code.toString(16).padStart(2, '0');
+  }
+  return `<${out}>`;
+}
+function _bulCouper(texte, corps, large) {
+  const out = [];
+  for (const par of String(texte || '').split(/\n+/).map(x => x.replace(/[ \t]+/g, ' ').trim()).filter(Boolean)) {
+    let l = '';
+    for (const m of par.split(' ')) { const e = l ? l + ' ' + m : m; if (l && _bulLargeur(e, corps) > large) { out.push(l); l = m; } else l = e; }
+    out.push(l);
+  }
+  return out;
+}
+// ── Écrire dans un PDF : une valeur lue par `_PdfLexer`, réécrite ; puis la mise à jour ajoutée à la fin. PUR ──
+function _pdfEcrire(doc, v) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (typeof v === 'string') return '/' + v;
+  if (Array.isArray(v)) return '[' + v.map(x => _pdfEcrire(doc, x)).join(' ') + ']';
+  if ('r' in v && Object.keys(v).length === 1) return `${v.r} ${doc.objs.get(v.r)?.gen || 0} R`;
+  if ('s' in v && Object.keys(v).length === 1) return '<' + [...v.s].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('') + '>';
+  return '<<' + Object.entries(v).map(([k, x]) => `/${k} ${_pdfEcrire(doc, x)}`).join(' ') + '>>';
+}
+function _pdfMettreAJour(doc, modifs) {   // modifs : Map numéro → { val, flux? (texte latin1) }
+  const src = doc.src, prev = +(/startxref\s+(\d+)(?![\s\S]*startxref)/.exec(src.slice(-4096)) || [])[1];
+  const table = Number.isFinite(prev) && /^\s*xref/.test(src.slice(prev, prev + 12));
+  let tr = null;
+  try {
+    if (table) tr = new _PdfLexer(src, src.indexOf('trailer', prev) + 7).value();
+    else if (Number.isFinite(prev)) { const m = /^\s*(\d+)\s+\d+\s+obj\b/.exec(src.slice(prev, prev + 40)); tr = m ? new _PdfLexer(src, prev + m[0].length).value() : null; }
+  } catch (_) {}
+  if (!tr || !tr.Root) throw new Error('la structure de ce PDF n\'est pas reconnue, il ne peut pas être complété.');
+  let out = src.endsWith('\n') ? '' : '\n';
+  const ou = [];
+  for (const [n, o] of [...modifs].sort((a, b) => a[0] - b[0])) {
+    const gen = doc.objs.get(n)?.gen || 0;
+    ou.push([n, src.length + out.length, gen]);
+    out += `${n} ${gen} obj\n` + (o.flux !== undefined ? `<</Length ${o.flux.length}>>\nstream\n${o.flux}\nendstream` : _pdfEcrire(doc, o.val)) + '\nendobj\n';
+  }
+  const x = src.length + out.length, base = { Root: tr.Root, ...(tr.Info ? { Info: tr.Info } : {}), ...(tr.ID ? { ID: tr.ID } : {}), Prev: prev };
+  const taille = Math.max(+tr.Size || 0, ...[...modifs.keys()].map(n => n + 1));
+  if (table) out += 'xref\n' + ou.map(([n, p, g]) => `${n} 1\n${String(p).padStart(10, '0')} ${String(g).padStart(5, '0')} n \n`).join('') + `trailer\n${_pdfEcrire(doc, { Size: taille, ...base })}`;
+  else {   // table des références en flux (PDF 1.5) : la suite doit l'être aussi
+    ou.push([taille, x, 0]);
+    const octets = (v, n) => Array.from({ length: n }, (_, i) => String.fromCharCode(Math.floor(v / 256 ** (n - 1 - i)) % 256)).join('');
+    const d = ou.map(([, p, g]) => '\x01' + octets(p, 4) + octets(g, 2)).join('');
+    out += `${taille} 0 obj\n${_pdfEcrire(doc, { Type: 'XRef', Size: taille + 1, W: [1, 4, 2], Index: ou.flatMap(([n]) => [n, 1]), ...base, Length: d.length })}\nstream\n${d}\nendstream\nendobj`;
+  }
+  out += `\nstartxref\n${x}\n%%EOF\n`;
+  const u8 = new Uint8Array(src.length + out.length);
+  u8.set(doc.u8, 0);
+  for (let i = 0; i < out.length; i++) u8[src.length + i] = out.charCodeAt(i) & 255;
+  return u8;
+}
+// ── Lire les bulletins en gardant la place de chaque lettre ──
+async function _bulAnnotLire(u8) {
+  const doc = await _pdfOpen(u8), fc = new Map(), pages = [];
+  for (const p of _pdfPages(doc)) {
+    const { glyphs, images } = await _pdfScanPage(doc, p, fc), [x0, y0, x1, y1] = p.mb.map(Number);
+    pages.push({ w: x1 - x0, h: y1 - y0, x0, y1, page: p, glyphs, ims: images, lines: _trombiLines(glyphs, 0.6) });
+  }
+  return { doc, pages, lu: _bullLire(pages, true) };
+}
+// Les passages d'UNE appréciation → des bandes { p, x, x2, y, corps, v } sur les pages. null = le texte du PDF n'est pas
+// celui qui a été surligné (rien n'est posé au jugé). `avis` : le texte rangé, où deux matières d'une discipline se suivent.
+function _bulBandes(pages, m, avis, segs) {
+  const M = _bulPlie(m.texte), A = _bulPlie(avis), tete = _bulPlie(`${_bullMatLabel(m.nom)} : `);
+  if (!M) return [];
+  let o = A === M ? 0 : A.indexOf(tete + M);
+  if (A !== M) o = o >= 0 ? o + tete.length : A.indexOf(M);
+  if (o < 0) return null;
+  const G = [];
+  for (const z of m.zones || []) for (const g of pages[z.p].glyphs.filter(g => g.ch.trim() && Math.abs(g.y - z.y) < Math.max(1, g.size * 0.3) && g.x >= z.x - 0.5 && g.x2 <= z.x2 + 0.5).sort((a, b) => a.x - b.x))
+    for (const c of _bulPlie(g.ch)) G.push({ c, g, p: z.p, y: z.y });
+  const g0 = G.map(x => x.c).join('').indexOf(M);
+  if (g0 < 0) return null;
+  const out = [];
+  for (const s of segs) {
+    const a = Math.max(0, _bulPlie(avis.slice(0, s.d)).length - o), b = Math.min(M.length, _bulPlie(avis.slice(0, s.f)).length - o);
+    let cur = null;
+    for (const x of G.slice(g0 + a, g0 + Math.max(a, b))) {
+      if (!cur || cur.p !== x.p || cur.y !== x.y) out.push(cur = { p: x.p, y: x.y, x: x.g.x, x2: x.g.x2, corps: x.g.size, v: s.v });
+      cur.x2 = Math.max(cur.x2, x.g.x2);
+    }
+  }
+  return out;
+}
+const _BUL_GENERALE = /^(appr[ée]ciation g[ée]n[ée]rale|bilan de l.acquisition des connaissances|synth[èe]se de l.[ée]volution)/i;
+// Ce qui sera fait, élève par élève, avant d'écrire. PUR sauf la lecture de S.
+function _bulAnnotBilan(cls, L, pIdx) {
+  const camp = _bullCamp(cls, pIdx), col = _mbnCcMoments(cls).find(c => c.pIdx === pIdx) || null, max = _appreciationMax();
+  const R = _bullRattache(cls, L.lu, _bullManuelConnu(cls, L.lu)), out = { camp, eleves: [], inconnus: [], surlignes: 0, sansTon: 0, change: 0, sansBilan: [], longs: [], deja: [], aEcrire: 0 };
+  const uniq = (t, v) => { if (!t.includes(v)) t.push(v); };
+  for (const e of R) {
+    if (!e.sid || !S.eleves[e.sid]) { uniq(out.inconnus, e.nom); continue; }
+    const bandes = [];
+    for (const m of e.matieres) {
+      if (!m.texte) continue;
+      const did = _ficheMatDisc(m.nom), avis = did ? String(camp?.avis?.[e.sid]?.[did]?.appreciation || '') : '';
+      const segs = avis ? _tonSegs(camp, e.sid, did, 'appreciation', avis) : null;
+      if (avis && !_bulPlie(avis).includes(_bulPlie(m.texte)) || !avis) { out.change++; continue; }
+      if (!segs || !segs.length) { out.sansTon++; continue; }
+      const b = _bulBandes(L.pages, m, avis, segs);
+      if (!b) out.change++; else { bandes.push(...b); out.surlignes++; }
+    }
+    const texte = col ? String(_bilanCible(cls, e.sid, { type: col.type, date: col.date })?.texte || '').trim() : '';
+    const lignes = e.pages.flatMap(p => L.pages[p].lines), tout = texte ? _bulPlie(lignes.map(l => l.text).join('')) : '';
+    const deja = lignes.some(l => _BUL_GENERALE.test(l.text)) || (!!texte && tout.includes(_bulPlie(texte)));
+    if (deja) uniq(out.deja, e.sid); else if (!texte) uniq(out.sansBilan, e.sid); else { out.aEcrire++; if (texte.length > max) uniq(out.longs, e.sid); }
+    out.eleves.push({ sid: e.sid, pages: e.pages, bandes, texte: deja ? '' : texte });
+  }
+  return out;
+}
+// Le bas de ce que MBN a imprimé sur une page, en mm depuis le haut. Le fond de « Communication avec la famille » dépasse
+// son texte de 10 mm ; le filigrane BROUILLON (pleine page) et le pied de page ne comptent pas.
+function _bulBas(pg) {
+  const mm = v => v * 25.4 / 72, ys = pg.lines.map(l => mm(pg.y1 - l.y)).filter(y => y < 284);
+  const ims = pg.ims.filter(i => mm(i.y1 - i.y0) < 150).map(i => mm(pg.y1 - i.y0)).filter(y => y < 284);
+  return Math.max(0, ...ys.map(y => y + 11), ...ims);
+}
+function _bulCadre(pg, haut, texte, corps) {   // → { ops, bas } : le bandeau et son texte, aux couleurs du bulletin
+  const L = _bulCouper(texte, corps, _bulMm(184)), pas = corps * 1.28, Y = mm => pg.y1 - _bulMm(mm), X = mm => pg.x0 + _bulMm(mm);
+  const h = L.length * pas * 25.4 / 72 + 4, bas = haut + 6.5 + h;
+  const titre = 'Appréciation générale proposée', tl = _bulLargeur(titre, 10) * 1.06;
+  return { bas, ops: `q 0 0.57 0.85 rg ${_bulN(X(5))} ${_bulN(Y(haut + 5.6))} ${_bulN(_bulMm(200))} ${_bulN(_bulMm(5.6))} re f 0.88 0.94 0.98 rg ${_bulN(X(8.5))} ${_bulN(Y(bas))} ${_bulN(_bulMm(193))} ${_bulN(_bulMm(h))} re f\n`
+    + `BT 1 g /SPPgr 10 Tf ${_bulN(X(105) - tl / 2)} ${_bulN(Y(haut + 4.1))} Td ${_bulHex(titre)} Tj ET\nBT 0 g /SPPro ${corps} Tf ${_bulN(pas)} TL ${_bulN(X(12))} ${_bulN(Y(haut + 8.5) - corps * 0.8)} Td ${L.map(l => `${_bulHex(l)} Tj T*`).join(' ')} ET Q\n` };
+}
+function _bulLegende(pg) {
+  let x = pg.x0 + _bulMm(62), s = 'q /SPPgs gs\n', t = '';
+  const y = pg.y1 - _bulMm(287);
+  for (const { v, l } of TONS) { const w = _bulLargeur(l, 6); s += _bulTrait({ x: x - 1, x2: x + w + 1, y, corps: 6, v }); t += `BT 0 g /SPPro 6 Tf ${_bulN(x)} ${_bulN(y)} Td ${_bulHex(l)} Tj ET\n`; x += w + 9; }
+  return s + 'Q\nq ' + t + 'Q\n';
+}
+// Une bande : le fond (en « produit », le texte dessous reste net) et son trait, plein ou tireté comme à l'écran.
+function _bulTrait(b) {
+  const y = b.y - b.corps * 0.24, w = b.x2 - b.x;
+  return `${_bulRgb(_BUL_TONS[b.v])} rg ${_bulN(b.x)} ${_bulN(y)} ${_bulN(w)} ${_bulN(b.corps * 1.14)} re f ${b.v > 0 ? '0.18 0.49 0.2' : '0.75 0.22 0.17'} RG ${_bulN(0.25 + Math.abs(b.v) * 0.2)} w ${b.v > 0 ? '[]' : '[2 1]'} 0 d ${_bulN(b.x)} ${_bulN(y)} m ${_bulN(b.x2)} ${_bulN(y)} l S\n`;
+}
+// → { u8, pagesAjoutees } : le PDF d'origine et sa mise à jour.
+function _bulAnnoter(L, bil, o = {}) {
+  const { doc, pages } = L, modifs = new Map(), plus = new Map(), nouvelles = [];
+  let max = Math.max(...doc.objs.keys());
+  const neuf = x => { modifs.set(++max, x); return { r: max }; };
+  const ajoute = (p, s) => plus.set(p, (plus.get(p) || '') + s);
+  for (const e of bil.eleves) {
+    if (o.couleurs !== false) for (const p of new Set(e.bandes.map(b => b.p))) ajoute(p, 'q /SPPgs gs\n' + e.bandes.filter(b => b.p === p).map(_bulTrait).join('') + 'Q\n' + (o.legende !== false ? _bulLegende(pages[p]) : ''));
+    if (o.generale === false || !e.texte) continue;
+    const d = e.pages[e.pages.length - 1], haut = _bulBas(pages[d]) + 4;
+    let c = null;
+    for (const corps of [9, 8, 7.5]) { c = _bulCadre(pages[d], haut, e.texte, corps); if (c.bas <= 283) break; }
+    if (c.bas <= 283) ajoute(d, c.ops); else nouvelles.push({ apres: d, ops: _bulCadre(pages[d], 14, e.texte, 9).ops });
+  }
+  if (!plus.size && !nouvelles.length) return null;
+  const gs = neuf({ val: { Type: 'ExtGState', BM: 'Multiply' } }), police = n => neuf({ val: { Type: 'Font', Subtype: 'Type1', BaseFont: n, Encoding: 'WinAnsiEncoding' } });
+  const ro = police('Helvetica'), gr = police('Helvetica-Bold'), num = new Map([...doc.objs].map(([n, x]) => [x.val, n]));
+  const ressources = res => { const r = { ...(_pdfGet(doc, res) || {}) }; r.Font = { ...(_pdfGet(doc, r.Font) || {}), SPPro: ro, SPPgr: gr }; r.ExtGState = { ...(_pdfGet(doc, r.ExtGState) || {}), SPPgs: gs }; return r; };
+  for (const [p, ops] of plus) {
+    const { page } = pages[p], c = page.node.Contents, flux = c && typeof c === 'object' && 'r' in c && doc.objs.get(c.r)?.stream ? [c] : _pdfGet(doc, c) || [];
+    // Le contenu d'origine est mis entre q et Q : ses réglages (échelle, couleurs) ne débordent pas sur les nôtres.
+    modifs.set(num.get(page.node), { val: { ...page.node, MediaBox: page.mb, Resources: ressources(page.res), Contents: [neuf({ flux: 'q\n' }), ...(Array.isArray(flux) ? flux : [flux]), neuf({ flux: '\nQ\n' + ops })] } });
+  }
+  for (const n of nouvelles.reverse()) {   // une page de plus : dans la liste du parent, et tous les comptes au-dessus
+    const { page } = pages[n.apres], moi = num.get(page.node), ref = neuf({ val: { Type: 'Page', Parent: page.node.Parent, MediaBox: page.mb, Resources: ressources({}), Contents: neuf({ flux: n.ops }) } });
+    for (let k = page.node.Parent, prof = 0; k && doc.objs.get(k.r) && prof < 32; prof++) {
+      const v = modifs.get(k.r)?.val || { ...doc.objs.get(k.r).val };
+      if (!prof) { const kids = [...(_pdfGet(doc, v.Kids) || [])]; kids.splice(kids.findIndex(x => x?.r === moi) + 1, 0, ref); v.Kids = kids; }
+      v.Count = (+_pdfGet(doc, v.Count) || 0) + 1;
+      modifs.set(k.r, { val: v }); k = v.Parent;
+    }
+  }
+  return { u8: _pdfMettreAJour(doc, modifs), pagesAjoutees: nouvelles.length };
+}
+// ── La fenêtre ──
+let _bulA = null;   // { fichier, L, pIdx, couleurs, generale, legende, err } — de séance
+function openBulletinsAnnotes() {
+  if (!getCls()) return toast('⚠️ Sélectionnez d\'abord une classe.', 'warn');
+  _bulA = null;
+  _bulARender();
+  openMod('mbulannot');
+  _modalReturnTo['mbulannot'] = () => { _bulA = null; };
+}
+async function bulAFichierUI(input) {
+  const f = input?.files?.[0], cls = getCls();
+  if (!f || !cls) return;
+  input.value = '';
+  const box = document.getElementById('mbulannot-body');
+  if (box) box.innerHTML = '<div class="tb-hint">⏳ Lecture du PDF…</div>';
+  try {
+    const L = await _bulAnnotLire(new Uint8Array(await f.arrayBuffer()));
+    _bulA = !L.lu.eleves.length ? { fichier: f.name, err: 'Aucun bulletin d\'élève trouvé : est-ce bien le PDF des bulletins de la classe, exporté de Mon Bureau Numérique ?' }
+      : { fichier: f.name, L, pIdx: _bullPeriode(cls, L.lu.periode).idx, couleurs: _iaOn(), generale: true, legende: true };
+  } catch (e) { _bulA = { fichier: f.name, err: 'Lecture impossible : ' + (e && e.message || e) }; }
+  _bulARender();
+}
+function bulAUI(k, v) { if (!_bulA?.L) return; _bulA[k] = k === 'pIdx' ? +v || 0 : !!v; _bulARender(); }
+function _bulARender() {
+  const box = document.getElementById('mbulannot-body'), cls = getCls(), B = _bulA;
+  if (!box || !cls) return;
+  const choix = (c, t) => `<label class="btn ${c}" style="cursor:pointer">📂 ${t} <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="bulAFichierUI(this)"></label>`;
+  const intro = `<div class="tb-hint" style="margin-bottom:8px">Redonnez le PDF des bulletins de Mon Bureau Numérique : l'app en fait un <strong>nouveau fichier</strong>, le même, avec les passages surlignés comme dans l'app et votre bilan du conseil en « Appréciation générale proposée ». Votre fichier n'est pas modifié, et rien ne quitte cet ordinateur.</div>`;
+  if (!B?.L) { box.innerHTML = intro + _mbnOuHTML('bulletins') + (B?.err ? `<div class="al al-w">⚠️ ${_escName(B.err)}</div>` : '') + `<div class="ma" style="justify-content:flex-start">${choix('btn-p', 'Choisir le PDF des bulletins…')}</div><div class="ma"><button class="btn btn-g" onclick="closeMod2('mbulannot')">Fermer</button></div>`; return; }
+  const b = _bulAnnotBilan(cls, B.L, B.pIdx), noms = t => t.map(id => _escName(S.eleves[id].nom + ' ' + S.eleves[id].prenom)).join(', '), blocs = [];
+  const ck = (k, lib, off) => `<label style="cursor:pointer;display:flex;gap:8px;align-items:baseline;margin-top:8px"><input type="checkbox" ${B[k] && !off ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="bulAUI('${k}', this.checked)"> <span>${lib}</span></label>`;
+  const autre = [...new Set(B.L.lu.eleves.map(e => e.classe))].filter(c => c && ![cls.nom, cls.id].some(x => _trombiClasseCle(x) === _trombiClasseCle(c)));
+  if (autre.length) blocs.push(`<div class="al al-w">⚠️ Ce fichier porte la classe <strong>« ${_escName(autre.join(', '))} »</strong>, et la classe ouverte est ${_escName(cls.nom)}.</div>`);
+  if (b.inconnus.length) blocs.push(`<div class="al al-w">${_pl(b.inconnus.length, 'bulletin')} sans élève correspondant dans la classe, laissé${b.inconnus.length > 1 ? 's' : ''} tel${b.inconnus.length > 1 ? 's' : ''} quel${b.inconnus.length > 1 ? 's' : ''} : ${b.inconnus.map(n => _escName(n)).join(', ')}.</div>`);
+  const rien = !_iaOn() || !b.surlignes;
+  blocs.push(ck('couleurs', `<strong>Surligner les appréciations</strong> — ${_pl(b.surlignes, 'appréciation')} avec des couleurs`, rien));
+  if (_iaOn() && b.change) blocs.push(`<div class="tb-hint">${_pl(b.change, 'appréciation')} du PDF ${b.change > 1 ? 'ne sont pas celles' : 'n\'est pas celle'} de l'app (pas encore importée${b.change > 1 ? 's' : ''}, ou réécrite${b.change > 1 ? 's' : ''} depuis) : importez ce PDF d'abord. <button class="btn btn-g btn-sm" onclick="closeMod2('mbulannot');openBullImport()">📥 Importer les bulletins…</button></div>`);
+  if (_iaOn() && b.sansTon) blocs.push(`<div class="tb-hint">${_pl(b.sansTon, 'appréciation')} sans couleur : à surligner dans 🗣 Avis des collègues, par Claude ou à la main.</div>`);
+  blocs.push(ck('legende', 'Avec la légende des couleurs en bas de page', rien || !B.couleurs));
+  blocs.push(ck('generale', `<strong>Écrire l'appréciation générale</strong> — ${_pl(b.aEcrire, 'bilan')} du conseil à écrire`, !b.aEcrire));
+  if (b.deja.length) blocs.push(`<div class="tb-hint">Déjà imprimée par MBN, laissée telle quelle : ${noms(b.deja)}.</div>`);
+  if (b.sansBilan.length) blocs.push(`<div class="tb-hint">Sans bilan du conseil : ${noms(b.sansBilan)}.</div>`);
+  if (b.longs.length) blocs.push(`<div class="al al-w">⚠️ Plus de ${_appreciationMax()} caractères, écrit${b.longs.length > 1 ? 's' : ''} en entier ici mais trop long${b.longs.length > 1 ? 's' : ''} pour MBN : ${noms(b.longs)}.</div>`);
+  const faire = (B.couleurs && !rien) || (B.generale && b.aEcrire);
+  box.innerHTML = intro + `<div class="tb-hint" style="margin-bottom:8px">📄 ${_escName(B.fichier)} · ${_pl(B.L.lu.eleves.length, 'bulletin')} · période <select onchange="bulAUI('pIdx', this.value)" aria-label="Période des bulletins">${_periods(cls).map((p, i) => `<option value="${i}" ${i === B.pIdx ? 'selected' : ''}>${_escName(p.label)}</option>`).join('')}</select></div>`
+    + blocs.join('') + `<div class="ma">${choix('btn-g', 'Un autre fichier…')}<span style="flex:1"></span><button class="btn btn-g" onclick="closeMod2('mbulannot')">Fermer</button><button class="btn btn-p" onclick="bulACreerUI()" ${faire ? '' : 'disabled'}>📄 Créer le PDF annoté</button></div>`;
+}
+function bulACreerUI() {
+  const cls = getCls(), B = _bulA;
+  if (!cls || !B?.L) return;
+  let r = null;
+  try { r = _bulAnnoter(B.L, _bulAnnotBilan(cls, B.L, B.pIdx), { couleurs: B.couleurs && _iaOn(), generale: B.generale, legende: B.legende }); }
+  catch (e) { return toast('⚠️ PDF non créé : ' + (e && e.message || e), 'warn'); }
+  if (!r) return toast('Rien à ajouter à ces bulletins.', 'warn');
+  const nom = `${_todayYmd()} - ${String(cls.nom || 'classe').replace(/[\\/:*?"<>|]+/g, ' ').trim()} - Bulletins annotés.pdf`;
+  const url = URL.createObjectURL(new Blob([r.u8], { type: 'application/pdf' })), a = document.createElement('a');
+  a.href = url; a.download = nom; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(`📄 « ${nom} » téléchargé${r.pagesAjoutees ? ` — ${_pl(r.pagesAjoutees, 'page')} ajoutée${r.pagesAjoutees > 1 ? 's' : ''} faute de place` : ''}.`);
+}
 // ── La fenêtre d'import ──
 let _bull = null;   // { fichier, lu, manuel, pIdx, off: Set (décochés), err } — de séance
 function openBullImport() {
@@ -8247,7 +8811,7 @@ function _bullRender() {
   if (!box || !cls) return;
   const B = _bull;
   const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir le PDF des bulletins… <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="bullFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan, surligné par 🎨, envoyé avec les synthèses. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.</div>`;
+  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan, surligné par 🎨, envoyé avec les synthèses. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button></div>`;
   if (!B) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (B.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(B.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
@@ -8303,7 +8867,7 @@ function _bullCampHTML(cls, camp) {
       <td style="font-family:var(--font-mono);text-align:right">${cpt.parDisc[d.id] ? `<strong>${cpt.parDisc[d.id]}</strong>` : '<span class="tb-hint">0</span>'} / ${elevesF.length}</td></tr>`).join('');
   return `<div class="tb-hint" style="margin-bottom:8px">📄 Les appréciations du bulletin${p ? ` de la période <strong>${_escName(p.label)}</strong>` : ''} · importées le ${_escName(_fmtDateFr(_todayYmd(new Date(camp.lu || camp.ts || Date.now()))))}${camp.fichier ? ` de <strong>${_escName(camp.fichier)}</strong>` : ''} · ${cpt.n} appréciation${cpt.n > 1 ? 's' : ''}</div>
     <div class="rel-wrap" style="margin-bottom:8px"><table class="dt"><thead><tr><th>Discipline</th><th style="text-align:right">Élèves avec une appréciation</th></tr></thead><tbody>${lignes}</tbody></table></div>
-    <div class="ma" style="flex-wrap:wrap;justify-content:flex-start;margin-top:8px"><button class="btn btn-p" onclick="openBullImport()" title="Un bulletin plus complet : les appréciations nouvelles s'ajoutent, celles qui ont changé se proposent">📥 Réimporter les bulletins…</button></div>
+    <div class="ma" style="flex-wrap:wrap;justify-content:flex-start;margin-top:8px"><button class="btn btn-p" onclick="openBullImport()" title="Un bulletin plus complet : les appréciations nouvelles s'ajoutent, celles qui ont changé se proposent">📥 Réimporter les bulletins…</button><button class="btn btn-g" onclick="openBulletinsAnnotes()" title="Le PDF de Mon Bureau Numérique, avec les passages surlignés et votre bilan du conseil en appréciation générale — dans un nouveau fichier">📄 Bulletins annotés…</button></div>
     ${_tonsAvisHTML(cls, camp)}
     <div style="margin:10px 0 2px"><button class="btn btn-s" onclick="avisBilansUI('${_escJsAttr(camp.id)}')" title="Un bilan par élève pour le conseil, les appréciations sous les yeux — ◀ ▶ ou Ctrl+Entrée pour passer d'un élève à l'autre">✍️ Noter mes bilans pour ${_escName(_avisObjectif(cls, camp).long)}</button></div>
     <div class="ma"><button class="btn btn-d btn-sm" onclick="avisSupprimerUI('${_escJsAttr(camp.id)}')" title="Oublier ces appréciations (le bulletin, lui, reste dans Mon Bureau Numérique)">🗑 Supprimer</button></div>`;
@@ -9055,7 +9619,8 @@ function renderStudents() {
   if (!cls.eleves.length) {
     el.innerHTML = _emptyStateHTML('👥', `Aucun élève dans ${_escName(cls.nom)}`,
       'Cliquez sur <strong>📥 Importer des élèves</strong> pour coller la liste depuis Pronote ou un tableur, '
-      + 'ou sur <strong>+ Ajouter</strong> pour saisir un élève.');
+      + 'ou sur <strong>+ Ajouter</strong> pour saisir un élève. Sans liste, le récapitulatif vie scolaire de Mon Bureau Numérique (PDF) les crée tous.'
+      + '<div style="margin-top:10px"><button class="btn btn-p" onclick="openRecapImport()">📥 Depuis le récapitulatif…</button></div>');
     return;
   }
 
@@ -10345,7 +10910,7 @@ function _ficheRedacHTML(cls, stu, col, extra) {
   const ia = _ficheSynthIAHTML(cls, stu, col), si = ia && _synthIACible(cls, stu.id, { type: col.type, date: col.date });
   return `${ia ? _pfPli('ia', '🤖 Synthèse par une IA', si ? si.texte : '', ia) : ''}${_pfPli('bilan', `${_escName(col.long)} · ce que je dirai`, b ? b.texte : '', `
     <textarea id="fi-bil" class="pf-ta" aria-label="${_escAttr(col.long)} · ce que je dirai" onchange="ficheBilanSave()" oninput="_autoTaille(this);_bilanCompte(this, 'fi-bil-n', ${col.type === 'conseil'})" placeholder="Votre bilan pour ${_escAttr(col.long.toLowerCase())}…">${b ? _escName(b.texte) : ''}</textarea>
-    ${col.type === 'conseil' ? `<div class="bil-n${b && b.texte.length > _appreciationMax() ? ' trop' : ''}" id="fi-bil-n" title="Le bilan du conseil est l'appréciation du bulletin (réglage dans 💾 Données ▸ Année et périodes)">${_bilanCompteHTML(b ? b.texte.length : 0)}</div>` : ''}${_iaRepereHTML(cls, stu, col)}
+    ${col.type === 'conseil' ? `<div class="bil-n${b && b.texte.length > _appreciationMax() ? ' trop' : ''}" id="fi-bil-n" title="Le bilan du conseil est l'appréciation du bulletin (réglage dans 💾 Données ▸ Année et périodes)">${_bilanCompteHTML(b ? b.texte.length : 0)}</div>` : ''}${_ficheMentionsHTML(cls, stu, col)}${_iaRepereHTML(cls, stu, col)}
     ${_iaOn() ? `<div class="pf-row"><button class="pf-ins" onclick="openRedacIA()" title="Faire corriger l'orthographe et la grammaire du bilan, ou le faire reformuler et réorganiser — vous comparez avant de remplacer">🤖 Corriger ou reformuler avec une IA…</button></div>` : ''}${extra || ''}<div class="tb-hint" id="fi-bil-etat">${b ? `Écrit le ${_escName(_fmtDateFr(b.date))} · enregistré en quittant le champ` : 'Enregistré en quittant le champ'}</div>`)}
     ${_pfPli('dec', 'Décisions · à mettre en place', d ? _mdTexte(d.texte) : '', `
     ${_mdBarreHTML('fi-dec')}<textarea id="fi-dec" class="pf-ta pf-ta-dec" aria-label="Décisions · à mettre en place" onchange="ficheDecisionSave()" oninput="_autoTaille(this)" onkeydown="mdTouche(event)" placeholder="Ce qui a été décidé en réunion, ce qu'on met en place : avertissement, PPRE, tutorat, rendez-vous avec la famille, point dans un mois…">${d ? _escName(d.texte) : ''}</textarea>
@@ -10399,6 +10964,7 @@ function ficheBilanSave() {
   else bilanAdd(stu.id, { date: col.date, type: col.type, texte: v });
   save();
   if (etat) etat.textContent = `✓ Enregistré à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  if (!document.activeElement?.closest?.('#fi-ment')) _ficheMentionsMaj();   // jamais sous le doigt : un bouton remplacé perdrait son clic
   if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
 }
 function ficheInsererFait(i) {
@@ -10748,7 +11314,9 @@ function _iaDonnees(cls, stu, col, blocs, repere) {
   if (on('bilans')) {
     const mode = { type: col.type, date: col.date }, avant = x => x.date < col.date && !_momentEst(cls, x, mode);
     const L = [..._bilansOf(sid).filter(avant).reverse().map(x => `– ${st(_bilanLabel(x))} (${jm(x.date)}) : ${ligne(x.texte)}`),
-      ..._decisionsOf(sid).filter(avant).reverse().map(x => `– Décisions, ${st(_bilanLabel(x)).toLowerCase()} (${jm(x.date)}) : ${ligne(_mdTexte(x.texte))}`)];
+      ..._decisionsOf(sid).filter(avant).reverse().map(x => `– Décisions, ${st(_bilanLabel(x)).toLowerCase()} (${jm(x.date)}) : ${ligne(_mdTexte(x.texte))}`),
+      // Les mentions et avertissements des conseils d'avant (v1.104.0) : un blâme suit un avertissement.
+      ...(Array.isArray(stu.mentions) ? stu.mentions : []).filter(x => _isPlainObj(x) && avant(x) && (x.pos || x.neg?.length)).map(x => `– Conseil du ${jm(x.date)}, mention et avertissements : ${st([x.pos, ...(x.neg || [])].filter(Boolean).map(_mentionLabel).join(', '))}`)];
     if (L.length) parts.push(['Bilans des moments précédents :', ...L]);
   }
   return { texte: parts.map(p => p.join('\n')).join('\n\n'), ok };
@@ -11994,6 +12562,7 @@ function openSynthClasse(colKey) {
   _modalReturnTo['mias'] = () => { clearTimeout(_iaVerifT); _iaActif = null; _iaCl = null; if (document.querySelector('.tab.on')?.id === 'tab-delegues') renderDelegues(); };
 }
 // Depuis la fenêtre « toute la classe » : la synthèse de la classe, au même moment.
+function iaVersRemarquesUI() { const k = _iaLot && _iaLot.colKey; closeMod2('miac'); openRemarques(null, k); }
 function iaVersSynthClasseUI() { const k = _iaLot && _iaLot.colKey; closeMod2('miac'); openSynthClasse(k); }
 function _iaClOuvrir(cls, col) {
   const cle = cls.id + '|' + col.key, mode = { type: col.type, date: col.date };
@@ -12245,16 +12814,16 @@ const IA_LIENS = {
   creditMax: 'https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-and-team-plans',
 };
 // Dollars par million de jetons, relevés le 2026-10-06 (Haiku : jusqu'à 100 000 jetons envoyés, bien au-delà de
-// nos demandes). `secours` : le modèle accepte `fallbacks` — pas Haiku.
+// nos demandes). `relu` : la part du prix d'entrée payée pour un texte relu dans le cache (2026-12-23). `secours` : le modèle accepte `fallbacks` — pas Haiku.
 const IA_TARIFS_DATE = '2026-10-06';
 const IA_MODELES = [
-  { id: 'claude-opus-5-5', nom: 'Claude Opus 5.5', entree: 4, sortie: 20, secours: true, note: 'recommandé' },
-  { id: 'claude-sonnet-5-5', nom: 'Claude Sonnet 5.5', entree: 2, sortie: 10, secours: true, note: 'deux fois moins cher' },
-  { id: 'claude-haiku-5-5', nom: 'Claude Haiku 5.5', entree: 0.1, sortie: 0.5, secours: false, note: 'le moins cher, moins nuancé' },
-  { id: 'claude-fable-5-1', nom: 'Claude Fable 5.1', entree: 10, sortie: 50, secours: true, note: 'le plus capable, le plus cher' },
+  { id: 'claude-opus-5-5', nom: 'Claude Opus 5.5', entree: 4, sortie: 20, relu: 0.05, secours: true, note: 'recommandé' },
+  { id: 'claude-sonnet-5-5', nom: 'Claude Sonnet 5.5', entree: 2, sortie: 10, relu: 0.05, secours: true, note: 'deux fois moins cher' },
+  { id: 'claude-haiku-5-5', nom: 'Claude Haiku 5.5', entree: 0.1, sortie: 0.5, relu: 0.1, secours: false, note: 'le moins cher, moins nuancé' },
+  { id: 'claude-fable-5-1', nom: 'Claude Fable 5.1', entree: 10, sortie: 50, relu: 0.025, secours: true, note: 'le plus capable, le plus cher' },
 ];
-const IA_SORTES = { eleve: 'un élève', lot: 'toute la classe', synthese: 'la synthèse de la classe', tons: 'le ton des avis des collègues', redac: 'un bilan à corriger ou reformuler', fiche: 'le bilan d\'une fiche de suivi' };
-const IA_SORTES_COURT = { eleve: 'un élève', lot: 'la classe', synthese: 'synthèse classe', tons: 'ton des avis', redac: 'bilan retravaillé', fiche: 'fiche de suivi' };
+const IA_SORTES = { eleve: 'un élève', lot: 'toute la classe', synthese: 'la synthèse de la classe', tons: 'le ton des avis des collègues', redac: 'un bilan à corriger ou reformuler', fiche: 'le bilan d\'une fiche de suivi', rg: 'les remarques générales du bulletin', rgr: 'une remarque à retoucher' };
+const IA_SORTES_COURT = { eleve: 'un élève', lot: 'la classe', synthese: 'synthèse classe', tons: 'ton des avis', redac: 'bilan retravaillé', fiche: 'fiche de suivi', rg: 'remarques bulletin', rgr: 'retouche' };
 // La réponse de toute la classe est IMPOSÉE dans la forme que `_iaLotLire` lit déjà.
 const IA_SCHEMA_LOT = { type: 'object', additionalProperties: false, required: ['syntheses'], properties: {
   syntheses: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['eleve', 'synthese'],
@@ -12276,24 +12845,27 @@ function _iaRequete(sorte, contenu, reg, cle) {
     'anthropic-dangerous-direct-browser-access': 'true' };
   if (m.secours) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
   if (reg && reg.espace) headers['anthropic-workspace-id'] = reg.espace;
-  const output_config = { effort: 'medium' };
+  const output_config = { effort: sorte === 'rgr' ? 'low' : 'medium' };   // une retouche : un seul élève, une demande précise
   if (sorte === 'lot') output_config.format = { type: 'json_schema', schema: IA_SCHEMA_LOT };
+  if (sorte === 'rg' || sorte === 'rgr') output_config.format = { type: 'json_schema', schema: _rgSchema() };
   if (sorte === 'tons') output_config.format = { type: 'json_schema', schema: IA_SCHEMA_TONS };
-  const body = { model: m.id, max_tokens: sorte === 'lot' || sorte === 'tons' ? 32000 : 16000, stream: true, output_config,
-    messages: [{ role: 'user', content: String(contenu) }] };
+  const body = { model: m.id, max_tokens: ['lot', 'tons', 'rg'].includes(sorte) ? 32000 : sorte === 'rgr' ? 8000 : 16000, stream: true, output_config,
+    messages: [{ role: 'user', content: _isPlainObj(contenu) ? contenu.message : String(contenu) }] };
+  // La consigne et les règles, identiques d'une demande à l'autre : en tête, gardées cinq minutes en cache par le service.
+  if (_isPlainObj(contenu)) body.system = [{ type: 'text', text: contenu.systeme, cache_control: { type: 'ephemeral' } }];
   if (m.secours) body.fallbacks = 'default';
   return { url: IA_API_URL, headers, body };
 }
 // `u` : { entree, sortie, cacheW, cacheR } en jetons → dollars.
 function _iaCout(modele, u) {
   const m = _iaModele(modele) || IA_MODELES[0];
-  return ((+u.entree || 0) + 1.25 * (+u.cacheW || 0) + 0.1 * (+u.cacheR || 0)) * m.entree / 1e6 + (+u.sortie || 0) * m.sortie / 1e6;
+  return ((+u.entree || 0) + 1.25 * (+u.cacheW || 0) + (m.relu ?? 0.1) * (+u.cacheR || 0)) * m.entree / 1e6 + (+u.sortie || 0) * m.sortie / 1e6;
 }
 // Avant l'envoi, sans rien envoyer : ~3,2 caractères par jeton (du français et du JSON), et une réponse moyenne,
 // réflexion comprise. Une estimation qu'on annonce comme telle.
 function _iaEstime(sorte, contenu, modele, n) {
-  const entree = Math.ceil(String(contenu).length / 3.2);
-  const sortie = sorte === 'lot' ? 2000 + 500 * Math.max(1, n || 1) : sorte === 'tons' ? 2000 + Math.ceil(entree * 0.7) : 2500;
+  const entree = Math.ceil(_iaContenuTexte(contenu).length / 3.2);
+  const sortie = sorte === 'lot' ? 2000 + 500 * Math.max(1, n || 1) : sorte === 'rg' ? 1500 + 300 * Math.max(1, n || 1) : sorte === 'rgr' ? 800 : sorte === 'tons' ? 2000 + Math.ceil(entree * 0.7) : 2500;
   return { entree, sortie, cout: _iaCout(modele, { entree, sortie }) };
 }
 function _iaDollars(x) { return !(x > 0) ? '0 $' : x < 0.01 ? 'moins de 0,01 $' : `${x.toFixed(2).replace('.', ',')} $`; }
@@ -12412,7 +12984,7 @@ function _iaEnvoiOuvrir(sorte, contenu, origine, n) {
   const reg = _iaApiReglages(), m = _iaModele(reg.modele), est = _iaEstime(sorte, contenu, reg.modele, n), mois = _iaJournalMois(_iaJournal());
   _iaEnvoi = { sorte, contenu, origine, n, ctrl: null, encours: false };
   document.getElementById('miaenv-sous').textContent = `${m.nom} (Anthropic) · ${IA_SORTES[sorte]} · clé ${_iaCleMasquee(_iaCle())}`;
-  document.getElementById('miaenv-txt').value = contenu;
+  document.getElementById('miaenv-txt').value = _iaContenuTexte(contenu);
   document.getElementById('miaenv-cout').innerHTML = `Environ <strong>${_iaJetons(est.entree)}</strong> jetons envoyés et ${_iaJetons(est.sortie)} rendus (réflexion comprise) : <strong>≈ ${_iaDollars(est.cout)}</strong>, une estimation — le coût réel s'affichera après la réponse. Ce mois-ci sur ce poste : ${_iaDollars(mois.cout)} (${_pl(mois.n, 'envoi')}). <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">Crédit restant ↗</a>`;
   document.getElementById('miaenv-ok').checked = false;
   _iaEnvoiVerifRender();
@@ -12444,6 +13016,16 @@ function iaEnvoiAnnulerUI() {
   if (_iaEnvoi && _iaEnvoi.encours && _iaEnvoi.ctrl) { _iaEnvoi.ctrl.abort(); return; }
   closeMod2('miaenv');
 }
+// Note un envoi au journal → la phrase de ce qu'il a coûté.
+function _iaEnvoiNoter(sorte, e) {
+  if (!e.entree && !e.sortie && !e.cacheW && !e.cacheR) return '';
+  const modele = _iaModele(e.modele) ? e.modele : e.demande, cout = _iaCout(modele, e);
+  _iaJournalAjoute({ ts: Date.now(), sorte, modele, entree: e.entree, sortie: e.sortie, cacheW: e.cacheW, cacheR: e.cacheR, cout,
+    stop: e.arrete ? 'arrete' : e.erreur ? 'erreur' : e.stop || '' });
+  _iaApiLigneMaj();
+  return `Cet envoi : ${_iaJetons(e.entree + (e.cacheW || 0) + (e.cacheR || 0))} jetons envoyés${e.cacheR ? ` (dont ${_iaJetons(e.cacheR)} déjà en cache)` : ''}, ${_iaJetons(e.sortie)} rendus ≈ ${_iaDollars(cout)} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(_iaJournal()).cout)}.`;
+}
+function _iaEnvoiEchec(e) { return e.arrete ? 'Envoi arrêté.' : e.erreur || (e.stop === 'refusal' ? 'Claude a refusé de traiter cette demande (filtre de sécurité) : rien n\'est rangé. Reformulez la consigne, ou passez par « Copier ».' : !e.texte.trim() ? 'La réponse est vide : réessayez.' : null); }
 async function iaEnvoiGoUI() {
   const st = _iaEnvoi, ok = document.getElementById('miaenv-ok');
   if (!st || st.encours) return;
@@ -12459,13 +13041,9 @@ async function iaEnvoiGoUI() {
   clearInterval(_iaEnvoiT);
   st.encours = false;
   const ouvert = document.getElementById('miaenv').classList.contains('on');
-  const modele = _iaModele(e.modele) ? e.modele : e.demande, cout = e.entree || e.sortie ? _iaCout(modele, e) : 0;
-  if (e.entree || e.sortie) _iaJournalAjoute({ ts: Date.now(), sorte: st.sorte, modele, entree: e.entree, sortie: e.sortie, cacheW: e.cacheW, cacheR: e.cacheR, cout,
-    stop: e.arrete ? 'arrete' : e.erreur ? 'erreur' : e.stop || '' });
-  _iaApiLigneMaj();
-  const prix = e.entree || e.sortie ? `Cet envoi : ${_iaJetons(e.entree)} jetons envoyés, ${_iaJetons(e.sortie)} rendus ≈ ${_iaDollars(cout)} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(_iaJournal()).cout)}.` : '';
+  const prix = _iaEnvoiNoter(st.sorte, e);
   if (e.arrete) { if (ouvert) { _iaEnvoiBoutons(); _iaEnvoiEtat(`Envoi arrêté : rien n'est rangé. ${prix}`); } else toast(`Envoi à Claude arrêté : rien n'est rangé. ${prix}`, 'warn'); return; }
-  const echec = e.erreur || (e.stop === 'refusal' ? 'Claude a refusé de traiter cette demande (filtre de sécurité) : rien n\'est rangé. Reformulez la consigne, ou passez par « Copier ».' : !e.texte.trim() ? 'La réponse est vide : réessayez.' : null);
+  const echec = _iaEnvoiEchec(e);
   if (echec) {
     if (ouvert) { _iaEnvoiBoutons(); _iaEnvoiEtat(`⚠️ ${_escName(echec)}${prix ? `<br>${_escName(prix)}` : ''}`, true); }
     else toast(`⚠️ ${echec}`, 'warn');
@@ -12477,6 +13055,7 @@ async function iaEnvoiGoUI() {
     toast(r.avis ? `🎨 ${_pl(r.passages, 'passage')} surligné${r.passages > 1 ? 's' : ''} dans ${r.avis} avis${r.perdus ? ` (${r.perdus} extrait${r.perdus > 1 ? 's' : ''} non retrouvé${r.perdus > 1 ? 's' : ''} dans le texte)` : ''} — Ctrl+Z l'annule. ${prix}` : `⚠️ Réponse illisible : rien n'est surligné. ${prix}`, r.avis ? 'info' : 'warn');
     return;
   }
+  if (st.origine === 'mrg') return _rgReponse(e.texte.trim(), st.rg, prix, e.stop === 'max_tokens');
   _iaReponseVers(st.origine, e.texte.trim());
   toast(`🤖 Réponse reçue${e.stop === 'max_tokens' ? ' — COUPÉE (trop longue) : redemandez, ou complétez à la main' : ''} : relisez-la (étape 3) avant de la ranger. ${prix}`, e.stop === 'max_tokens' ? 'warn' : 'info');
 }
@@ -12499,11 +13078,631 @@ function _iaApiLigneHTML() {
   const j = _iaJournal(), dern = j[j.length - 1], m = _iaModele(_iaApiReglages().modele);
   return `📤 ${_escName(m.nom)} · clé ${_escName(_iaCleMasquee(cle))}${dern ? ` · dernier envoi ≈ ${_iaDollars(dern.cout)}` : ''} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(j).cout)} · <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">crédit restant ↗</a>`;
 }
-function _iaApiLigneMaj() { for (const id of ['mia-api', 'miac-api', 'mias-api', 'mir-api', 'mif-api']) { const b = document.getElementById(id); if (b) b.innerHTML = _iaApiLigneHTML(); } }
+function _iaApiLigneMaj() { for (const id of ['mia-api', 'miac-api', 'mias-api', 'mir-api', 'mif-api', 'mrg-api']) { const b = document.getElementById(id); if (b) b.innerHTML = _iaApiLigneHTML(); } }
 function iaVersReglageUI() {
-  for (const id of ['miaenv', 'mif', 'mir', 'mias', 'miac', 'mia']) { const m = document.getElementById(id); if (m && m.classList.contains('on')) closeMod2(id); }
+  for (const id of ['miaenv', 'mrg', 'mif', 'mir', 'mias', 'miac', 'mia']) { const m = document.getElementById(id); if (m && m.classList.contains('on')) closeMod2(id); }
   openDonnees('ia');
 }
+// ═══════════════════════════════════════════════════════════════════════════
+// 🎓 REMARQUES GÉNÉRALES DU BULLETIN (v1.104.0) — l'utilisateur : « on va bosser la consigne pour rédiger la remarque
+// générale : la paramétrer, la personnaliser, remettre celle par défaut ; la remarque ne contient pas les avertissements ;
+// proposer les encouragements, félicitations, avertissements ou blâmes parmi ceux qui existent ; ajuster au cas par cas,
+// à la main ou en expliquant ce qui ne va pas à l'IA ; au dernier bulletin, finir par « Passage en 4e » ; s'inspirer de
+// Plan de classe pour le dialogue et l'économie de jetons ». Une ligne par élève : ce que l'app sait à gauche, la remarque
+// à droite. La remarque est le BILAN du conseil (`stu.bilans`), la mention et les avertissements vont dans `stu.mentions`.
+//  · L'IA ne rend que le corps de la remarque, un choix de mention et d'avertissements (liste FERMÉE : ceux cochés dans
+//    les réglages) et sa raison en quelques mots ; l'app écrit elle-même la fin (`_rgFin`).
+//  · Rien n'est rangé sans ✓. Une proposition est une VERSION (‹ 2/3 ›) : on revient à la précédente.
+//  · Jetons : la consigne part en `system`, identique d'une demande à l'autre et mise en cache ; une retouche n'envoie
+//    que CET élève, avec un effort réduit. Même moteur d'anonymisation et même relecture que les autres fenêtres 🤖.
+//  · Une retouche part sans repasser par la fenêtre d'envoi si, et seulement si, les données de cet élève ont DÉJÀ été
+//    relues et envoyées (`relus`) et que ce qui s'y ajoute (la remarque, la demande) ne contient aucun mot suspect.
+// ⚠️ L'état (repères, versions) reste 7 jours sur CE poste (`suiviPP_rg`), jamais dans `S` ni dans la sync.
+// ═══════════════════════════════════════════════════════════════════════════
+const RG_CONSIGNE = `Vous rédigez la remarque générale du bulletin de chaque élève, au nom du professeur principal d'une classe de collège. Elle est lue par l'élève (11 à 15 ans), par sa famille et par le conseil de classe.
+
+CE QU'ELLE DIT
+- Une synthèse de toutes les matières : d'abord les résultats et leur évolution, puis le travail, l'attitude et la participation. Ne passez pas les matières en revue et ne recopiez pas les appréciations : nommez une ou deux matières, ou un pôle (littéraire, scientifique), seulement si elles se détachent nettement.
+- N'inventez rien. Les données notent surtout des difficultés : relevez aussi ce qui est positif.
+- Aucun chiffre, aucune moyenne, aucune date, aucun nom de professeur ni de camarade.
+- Jamais d'avertissement, de blâme, de retenue ni d'exclusion : ils ne figurent pas au bulletin. Rien non plus sur la santé, la famille ou les aménagements.
+
+COMMENT ELLE LE DIT
+- À la troisième personne, avec le prénom. Des phrases fluides, reliées entre elles, sans répétition ni superlatifs empilés. Des mots simples, compris par un élève de collège.
+- Un ton direct et bienveillant, sans flatterie ni condescendance. Si le comportement ou le travail pose problème, le ton est plus sec et le dit clairement.
+- Ce qui est attendu se dit avec « il doit », « elle doit » ou à l'impératif, jamais au conditionnel.
+- N'écrivez jamais : « en physique-chimie », « dans cette matière », « performance », « engagement », « il est conseillé de », « affiche des résultats », « présente des résultats », « retravail », « diminuer les bavardages ».
+- Écrivez plutôt « obtient de très bons résultats », « a des résultats fragiles », « doit retravailler », « doit cesser les bavardages ».
+- « Ce semestre » et « ce trimestre » ne servent à rien dans une phrase ; une ouverture comme « Bon semestre pour… » convient.
+
+EN COURS D'ANNÉE
+Le constat, puis un ou deux points précis à améliorer ou à garder.
+
+DERNIER BULLETIN DE L'ANNÉE
+Le bilan de l'année et ce qui a changé depuis la remarque précédente. Seulement des constats, sans conseil ; au plus une courte phrase tournée vers l'an prochain.
+
+LONGUEUR
+De 250 à 400 caractères. Plus court si tout est dit.
+
+EXEMPLES (élèves inventés)
+- Bon semestre pour [Élève], qui obtient des résultats solides dans presque toutes les matières grâce à un travail régulier. Sa participation est utile à la classe. Elle doit maintenant rédiger ses réponses avec plus de soin pour aller plus loin.
+- Bilan fragile : les résultats progressent dans le pôle littéraire mais restent insuffisants en sciences, faute de travail à la maison. [Élève] est pourtant capable de réussir, comme le montrent ses réponses à l'oral. Il doit apprendre ses leçons chaque soir et demander de l'aide dès qu'il bloque.
+- Les résultats baissent dans la plupart des matières et l'attitude en est la première cause : bavardages, travail non fait, matériel oublié. [Élève] doit cesser de perturber les cours et se mettre au travail dès maintenant.
+- (dernier bulletin) Bilan en progression pour [Élève] : après un début d'année difficile, les résultats sont devenus satisfaisants dans plusieurs matières, avec un travail plus régulier. Son attitude est restée sérieuse toute l'année. Cette rigueur sera à garder l'an prochain.`;
+const RG_MAX_CONSIGNE = 8000;
+function _rgConsigne() { const c = _prefs().rgConsigne; return typeof c === 'string' && c.trim() ? c : RG_CONSIGNE; }
+// Les retouches d'un clic ; la demande libre s'écrit à côté.
+const RG_TONS = [
+  { k: 'plus', l: 'Plus encourageant', d: 'Un ton plus encourageant, sans rien inventer.' },
+  { k: 'sec', l: 'Plus sévère', d: 'Un ton plus sec et plus direct sur ce qui ne va pas.' },
+  { k: 'court', l: 'Plus court', d: 'Nettement plus court : gardez l\'essentiel.' },
+  { k: 'autre', l: 'Reformuler', d: 'Une autre formulation, avec le même contenu et une autre ouverture.' },
+];
+const LS_RG = 'suiviPP_rg', RG_JOURS = 7;
+// Les expressions que la consigne interdit — lues dans la consigne elle-même (la ligne « N'écrivez jamais : « … » ») : elles
+// suivent donc ce que l'utilisateur y met. PUR.
+function _rgInterdits(consigne) {
+  const out = [];
+  for (const l of String(consigne || '').split('\n')) if (/n['’](?:é|e)cri(?:vez|s|re) jamais/i.test(l)) for (const m of l.matchAll(/«\s*([^»]+?)\s*»/g)) out.push(m[1].replace(/\s+/g, ' ').trim());
+  return out;
+}
+// ── La demande ──
+// Ce qui ne change pas d'une demande à l'autre : la consigne de l'utilisateur, puis les règles de l'app. En tête, mis en cache.
+function _rgSysteme() {
+  const pos = _mentionsActives('pos'), neg = _mentionsActives('neg'), l = x => `- « ${x.label} »${x.quand ? ` : ${x.quand}` : ''}`;
+  return `${_rgConsigne().trim()}
+
+RÈGLES DE L'APPLICATION (elles priment sur tout le reste)
+- Chaque élève est désigné par un repère entre crochets ([Élève 12]) : écrivez-le tel quel à la place du prénom, crochets compris. Gardez tels quels les autres repères et ne cherchez pas à savoir qui ils sont.
+- « remarque » : un seul paragraphe de texte simple. Ne l'achevez NI par une mention (encouragements, félicitations…) NI par le passage dans la classe suivante : l'application les ajoute. La longueur maximale donnée au début de la demande est impérative.
+- « positif » : la mention que l'élève mérite, ou « aucune ». ${pos.length ? `Une seule, la plus haute qui soit vraiment justifiée :\n${pos.map(l).join('\n')}` : 'Toujours « aucune ».'}
+- « sanctions » : ce que le conseil de classe pourrait prononcer, hors du bulletin ; le plus souvent, rien. ${neg.length ? `Seulement si les faits le justifient nettement :\n${neg.map(l).join('\n')}` : 'Toujours une liste vide.'}
+- « motif » : la raison de ces choix en une courte phrase, pour le professeur principal seul.
+- Si une mention ou un avertissement est indiqué comme déjà décidé, reprenez-le tel quel et accordez-y le ton.
+- Une remarque par élève demandé, dans le même ordre, en JSON : {"remarques":[{"eleve":"[Élève 12]","remarque":"…","positif":"…","sanctions":[],"motif":"…"}]}`;
+}
+// Le même schéma pour la classe et pour une retouche (en changer ferait perdre le cache) ; les choix sont ceux des réglages.
+function _rgSchema() {
+  const pos = _mentionsActives('pos').map(x => x.label), neg = _mentionsActives('neg').map(x => x.label);
+  const p = { eleve: { type: 'string' }, remarque: { type: 'string' }, positif: { type: 'string', enum: ['aucune', ...new Set(pos)] } };
+  if (neg.length) p.sanctions = { type: 'array', items: { type: 'string', enum: [...new Set(neg)] } };
+  p.motif = { type: 'string' };
+  return { type: 'object', additionalProperties: false, required: ['remarques'], properties: { remarques: { type: 'array', items: { type: 'object', additionalProperties: false, required: Object.keys(p), properties: p } } } };
+}
+// `contenu` d'une requête : une chaîne, ou { systeme, message } — ici, le texte entier, tel qu'il est montré et copié.
+function _iaContenuTexte(c) { return _isPlainObj(c) ? `${c.systeme}\n\n──────── LA DEMANDE ────────\n\n${c.message}` : String(c ?? ''); }
+function _rgDernier(cls, col) { return col.pIdx === _periods(cls).length - 1; }
+function _rgCadre(cls, col) { return `Situation : ${_rgDernier(cls, col) ? 'dernier bulletin de l\'année' : 'en cours d\'année'}.\nLongueur maximale d'une remarque : ${_rgPlace(cls, col)} caractères, espaces compris.`; }
+// Les conseils de la classe, jusqu'à la période courante ; celui qu'on ouvre : le moment demandé, sinon le conseil de sa période.
+function _rgCols(cls) { return _chaleurMomentsTous(cls).filter(c => c.type === 'conseil'); }
+function _rgColDe(cls, col) { const l = _rgCols(cls); return (col && (l.find(c => c.key === col.key) || l.find(c => c.pIdx === col.pIdx))) || l[l.length - 1] || null; }
+// ── L'état, par classe et conseil ──
+const _rgEtats = {};
+let _rg = null, _rgPrT = null;
+function _rgStock() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(LS_RG) || '{}'); } catch (_) {}
+  const lim = Date.now() - RG_JOURS * 864e5;
+  return Object.fromEntries(Object.entries(_isPlainObj(o) ? o : {}).filter(([, x]) => _isPlainObj(x) && +x.ts > lim && _isPlainObj(x.codes)));
+}
+function _rgGarder() {
+  const st = _rg;
+  if (!st || !st.codes) return;
+  try {
+    const o = _rgStock(), el = Object.fromEntries(Object.entries(st.el).filter(([, e]) => e.v.length));
+    if (Object.keys(el).length || Object.keys(st.relus).length) o[st.cid + '|' + st.colKey] = { codes: st.codes, table: st.table, el, relus: st.relus, ts: Date.now() };
+    localStorage.setItem(LS_RG, JSON.stringify(o));
+  } catch (_) {}
+}
+function _rgCol(st) { const cls = st && S.classes[st.cid]; return cls ? _rgCols(cls).find(c => c.key === st.colKey) || null : null; }
+function _rgMode(col) { return { type: 'conseil', date: col.date }; }
+function _rgSids(st) { const cls = S.classes[st.cid], col = _rgCol(st); return cls && col ? _fichePrintEleves(cls, col).filter(sid => S.eleves[sid]) : []; }
+// Les élèves affichés : tous, ceux sans remarque, ou un seul.
+function _rgVus(st) {
+  const cls = S.classes[st.cid], mode = _rgMode(_rgCol(st)), l = _rgSids(st);
+  if (st.qui === 'sans') return l.filter(sid => !_bilanCible(cls, sid, mode));
+  return st.qui && st.qui !== 'tous' && l.includes(st.qui) ? [st.qui] : l;
+}
+function _rgEnreg(st, sid) {
+  const cls = S.classes[st.cid], mode = _rgMode(_rgCol(st)), b = _bilanCible(cls, sid, mode), m = _mentionDe(cls, sid, mode);
+  return { texte: b ? b.texte : '', corps: b ? _rgDecoupe(b.texte).corps : '', pos: m.pos, neg: m.neg.slice(), sansPassage: m.sansPassage, note: m.note };
+}
+function _rgEl(st, sid) { return st.el[sid] || (st.el[sid] = { v: [], i: 0, base: null }); }
+// La version affichée : une proposition, ou ce qui est enregistré.
+function _rgTravail(st, sid) { const e = st.el[sid]; return e && e.v.length ? e.v[Math.min(e.i, e.v.length - 1)] : _rgEnreg(st, sid); }
+// Avant de modifier : ce qui est enregistré devient la version 1.
+function _rgEdite(st, sid) {
+  const e = _rgEl(st, sid);
+  if (!e.v.length) { const r = _rgEnreg(st, sid); e.v = [{ corps: r.corps, pos: r.pos, neg: r.neg, sansPassage: r.sansPassage, motif: '', de: 'enreg' }]; e.i = 0; e.base = r.texte; }
+  return e.v[e.i];
+}
+function _rgTexte(st, sid) { const t = _rgTravail(st, sid); return t.corps.trim() ? _rgCompose(t.corps, _rgFin(S.classes[st.cid], _rgCol(st), t)) : ''; }
+function _rgChange(st, sid) {
+  const e = st.el[sid];
+  if (!e || !e.v.length) return false;
+  const r = _rgEnreg(st, sid), t = _rgTravail(st, sid), x = _rgTexte(st, sid);
+  return (x !== '' && x !== r.texte) || t.pos !== r.pos || !!t.sansPassage !== !!r.sansPassage || JSON.stringify([...t.neg].sort()) !== JSON.stringify([...r.neg].sort());
+}
+// La remarque a changé AILLEURS (la fiche, un autre poste) depuis la dernière fois : elle devient la version affichée.
+function _rgAligner(st) {
+  for (const [sid, e] of Object.entries(st.el)) {
+    if (!S.eleves[sid]) { delete st.el[sid]; continue; }
+    if (!e.v.length) continue;
+    const r = _rgEnreg(st, sid);
+    if (e.base === r.texte) continue;
+    e.base = r.texte;
+    if (r.texte && !e.v.some(v => v.corps === r.corps)) { e.v.push({ corps: r.corps, pos: r.pos, neg: r.neg, sansPassage: r.sansPassage, motif: '', de: 'enreg' }); e.i = e.v.length - 1; }
+  }
+}
+// Ce qui ne va pas dans une remarque — pur, du plus grave au plus léger.
+function _rgAlertes(stu, t, texte, max, interdits) {
+  const A = [], p = _iaPlie(texte);
+  if (!t.corps.trim()) return A;
+  if (texte.length > max) A.push(`trop long de ${texte.length - max} caractères pour le bulletin`);
+  if (/\[[^\[\]\n]{1,60}\]/.test(texte)) A.push('un repère entre crochets est resté');
+  if (/\b(avertissement|blame|exclusion|retenue)s?\b/.test(p)) A.push('parle d\'une sanction, qui n\'a pas à figurer au bulletin');
+  if (stu.prenom && !p.includes(_iaPlie(stu.prenom))) A.push('le prénom n\'y est pas');
+  const vus = interdits.filter(x => p.includes(_iaPlie(x)));
+  if (vus.length) A.push(`expression que votre consigne interdit : ${vus.map(x => `« ${x} »`).join(', ')}`);
+  return A;
+}
+// ── La fenêtre ──
+function openRemarques(sid, colKey) {
+  const cls = sid && S.eleves[sid] ? S.classes[S.eleves[sid].classe_id] : getCls();
+  if (!cls || !cls.eleves.length) return toast('⚠️ Pas d\'élève dans cette classe.', 'warn');
+  const col = _rgColDe(cls, (colKey && _chaleurMomentsTous(cls).find(c => c.key === colKey)) || _ficheMomentCourant(cls));
+  if (!col) return toast('⚠️ Aucun conseil de classe pour cette classe.', 'warn');
+  _rgOuvrir(cls, col, sid || 'tous');
+  openMod('mrg');
+  _modalReturnTo['mrg'] = () => { clearTimeout(_iaVerifT); _rgGarder(); _iaActif = null; _rg = null; _ficheRedessine(); if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents(); };
+}
+function _rgOuvrir(cls, col, qui) {
+  const cle = cls.id + '|' + col.key;
+  let st = _rgEtats[cle];
+  if (!st) {
+    const g = _rgStock()[cle];
+    st = _rgEtats[cle] = { cid: cls.id, colKey: col.key, qui: 'tous', codes: g ? g.codes : null, table: g && _isPlainObj(g.table) ? g.table : null, txt: null, modifie: false, ok: [], ignores: [], el: {}, relus: g && _isPlainObj(g.relus) ? g.relus : {}, encours: {} };
+    if (g && _isPlainObj(g.el)) for (const [sid, e] of Object.entries(g.el)) if (S.eleves[sid] && _isPlainObj(e) && Array.isArray(e.v)) {
+      const v = e.v.filter(_isPlainObj).map(x => ({ corps: String(x.corps || ''), pos: String(x.pos || ''), neg: Array.isArray(x.neg) ? x.neg.map(String) : [], sansPassage: x.sansPassage === true, motif: String(x.motif || ''), dit: String(x.dit || ''), de: x.de === 'enreg' ? 'enreg' : 'ia' }));
+      if (v.length) st.el[sid] = { v, i: Math.min(Math.max(0, e.i | 0), v.length - 1), base: typeof e.base === 'string' ? e.base : null };
+    }
+  }
+  _rg = st;
+  st.qui = qui;
+  st.ids = { txt: 'mrg-txt', verif: 'mrg-verif' };
+  st.personnes = () => _iaPersonnes(cls, null, st.codes || {});
+  st.apres = _rgGarder;
+  _iaActif = st;
+  _rgAligner(st);
+  document.getElementById('mrg-title').textContent = `🎓 Remarques générales du bulletin — ${cls.nom}`;
+  document.getElementById('mrg-mom').innerHTML = _rgCols(cls).map(c => `<option value="${_escAttr(c.key)}"${c.key === col.key ? ' selected' : ''}>${_escName(c.long)}</option>`).join('');
+  const s1 = qui !== 'tous' && qui !== 'sans' && S.eleves[qui] ? S.eleves[qui] : null;
+  const n1 = s1 ? s1.prenom + ' ' + s1.nom : '';
+  document.getElementById('mrg-qui').innerHTML = [['tous', 'Toute la classe'], ['sans', 'Ceux qui n\'ont pas de remarque'], ...(s1 ? [[qui, n1 + ' seulement']] : [])].map(([v, l]) => `<option value="${_escAttr(v)}"${v === qui ? ' selected' : ''}>${_escName(l)}</option>`).join('');
+  document.getElementById('mrg-cons').value = _rgConsigne();
+  _rgConsRaz();
+  _rgGenerer();
+  _rgRender();
+  _iaApiLigneMaj();
+  const d = document.getElementById('mrg-dem');
+  if (d) d.open = _iaOn() && !Object.values(st.el).some(e => e.v.some(v => v.de === 'ia'));
+  if (_suivisAUnSuivi(cls) && !_suivisPret) _suivisPretAttendre().then(() => { if (_rg === st && !st.modifie) _rgGenerer(); });
+}
+// La section d'un élève : ses données, et ce que le professeur principal a déjà décidé pour ce conseil.
+function _rgSection(st, cls, col, sid) {
+  const d = _iaDonnees(cls, S.eleves[sid], col, _iaBlocs(), `[Élève ${st.codes[sid]}]`), m = _mentionCible(cls, sid, _rgMode(col));
+  const dec = m ? [m.pos ? _mentionLabel(m.pos) : '', ...(Array.isArray(m.neg) ? m.neg : []).map(_mentionLabel)].filter(Boolean) : [];
+  return { texte: d.texte + (dec.length ? `\n\nDéjà décidé par le professeur principal : ${dec.join(', ')}.` : ''), ok: d.ok };
+}
+function _rgGenerer() {
+  const st = _rg, cls = st && S.classes[st.cid], col = _rgCol(st);
+  if (!col) return;
+  // Les repères valent pour TOUTE la classe et ne changent plus (une réponse peut être en route) ; un nouvel élève en reçoit un de plus.
+  const tous = _rgSids(st);
+  if (!st.codes) st.codes = _iaLotCodes(tous);
+  else { let n = Math.max(0, ...Object.values(st.codes).map(Number)); for (const s of tous) if (!st.codes[s]) st.codes[s] = ++n; }
+  const b = _ficheBornes(cls, col), ok = new Set(), debut = _debutUtile(b.start) < b.end ? _debutUtile(b.start) : b.start, jm = d => _fmtDateFr(d).slice(0, 5), niv = /^\s*(\d)/.exec(cls.nom || '');
+  const pers = _iaPersonnes(cls, null, st.codes), sids = _rgVus(st).slice().sort((x, y) => st.codes[x] - st.codes[y]);
+  for (const t of [col.long, ..._mentions().map(x => x.label)]) String(t).split(/[^\p{L}\p{N}]+/u).forEach(w => { if (w) ok.add(_iaPlie(w)); });
+  const parts = [`Moment : ${col.long}, du ${jm(debut)} au ${jm(b.end)}.${niv ? ` Classe de ${niv[1]}e.` : ''}\n${_rgCadre(cls, col)}`];
+  let table = st.table;
+  for (const sid of sids) {
+    const x = _rgSection(st, cls, col, sid), i = pers.findIndex(p => p.id === 'e:' + sid);
+    x.ok.forEach(w => ok.add(w));
+    // À forme égale (deux « Lucas »), l'élève de la section d'abord.
+    const r = _iaPseudo(x.texte, { personnes: i >= 0 ? [pers[i], pers[i + 1], ...pers.filter((_, k) => k !== i && k !== i + 1)] : pers }, table);
+    table = r.table;
+    parts.push(`### [Élève ${st.codes[sid]}]\n${r.texte}`);
+  }
+  table = table || { jetons: {}, par: {} };
+  for (const sid of tous) { const j = `[Élève ${st.codes[sid]}]`; table.jetons[j] = table.jetons[j] || { retour: String(S.eleves[sid].prenom || '').trim(), vus: {} }; table.jetons[j].retour = String(S.eleves[sid].prenom || '').trim(); table.par['e:' + sid] = j; }
+  Object.assign(st, { txt: parts.join('\n\n'), table, ok: [...ok], modifie: false });
+  _iaTexteRemplir('mrg-txt', st.txt);
+  _rgBlocsRender(); _iaVerifRender();
+}
+function _rgBlocsRender() {
+  const box = document.getElementById('mrg-blocs'), on = _iaBlocs();
+  if (box) box.innerHTML = IA_BLOCS.map(x => `<label class="ia-bloc"${x.t ? ` title="${_escAttr(x.t)}"` : ''}><input type="checkbox"${on.has(x.k) ? ' checked' : ''} onchange="rgBlocUI('${x.k}',this.checked)">${_escName(x.l)}</label>`).join('');
+}
+function _rgRefaire(faire, annuler) {
+  if (!_rg) return;
+  if (!_rg.modifie) return faire();
+  _uiConfirm({ title: 'Refaire le texte à envoyer ?', message: 'Il est refait à partir des données cochées : vos corrections à la main seront perdues.', okLabel: 'Refaire', onOk: faire, onCancel: annuler });
+}
+function rgBlocUI(k, oui) { _rgRefaire(() => { if (oui) _iaBlocs().add(k); else _iaBlocs().delete(k); _rgGenerer(); }, _rgBlocsRender); }
+function rgRefaireUI() { _rgRefaire(_rgGenerer); }
+function rgQuiUI(v) { _rgRefaire(() => { _rg.qui = v; _rgGenerer(); _rgRender(); }, () => { document.getElementById('mrg-qui').value = _rg.qui; }); }
+function rgMomentUI(k) {
+  const cls = _rg && S.classes[_rg.cid], col = cls && _rgCols(cls).find(c => c.key === k);
+  if (col) _rgRefaire(() => { _rgGarder(); _rgOuvrir(cls, col, _rg.qui); }, () => { document.getElementById('mrg-mom').value = _rg.colKey; });
+}
+// La consigne, écrite ici ou dans 💾 Données ▸ Conseil de classe : la même. `null` = celle proposée.
+function rgConsigneUI(v) {
+  const t = v === null ? '' : String(v).replace(/\r\n/g, '\n').slice(0, RG_MAX_CONSIGNE), n = t.trim() === '' || t.trim() === RG_CONSIGNE.trim() ? '' : t;
+  if ((_prefs().rgConsigne || '') !== n) { pushUndo(); _prefs().rgConsigne = n; save(); toast(n ? '✓ Consigne enregistrée : elle vaut pour les prochaines demandes.' : '↺ Consigne proposée remise — Ctrl+Z rend la vôtre.'); }
+  for (const id of ['mrg-cons', 'rg-cons-reg']) { const a = document.getElementById(id); if (a) a.value = _rgConsigne(); }
+  _rgConsRaz();
+  if (_rg) { _rg.interdits = null; _rgListeRender(); }
+}
+function _rgConsRaz() { for (const id of ['mrg-cons-raz', 'rg-cons-reg-raz']) { const b = document.getElementById(id); if (b) b.disabled = !String(_prefs().rgConsigne || '').trim(); } }
+// ── La liste ──
+function _rgRender() { _rgTeteRender(); _rgListeRender(); }
+function _rgAEnregistrer(st) { return _rgSids(st).filter(sid => _rgChange(st, sid)); }
+function _rgTeteRender() {
+  const st = _rg, box = document.getElementById('mrg-tete'), ok = document.getElementById('mrg-ok');
+  if (!st || !box) return;
+  const cls = S.classes[st.cid], l = _rgSids(st), mode = _rgMode(_rgCol(st)), ecrites = l.filter(sid => _bilanCible(cls, sid, mode)).length, n = _rgAEnregistrer(st).length;
+  const nb = {};
+  for (const sid of l) { const t = _rgTravail(st, sid); for (const id of [t.pos, ...t.neg]) if (id) nb[id] = (nb[id] || 0) + 1; }
+  const comptes = _mentions().filter(x => nb[x.id]).map(x => `<span class="rg-c ${x.sens}">${_escName(x.label)} : ${nb[x.id]}</span>`).join('');
+  box.innerHTML = `<span><strong>${ecrites}</strong> remarque${ecrites > 1 ? 's' : ''} enregistrée${ecrites > 1 ? 's' : ''} sur ${l.length} élèves${n ? ` · <strong>${n}</strong> à enregistrer` : ''}</span>${comptes}`;
+  if (ok) { ok.disabled = !n; ok.textContent = n > 1 ? `✓ Tout enregistrer (${n})` : '✓ Enregistrer'; }
+}
+function _rgListeRender() {
+  const st = _rg, box = document.getElementById('mrg-liste');
+  if (!st || !box) return;
+  const cls = S.classes[st.cid], col = _rgCol(st), syn = _periodeSynthese(cls, col.pIdx, { type: 'conseil', col }), l = _rgVus(st);
+  st.syn = Object.fromEntries((syn ? syn.rows : []).map(r => [r.sid, r]));
+  box.innerHTML = l.length ? l.map(sid => `<div class="rg-l" id="rg-l-${_escAttr(sid)}">${_rgLigneHTML(st, sid)}</div>`).join('')
+    : _emptyStateHTML('🎓', 'Tous les élèves ont leur remarque', 'Choisissez « Toute la classe » pour les revoir.');
+  box.querySelectorAll('textarea').forEach(_autoTaille);
+}
+function _rgLigneRender(sid) {
+  const b = document.getElementById('rg-l-' + sid);
+  if (!_rg || !b) return;
+  b.innerHTML = _rgLigneHTML(_rg, sid);
+  b.querySelectorAll('textarea').forEach(_autoTaille);
+  _rgTeteRender();
+}
+// Les boutons d'une mention : `fn` reçoit (sid, sens, id). La positive est un choix unique, les autres s'ajoutent.
+function _mentionBoutonsHTML(sid, sens, choix, fn) {
+  const l = _mentions().filter(x => x.sens === sens && (x.actif || choix.includes(x.id)));
+  return l.map(x => { const on = choix.includes(x.id); return `<button type="button" class="rg-ch ${sens}${on ? ' on' : ''}" aria-pressed="${on}" onclick="${fn}('${_escJsAttr(sid)}','${sens}','${_escJsAttr(x.id)}')"${x.quand ? ` title="${_escAttr(x.quand)}"` : ''}>${on ? '✓ ' : ''}${_escName(x.label)}</button>`; }).join('') || '<span class="pf-mu">aucune mention active (réglages)</span>';
+}
+function _rgStatsHTML(st, sid) {
+  const r = st.syn && st.syn[sid];
+  if (!r) return '';
+  const m = r.moyennes, L = [];
+  if (m && m.generale !== null) L.push(`<strong>${typeof m.generale === 'number' ? _escName(_fmtNote(m.generale)) : _escName(m.generale)}</strong> de moyenne${m.delta && m.delta.delta ? ` (${_escName(_fmtDelta(m.delta.delta))})` : ''}`);
+  if (m && m.sous10.length) L.push(`sous 10 : ${m.sous10.map(x => _escName(x.nom)).join(', ')}`);
+  const o = (r.totalPeriode || 0) + (r.mbn || 0);
+  if (r.totalPeriode !== null || r.mbn) L.push(_pl(o, 'observation'));
+  if (r.incidents.length) L.push(_pl(r.incidents.length, 'incident'));
+  if (r.abs && r.abs.list.length) L.push(_escName(_absResumeTexte(r.abs)));
+  return L.map(x => `<div class="rg-st">${x}</div>`).join('');
+}
+function _rgLigneHTML(st, sid) {
+  const stu = S.eleves[sid], cls = S.classes[st.cid], col = _rgCol(st), e = st.el[sid], t = _rgTravail(st, sid), j = _escJsAttr(sid), v = e ? e.v : [], enc = st.encours[sid], pass = _rgPassage(cls, col.pIdx);
+  const vers = v.length > 1 ? `<span class="rg-v"><button type="button" class="ia-b" onclick="rgVersionUI('${j}',-1)"${e.i <= 0 ? ' disabled' : ''} aria-label="Version précédente">‹</button> version ${e.i + 1}/${v.length} <button type="button" class="ia-b" onclick="rgVersionUI('${j}',1)"${e.i >= v.length - 1 ? ' disabled' : ''} aria-label="Version suivante">›</button></span>` : '';
+  const cle = _iaCle();
+  return `<div class="rg-g"><button type="button" class="rg-nom" onclick="openFiche('${j}')" title="Ouvrir la fiche">${_escName(stu.nom)} ${_escName(stu.prenom)}</button>${_rgStatsHTML(st, sid)}</div>
+  <div class="rg-d">
+    <textarea class="rg-txt" rows="2" aria-label="Remarque générale de ${_escAttr(stu.prenom)} ${_escAttr(stu.nom)}" placeholder="Remarque générale, sans la mention…" oninput="rgSaisieUI('${j}',this)"${enc ? ' disabled' : ''}>${_escName(t.corps)}</textarea>
+    <div class="rg-fin" data-fin>${_rgFinHTML(st, sid)}</div>
+    <div class="rg-r"><span class="rg-lb">Au bulletin</span>${_mentionBoutonsHTML(sid, 'pos', t.pos ? [t.pos] : [], 'rgMentionUI')}${pass ? `<label class="ia-bloc"><input type="checkbox"${t.sansPassage ? '' : ' checked'} onchange="rgPassageUI('${j}',this.checked)">${_escName(pass.replace(/\.$/, ''))}</label>` : ''}</div>
+    <div class="rg-r"><span class="rg-lb">Hors bulletin</span>${_mentionBoutonsHTML(sid, 'neg', t.neg, 'rgMentionUI')}</div>
+    ${t.motif ? `<div class="rg-mo">Raison donnée par l'IA (pour vous seul) : ${_escName(t.motif)}</div>` : ''}
+    <div class="rg-r">${vers}<span data-etat>${_rgEtatHTML(st, sid)}</span><button type="button" class="btn btn-s btn-sm rg-ok" data-ok onclick="rgEnregistrerUI('${j}')"${_rgChange(st, sid) ? '' : ' hidden'}>✓ Enregistrer</button></div>
+    ${_iaOn() && t.corps.trim() ? `<div class="rg-r rg-re"><span class="rg-lb">Retoucher</span>${RG_TONS.map(x => `<button type="button" class="rg-ch" onclick="rgTonUI('${j}','${x.k}')"${enc ? ' disabled' : ''}>${_escName(x.l)}</button>`).join('')}
+      <input type="text" class="rg-ask" maxlength="400" placeholder="ou dites ce qui ne va pas, ce qu'il faut changer…" aria-label="Ce qu'il faut changer dans la remarque de ${_escAttr(stu.prenom)}" onkeydown="if(event.key==='Enter'){event.preventDefault();rgDemandeUI('${j}',this)}"${enc ? ' disabled' : ''}><button type="button" class="btn btn-g btn-sm" onclick="rgDemandeUI('${j}',this.previousElementSibling)"${enc ? ' disabled' : ''} title="${cle ? 'Seul cet élève part, sans nom' : 'Sans clé d\'API : la demande est copiée, à coller dans votre assistant'}">${enc ? '⏳ en cours…' : cle ? '↻ Refaire' : '📋 Copier la demande'}</button></div>` : ''}
+  </div>`;
+}
+function _rgFinHTML(st, sid) { const t = _rgTravail(st, sid), f = _rgFin(S.classes[st.cid], _rgCol(st), t); return f.length ? `<span class="pf-mu">puis l'app ajoute :</span> ${_escName(f.join(' '))}` : ''; }
+function _rgEtatHTML(st, sid) {
+  const t = _rgTravail(st, sid), x = _rgTexte(st, sid), max = _appreciationMax(), al = _rgAlertes(S.eleves[sid], t, x, max, st.interdits || (st.interdits = _rgInterdits(_rgConsigne())));
+  const ch = _rgChange(st, sid), r = _rgEnreg(st, sid);
+  return `<span class="bil-n${x.length > max ? ' trop' : ''}">${x.length} / ${max}</span> <span class="${ch ? 'rg-att' : 'pf-mu'}">${ch ? (t.de === 'ia' ? 'proposition à relire' : 'modifiée, pas enregistrée') : r.texte ? '✓ enregistrée' : 'pas encore écrite'}</span>${al.map(a => ` <span class="rg-al">⚠ ${_escName(a)}</span>`).join('')}`;
+}
+// Pendant la frappe : l'état et la fin seulement, le champ garde le curseur.
+function _rgEtatMaj(sid) {
+  const b = document.getElementById('rg-l-' + sid);
+  if (!b || !_rg) return;
+  const e = b.querySelector('[data-etat]'), k = b.querySelector('[data-ok]');
+  if (e) e.innerHTML = _rgEtatHTML(_rg, sid);
+  if (k) k.hidden = !_rgChange(_rg, sid);
+  _rgTeteRender();
+}
+function rgSaisieUI(sid, ta) { if (!_rg) return; _rgEdite(_rg, sid).corps = ta.value; _autoTaille(ta); _rgEtatMaj(sid); }
+function rgVersionUI(sid, d) { const e = _rg && _rg.el[sid]; if (!e) return; e.i = Math.min(Math.max(0, e.i + d), e.v.length - 1); _rgLigneRender(sid); }
+function rgMentionUI(sid, sens, id) {
+  if (!_rg) return;
+  const t = _rgEdite(_rg, sid);
+  if (sens === 'pos') t.pos = t.pos === id ? '' : id;
+  else t.neg = t.neg.includes(id) ? t.neg.filter(x => x !== id) : [...t.neg, id];
+  _rgLigneRender(sid);
+}
+function rgPassageUI(sid, oui) { if (!_rg) return; _rgEdite(_rg, sid).sansPassage = !oui; _rgLigneRender(sid); }
+// ✓ une remarque, ou toutes : UN cran d'annulation. Une remarque trop longue n'est pas enregistrée par « Tout enregistrer ».
+function rgEnregistrerUI(sid) {
+  const st = _rg, cls = st && S.classes[st.cid], col = _rgCol(st);
+  if (!col) return;
+  const mode = _rgMode(col), voulus = sid ? [sid] : _rgAEnregistrer(st), max = _appreciationMax(), longs = sid ? [] : voulus.filter(s => _rgTexte(st, s).length > max), l = voulus.filter(s => !longs.includes(s));
+  const nom = s => `${S.eleves[s].prenom} ${S.eleves[s].nom}`;
+  if (!l.length) return toast(longs.length ? `⚠️ Trop long pour le bulletin : ${longs.map(nom).join(', ')}.` : 'Rien à enregistrer.', longs.length ? 'warn' : 'info');
+  pushUndo();
+  for (const s of l) {
+    const t = _rgTravail(st, s), x = _rgTexte(st, s), b = _bilanCible(cls, s, mode);
+    if (x) { if (b) bilanSet(s, b.id, { date: b.date, type: b.type, texte: x }); else bilanAdd(s, { date: col.date, type: 'conseil', texte: x }); }
+    mentionSet(cls, s, mode, t);
+    const r = _rgEnreg(st, s), e = _rgEl(st, s);
+    if (e.v.length) { e.v[e.i] = { ...e.v[e.i], corps: r.corps || e.v[e.i].corps }; e.base = r.texte; }
+  }
+  if (_undoSiRien()) return toast('Rien à enregistrer : tout est déjà écrit ainsi.', 'info');
+  save(); _rgGarder();
+  if (sid) _rgLigneRender(sid); else _rgRender();
+  toast(`✓ ${l.length > 1 ? `${l.length} remarques enregistrées` : `Remarque de ${nom(l[0])} enregistrée`} — Ctrl+Z l'annule.${longs.length ? ` Laissée${longs.length > 1 ? 's' : ''} de côté, trop longue${longs.length > 1 ? 's' : ''} : ${longs.map(nom).join(', ')}.` : ''}`, longs.length ? 'warn' : 'info');
+}
+// ── Demander à l'IA ──
+// Relu une dernière fois, puis `suite(contenu, sids)`.
+function _rgPret(suite) {
+  const st = _rg, ta = document.getElementById('mrg-txt');
+  if (!st || !ta) return;
+  st.txt = ta.value; _iaVerifRender();
+  const aller = () => {
+    const secs = _iaLotSections(st.txt).eleves, parN = Object.fromEntries(Object.entries(st.codes).map(([s, n]) => [n, s])), sids = secs.map(x => parN[+(/\d+/.exec(x.eleve) || [])[0]]).filter(Boolean);
+    if (!sids.length) return toast('⚠️ Aucun élève dans la demande : changez « Élèves », ou refaites le texte (↺).', 'warn');
+    suite({ systeme: _rgSysteme(), message: st.txt.trim() + '\n' }, sids);
+  };
+  if (st.fuites.length) return _uiConfirm({ title: 'Des noms connus sont encore dans le texte', message: `${st.fuites.map(f => f.mot).join(', ')} : ils partiraient tels quels. Les remplacer d'abord ?`, okLabel: 'Remplacer et continuer', onOk: () => { iaFuitesUI(); aller(); } });
+  aller();
+}
+function rgCopierUI() { _rgPret((c, sids) => { _rgRelu(sids); _iaPressePapiers(_iaContenuTexte(c), '📋 Copié : la consigne et les données relues. Collez-les dans l\'assistant, puis rapportez sa réponse avec « 📥 Coller une réponse ».'); }); }
+function rgEnvoyerUI() { _rgPret((c, sids) => { _iaEnvoiOuvrir('rg', c, 'mrg', sids.length); if (_iaEnvoi && _iaEnvoi.contenu === c) _iaEnvoi.rg = { sids }; }); }
+// Les données de ces élèves ont été relues par l'utilisateur et sont parties : leurs retouches repartent du même texte.
+function _rgRelu(sids) {
+  const st = _rg;
+  if (!st) return;
+  const parts = st.txt.split(/^(?=###\s*\[)/m);
+  for (const sid of sids) { const p = parts.find(x => new RegExp(`^###\\s*\\[Élève ${st.codes[sid]}\\]`).test(x)); if (p) st.relus[sid] = p.trim(); }
+}
+// La réponse lue : [{ n, remarque, positif, sanctions, motif }]. JSON (même coupé : les entrées complètes), sinon un texte par élève. PUR.
+function _rgLire(texte) {
+  const src = String(texte ?? '').replace(/^\s*```[^\n]*$/gm, '').trim(), out = [], num = v => { const m = /(\d+)/.exec(String(v ?? '')); return m ? +m[1] : null; };
+  const objet = o => { if (!_isPlainObj(o) || typeof o.remarque !== 'string' || !o.remarque.trim()) return; const n = num(o.eleve); if (n === null) return;
+    out.push({ n, remarque: o.remarque.trim(), positif: typeof o.positif === 'string' ? o.positif : '', sanctions: Array.isArray(o.sanctions) ? o.sanctions.filter(x => typeof x === 'string') : [], motif: typeof o.motif === 'string' ? o.motif.trim() : '' }); };
+  const a = src.search(/[{[]/), z = Math.max(src.lastIndexOf('}'), src.lastIndexOf(']'));
+  if (a >= 0 && z > a) try { const j = JSON.parse(src.slice(a, z + 1)); (Array.isArray(j) ? j : Array.isArray(j.remarques) ? j.remarques : [j]).forEach(objet); } catch (_) {}
+  if (!out.length && a >= 0) for (const b of _jsonObjetsComplets(src.slice(a))) try { objet(JSON.parse(b)); } catch (_) {}
+  return out.length ? out : _iaLotLire(src).map(x => ({ n: x.n, remarque: x.texte, positif: '', sanctions: [], motif: '' }));
+}
+// Pose les réponses comme nouvelles versions. `dit` : la demande de retouche. → { n, inconnus }.
+function _rgPoser(st, texte, dit) {
+  const cls = S.classes[st.cid], mode = _rgMode(_rgCol(st)), parN = Object.fromEntries(Object.entries(st.codes).map(([s, n]) => [n, s])), vus = new Set();
+  const id = (sens, l) => (_mentionsActives(sens).find(x => _iaPlie(x.label) === _iaPlie(String(l).trim())) || {}).id || '';
+  let inconnus = 0;
+  for (const r of _rgLire(texte)) {
+    const sid = parN[r.n];
+    if (!sid || !S.eleves[sid]) { inconnus++; continue; }
+    const d = _rgDecoupe(_iaRestaure(_iaNettoie(r.remarque).replace(/\s*\n+\s*/g, ' '), st.table)), avant = _rgTravail(st, sid), dec = !dit && _mentionCible(cls, sid, mode);
+    const v = { corps: d.corps.slice(0, 5000), pos: id('pos', r.positif) || d.pos, neg: r.sanctions.map(x => id('neg', x)).filter(Boolean), sansPassage: !!avant.sansPassage, motif: _iaRestaure(r.motif, st.table).slice(0, 400), dit: dit || '', de: 'ia' };
+    if (dec) { v.pos = avant.pos; v.neg = avant.neg.slice(); }   // déjà décidé par le professeur principal : l'IA n'y touche pas
+    const e = _rgEl(st, sid);
+    if (!e.v.length) { const x = _rgEnreg(st, sid); e.base = x.texte; if (x.corps) e.v.push({ corps: x.corps, pos: x.pos, neg: x.neg, sansPassage: x.sansPassage, motif: '', de: 'enreg' }); }
+    if (!vus.has(sid)) e.v.push(v); else e.v[e.v.length - 1] = v;   // deux réponses pour le même élève : la dernière
+    if (e.v.length > 12) e.v.splice(0, e.v.length - 12);
+    e.i = e.v.length - 1;
+    vus.add(sid);
+  }
+  return { n: vus.size, inconnus, sids: [...vus] };
+}
+// Après un envoi (ou un collage) : la proposition est dans la liste, à relire.
+function _rgReponse(texte, envoi, prix, coupee) {
+  const st = _rg;
+  if (!st) return toast('⚠️ La fenêtre des remarques a été fermée avant la réponse : rien n\'est posé.', 'warn');
+  if (envoi && envoi.sids && !envoi.dit) _rgRelu(envoi.sids);
+  const r = _rgPoser(st, texte, envoi && envoi.dit), manque = envoi && envoi.sids ? envoi.sids.filter(s => !r.sids.includes(s)).length : 0;
+  if (!r.n) return toast(`⚠️ Aucune remarque lisible dans la réponse : rien n'est posé.${prix ? ' ' + prix : ''}`, 'warn');
+  const d = document.getElementById('mrg-dem'); if (d) d.open = false;
+  _rgGarder(); _rgRender();
+  toast(`🤖 ${_pl(r.n, 'remarque')} à relire${coupee ? ' — réponse COUPÉE' : ''}${manque ? ` ; ${_pl(manque, 'élève')} sans réponse, à redemander` : ''}. Rien n'est enregistré sans votre ✓.${prix ? ' ' + prix : ''}`, coupee || manque ? 'warn' : 'info');
+}
+function rgCollerUI() { const b = document.getElementById('mrg-col'); if (!b) return; b.hidden = !b.hidden; if (!b.hidden) document.getElementById('mrg-rep').focus(); }
+function rgCollerOkUI() {
+  const ta = document.getElementById('mrg-rep');
+  if (!_rg || !ta || !ta.value.trim()) return toast('⚠️ Collez d\'abord la réponse de l\'assistant.', 'warn');
+  const n = _rgLire(ta.value).length;
+  _rgReponse(ta.value, _rg.attente && n === 1 ? _rg.attente : null);
+  if (n) { ta.value = ''; _rg.attente = null; document.getElementById('mrg-col').hidden = true; }
+}
+// ── Le dialogue : retoucher UNE remarque ──
+function rgTonUI(sid, k) { const t = RG_TONS.find(x => x.k === k); if (t) _rgRetoucher(sid, t.d); }
+function rgDemandeUI(sid, inp) { const t = String(inp && inp.value || '').trim(); if (!t) { toast('⚠️ Dites d\'abord ce qu\'il faut changer.', 'warn'); if (inp) inp.focus(); return; } _rgRetoucher(sid, t); }
+// Ce qui part : les données relues de cet élève, la remarque actuelle, les demandes déjà faites, la nouvelle. → { contenu, neuf }
+// (`neuf` : ce que l'utilisateur n'a pas encore relu).
+function _rgRetoucheContenu(st, sid, demande) {
+  const cls = S.classes[st.cid], col = _rgCol(st), t = _rgTravail(st, sid), e = st.el[sid], pers = _iaPersonnes(cls, null, st.codes), i = pers.findIndex(p => p.id === 'e:' + sid);
+  const ps = i >= 0 ? [pers[i], pers[i + 1], ...pers.filter((_, k) => k !== i && k !== i + 1)] : pers;
+  const anon = x => { const r = _iaPseudo(x, { personnes: ps }, st.table); st.table = r.table; return r.texte; };
+  const donnees = st.relus[sid] || `### [Élève ${st.codes[sid]}]\n${anon(_rgSection(st, cls, col, sid).texte)}`;
+  const deja = e ? e.v.slice(0, e.i + 1).map(v => v.dit).filter(Boolean).slice(-4) : [];
+  const ment = [t.pos ? _mentionLabel(t.pos) : '', ...t.neg.map(_mentionLabel)].filter(Boolean);
+  const neuf = [`### Remarque actuelle\n${anon(t.corps.trim())}\nMention et sanctions actuelles, à garder sauf demande contraire : ${ment.length ? ment.join(', ') : 'aucune'}.`,
+    deja.length ? `### Déjà demandé (à respecter toujours)\n${deja.map(x => '- ' + anon(x)).join('\n')}` : '', `### Ce qu'il faut changer maintenant\n${anon(demande)}`].filter(Boolean).join('\n\n');
+  return { neuf, contenu: { systeme: _rgSysteme(), message: `Retouche de la remarque d'un seul élève : ne changez que ce qui est demandé, gardez le reste.\n${_rgCadre(cls, col)}\n\n${donnees}\n\n${neuf}\n` } };
+}
+async function _rgRetoucher(sid, demande) {
+  const st = _rg;
+  if (!st || st.encours[sid] || _iaRefuse()) return;
+  if (!_rgTravail(st, sid).corps.trim()) return toast('⚠️ Pas encore de remarque à retoucher.', 'warn');
+  const { contenu, neuf } = _rgRetoucheContenu(st, sid, demande), envoi = { sids: [sid], dit: demande };
+  if (!_iaCle()) {
+    st.attente = envoi;
+    document.getElementById('mrg-col').hidden = false;
+    return _iaPressePapiers(_iaContenuTexte(contenu), '📋 Demande copiée, sans nom : collez-la dans l\'assistant, puis collez sa réponse ici.');
+  }
+  const sus = _iaSuspects(neuf.replace(/^### .*$/gm, ''), new Set([...IA_MOTS_OK, ...st.ok]), new Set(st.ignores));
+  if (!st.relus[sid] || sus.length) {
+    _iaEnvoiOuvrir('rgr', contenu, 'mrg', 1);
+    if (_iaEnvoi && _iaEnvoi.contenu === contenu) { _iaEnvoi.rg = envoi; _iaEnvoi.suspects = sus; _iaEnvoiVerifRender(); }
+    return;
+  }
+  st.encours[sid] = true; _rgLigneRender(sid);
+  const e = await _iaEnvoyer({ sorte: 'rgr', contenu }, _iaCle());
+  delete st.encours[sid];
+  const prix = _iaEnvoiNoter('rgr', e), echec = _iaEnvoiEchec(e);
+  if (_rg !== st) return;
+  if (echec) { _rgLigneRender(sid); return toast(`⚠️ ${echec}`, 'warn'); }
+  const r = _rgPoser(st, e.texte.trim(), demande);
+  _rgGarder(); _rgLigneRender(sid);
+  toast(r.n ? `↻ Nouvelle version pour ${S.eleves[sid].prenom} — « ‹ » rend la précédente. ${prix}` : `⚠️ Réponse illisible : rien n'est changé. ${prix}`, r.n ? 'info' : 'warn');
+}
+// ── La fiche élève : la mention et les avertissements d'un conseil, sous le bilan ──
+function _ficheMentionsHTML(cls, stu, col) {
+  if (col.type !== 'conseil') return '';
+  const mode = { type: col.type, date: col.date }, m = _mentionDe(cls, stu.id, mode);
+  return `<div class="rg-fiche" id="fi-ment"><div class="rg-r"><span class="rg-lb" title="Écrit à la fin de la remarque générale">Au bulletin</span>${_mentionBoutonsHTML(stu.id, 'pos', m.pos ? [m.pos] : [], 'ficheMentionUI')}</div>
+    <div class="rg-r"><span class="rg-lb" title="N'apparaît pas au bulletin : à annoncer au conseil de classe">Hors bulletin</span>${_mentionBoutonsHTML(stu.id, 'neg', m.neg, 'ficheMentionUI')}</div>${_ficheFinHTML(cls, stu.id, col)}
+    <div class="pf-row"><button type="button" class="pf-ins" onclick="openRemarques('${_escJsAttr(stu.id)}','${_escJsAttr(col.key)}')" title="La remarque générale du bulletin : la rédiger, la faire proposer par une IA, la retoucher">🎓 Rédiger ou retoucher la remarque…</button></div></div>`;
+}
+// La fin attendue (mention, passage) n'est pas dans la remarque : proposer de l'ajouter — jamais d'office, le texte est celui du PP.
+function _ficheFinHTML(cls, sid, col) {
+  const mode = { type: col.type, date: col.date }, b = _bilanCible(cls, sid, mode);
+  if (!b) return '';
+  const x = _rgCompose(_rgDecoupe(b.texte).corps, _rgFin(cls, col, _mentionDe(cls, sid, mode)));
+  return x === b.texte ? '' : `<div class="tb-hint">La remarque devrait finir par « ${_escName(_rgFin(cls, col, _mentionDe(cls, sid, mode)).join(' ') || 'rien de plus')} ». <button type="button" class="ia-b" onclick="ficheFinUI('${_escJsAttr(sid)}')">Corriger la fin</button></div>`;
+}
+function _ficheMentionsMaj() { const stu = S.eleves[_ficheSid], cls = stu && S.classes[stu.classe_id], col = cls && _ficheMomentCourant(cls), b = document.getElementById('fi-ment'); if (b && col) b.outerHTML = _ficheMentionsHTML(cls, stu, col); }
+// Pose la fin dans la remarque écrite, sans toucher au reste. Sans pushUndo ni save.
+function _rgFinPoser(cls, sid, col) {
+  const mode = { type: col.type, date: col.date }, b = _bilanCible(cls, sid, mode);
+  if (b) bilanSet(sid, b.id, { date: b.date, type: b.type, texte: _rgCompose(_rgDecoupe(b.texte).corps, _rgFin(cls, col, _mentionDe(cls, sid, mode))) || b.texte });
+}
+function ficheMentionUI(sid, sens, id) {
+  const stu = S.eleves[sid], cls = stu && S.classes[stu.classe_id], col = cls && _ficheMomentCourant(cls);
+  if (!col || col.type !== 'conseil') return;
+  if (document.activeElement?.id === 'fi-bil') ficheBilanSave();
+  const mode = { type: col.type, date: col.date }, m = _mentionDe(cls, sid, mode);
+  if (sens === 'pos') m.pos = m.pos === id ? '' : id;
+  else m.neg = m.neg.includes(id) ? m.neg.filter(x => x !== id) : [...m.neg, id];
+  pushUndo();
+  if (sens === 'pos') { const b = _bilanCible(cls, sid, mode), c = b && _rgDecoupe(b.texte).corps; if (b && c) bilanSet(sid, b.id, { date: b.date, type: b.type, texte: _rgCompose(c, _rgFin(cls, col, m)) }); }
+  mentionSet(cls, sid, mode, m);
+  if (_undoSiRien()) return;
+  save();
+  _ficheBilanMaj(cls, sid, col);
+}
+function ficheFinUI(sid) {
+  const stu = S.eleves[sid], cls = stu && S.classes[stu.classe_id], col = cls && _ficheMomentCourant(cls);
+  if (!col) return;
+  pushUndo(); _rgFinPoser(cls, sid, col);
+  if (_undoSiRien()) return;
+  save(); _ficheBilanMaj(cls, sid, col);
+}
+// Le champ du bilan, son compteur et les mentions, sans redessiner la fiche (un clic ne doit pas la faire sauter).
+function _ficheBilanMaj(cls, sid, col) {
+  const b = _bilanCible(cls, sid, { type: col.type, date: col.date }), ta = document.getElementById('fi-bil');
+  if (ta) { ta.value = b ? b.texte : ''; _autoTaille(ta); _bilanCompte(ta, 'fi-bil-n', col.type === 'conseil'); }
+  _ficheMentionsMaj();
+  if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
+}
+// ── 📄 LA FEUILLE DU CONSEIL (v1.104.0) ── l'utilisateur : « les blâmes et avertissements n'apparaissent pas dans le bulletin :
+// il faut un document pour le professeur principal qui travaille sur papier, qui récapitule l'essentiel à présenter ». Une
+// ligne par élève, taille FIXE, autant de pages qu'il faut (en-tête répété, rangée jamais coupée), et la place d'écrire la
+// décision. ⚠️ Pour le professeur principal seul : c'est écrit dessus.
+function _conseilPrintHTML(cls, col) {
+  const syn = _periodeSynthese(cls, col.pIdx, { type: 'conseil', col });
+  if (!syn) return null;
+  const mode = { type: 'conseil', date: col.date }, par = Object.fromEntries(syn.rows.map(r => [r.sid, r])), rows = _fichePrintEleves(cls, col).map(s => par[s]).filter(Boolean);
+  const nb = {}, gs = [];
+  const lignes = rows.map(r => {
+    const m = _mentionDe(cls, r.sid, mode), mo = r.moyennes, d = r.bilan ? _rgDecoupe(r.bilan.texte) : null;
+    for (const id of [m.pos, ...m.neg]) if (id) nb[id] = (nb[id] || 0) + 1;
+    if (mo && typeof mo.generale === 'number') gs.push(mo.generale);
+    const obs = (r.totalPeriode || 0) + (r.mbn || 0), vs = [r.totalPeriode !== null || r.mbn ? _escName(_pl(obs, 'observation')) : '',
+      r.abs && r.abs.n ? `${_escName(_pl(r.abs.n, 'absence'))}${r.abs.min ? ` (${_escName(_absDureeTexte(r.abs.min))})` : ''}${r.abs.nonVal ? `, <strong>${r.abs.nonVal} non val.</strong>` : ''}` : '', r.abs && r.abs.ret ? _escName(_pl(r.abs.ret, 'retard')) : '',
+      ...r.incidents.map(e => `${_escName(_fmtDateFr(e.date).slice(0, 5))} ${_escName(_instanceOf(e.type).label)}`)].filter(Boolean);
+    const id = [r.options.join(' '), r.amenagements, r.delegue ? _delMot(_civOf(r.sid)) + (r.delegue === 'titulaire' ? '' : ' ' + _supMot(_civOf(r.sid))) : ''].filter(Boolean).join(' · ');
+    const fin = d ? _rgFin(cls, col, m).join(' ') : '';
+    return `<tr><td><span class="pp-nom">${_escName(r.nom)}</span> ${_escName(r.prenom)}${id ? `<small class="pp-l">${_escName(id)}</small>` : ''}</td>
+      <td>${mo && mo.generale !== null ? `<span class="pp-big">${typeof mo.generale === 'number' ? _escName(_fmtNote(mo.generale)) : _escName(mo.generale)}</span>${mo.delta && mo.delta.delta ? ` <small>${_escName(_fmtDelta(mo.delta.delta))}</small>` : ''}` : ''}${mo && mo.sous10.length ? `<small class="pp-l">sous 10 : ${mo.sous10.map(x => `${_escName(x.nom)} ${_escName(_fmtNote(x.v))}`).join(', ')}</small>` : ''}</td>
+      <td><small>${vs.map(x => `<span class="pp-l">${x}</span>`).join('')}</small></td>
+      <td>${d ? `${_escName(d.corps)}${fin ? ` <em>${_escName(fin)}</em>` : ''}` : ''}</td>
+      <td>${m.pos ? `<span class="pp-l">+ ${_escName(_mentionLabel(m.pos))}</span>` : ''}${m.neg.map(x => `<strong class="pp-l">– ${_escName(_mentionLabel(x))}</strong>`).join('')}</td>
+      <td>${r.decisions ? `<small>${_mdMini(r.decisions, true)}</small>` : ''}</td></tr>`;
+  });
+  const moy = gs.length ? gs.reduce((a, b) => a + b, 0) / gs.length : null, sans = rows.filter(r => !r.bilan).length;
+  const sub = [_pl(rows.length, 'élève'), moy !== null ? `moyenne de la classe ${_fmtNote(moy)}` : '', ..._mentions().filter(x => nb[x.id]).map(x => `${x.label} : ${nb[x.id]}`), sans ? `${sans} sans remarque` : '', `imprimé le ${_fmtDateFr(_todayYmd())}`].filter(Boolean).join(' · ');
+  const L = [15, 13, 16, 34, 12, 14], titre = [col.long, cls.nom, cls.annee, 'feuille du professeur principal'].filter(Boolean).join(' — ');
+  return { kind: 'landscape', n: rows.length, sans, nb, html: `<div class="pp-titre">${_escName(titre)}</div><p class="pp-sub">${_escName(sub)}<br><strong>À ne pas distribuer :</strong> les avertissements proposés ne figurent pas au bulletin.</p>
+    <table class="pp-t pp-cc"><colgroup>${L.map(x => `<col style="width:${(x / 1.04).toFixed(2)}%">`).join('')}</colgroup><thead><tr><th>Élève</th><th>Moyenne</th><th>Vie scolaire</th><th>Remarque générale</th><th>Proposé</th><th>Décision du conseil</th></tr></thead><tbody>${lignes.join('')}</tbody></table>` };
+}
+const _CONSEIL_PRINT_PT = { A4: 9, A3: 12 };
+function rgImprimerUI() {
+  const cls = _rg && S.classes[_rg.cid], col = _rgCol(_rg);
+  if (!col) return;
+  const n = _rgAEnregistrer(_rg).length, aller = () => { const o = _conseilPrintHTML(cls, col); if (o) _printHTML(o.html, o.kind, { format: 'A4', fontPt: _CONSEIL_PRINT_PT.A4 }); };
+  if (n) return _uiConfirm({ title: 'Des remarques ne sont pas enregistrées', message: `${_pl(n, 'remarque')} à enregistrer : la feuille n'imprime que ce qui est enregistré.`, okLabel: 'Imprimer quand même', onOk: aller });
+  aller();
+}
+// ── 💾 Données ▸ 🎓 Conseil de classe ──
+function _mentionsTableHTML(sens) {
+  const pos = sens === 'pos', l = _mentions().filter(x => x.sens === sens), ch = (x, k, ph, max) => `<input type="text" value="${_escAttr(x[k])}" maxlength="${max}" placeholder="${_escAttr(ph)}" aria-label="${_escAttr(ph)}" onchange="mentionDefUI('${_escJsAttr(x.id)}',{${k}:this.value})">`;
+  return `<div class="rel-wrap" style="max-width:1000px;margin-bottom:6px"><table class="dt inst-table"><thead><tr><th title="Proposée pour les élèves">Existe</th><th>${pos ? 'Mention' : 'Avertissement ou blâme'}</th>${pos ? '<th>Écrit à la fin de la remarque</th>' : ''}<th>Quand le proposer (lu par l'IA)</th><th></th></tr></thead><tbody>${l.map(x => `<tr${x.actif ? '' : ' class="inactive"'}>
+      <td style="text-align:center"><input type="checkbox"${x.actif ? ' checked' : ''} aria-label="${_escAttr(x.label)} existe dans mon établissement" onchange="mentionDefUI('${_escJsAttr(x.id)}',{actif:this.checked})"></td>
+      <td style="min-width:170px">${ch(x, 'label', 'Nom', 60)}</td>${pos ? `<td style="min-width:210px">${ch(x, 'phrase', 'Phrase de fin', 120)}</td>` : ''}<td style="width:99%;min-width:200px">${ch(x, 'quand', 'Critère, à votre main', 240)}</td>
+      <td style="white-space:nowrap">${x.office ? '<span class="tb-hint">d\'office</span>' : `<button class="btn btn-d btn-sm" onclick="mentionDefRemoveUI('${_escJsAttr(x.id)}')"${_mentionUsee(x.id) ? ' disabled title="Donnée à un élève au moins : décochez-la plutôt"' : ''}>🗑 Supprimer</button>`}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tb" style="max-width:1000px;margin-bottom:16px"><input type="text" id="ment-new-${sens}" placeholder="${pos ? 'Autre mention positive…' : 'Autre avertissement ou blâme…'}" maxlength="60" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter'){event.preventDefault();mentionDefAddUI('${sens}')}"> <button class="btn btn-s btn-sm" onclick="mentionDefAddUI('${sens}')">+ Ajouter</button></div>`;
+}
+function _conseilReglagesHTML() {
+  return `<div class="pref-help" style="margin-bottom:12px">Ce qui existe dans votre établissement : seules les lignes cochées sont proposées, à vous comme à l'IA. Le nom, la phrase et le critère se modifient.</div>
+    <h4 class="rg-h">Au bulletin : les mentions positives</h4>${_mentionsTableHTML('pos')}
+    <h4 class="rg-h">Hors bulletin : avertissements et blâmes</h4><div class="pref-help" style="margin-bottom:6px">Jamais écrits dans la remarque : ils figurent dans la fiche de l'élève et sur la feuille du conseil (👥 Élèves ▸ 🖨 Imprimer…).</div>${_mentionsTableHTML('neg')}
+    <div class="tb" style="margin-bottom:18px"><button class="btn btn-g btn-sm" onclick="mentionsRazUI()"${_prefs().mentions ? '' : ' disabled'}>↺ Remettre la liste d'office</button></div>
+    <h4 class="rg-h">La remarque générale</h4>
+    <div class="ia-row" style="margin:0 0 10px"><label class="ia-bloc"><input type="checkbox"${_prefs().rgPassage === false ? '' : ' checked'} onchange="setPref('rgPassage', this.checked)">Au dernier bulletin de l'année, finir par le passage dans la classe suivante (« Passage en 4e. » pour une 5e)</label></div>
+    <div class="pref-help" style="margin-bottom:10px">Longueur maximale, fin comprise : ${_appreciationMax()} caractères (<a href="#" onclick="openDonnees('periodes');return false">Année et périodes</a>).</div>
+    ${_iaOn() ? `<label for="rg-cons-reg" style="font-weight:700">Consigne donnée à l'IA</label>
+    <div class="pref-help" style="margin:2px 0 6px">Elle s'applique à toutes les remarques. Les expressions entre « » de la ligne « N'écrivez jamais » sont aussi signalées par l'app dans les textes que vous écrivez vous-même. Les mentions, la longueur et la forme de la réponse sont ajoutées par l'app.</div>
+    <textarea id="rg-cons-reg" class="rg-cons" rows="22" maxlength="${RG_MAX_CONSIGNE}" onchange="rgConsigneUI(this.value)">${_escName(_rgConsigne())}</textarea>
+    <div class="ia-row"><button class="btn btn-g btn-sm" id="rg-cons-reg-raz" onclick="rgConsigneUI(null)"${String(_prefs().rgConsigne || '').trim() ? '' : ' disabled'}>↺ Remettre la consigne par défaut</button></div>` : ''}`;
+}
+function mentionDefUI(id, patch) {
+  if (['label', 'phrase'].some(k => typeof patch[k] === 'string' && !patch[k].trim())) { toast('⚠️ Ce champ ne peut pas être vide — décochez la ligne plutôt.', 'warn'); renderDonnees(); return; }
+  pushUndo(); mentionDefSet(id, patch);
+  if (!_undoSiRien()) save();
+  renderDonnees();
+}
+function mentionDefAddUI(sens) {
+  const inp = document.getElementById('ment-new-' + sens), t = inp ? inp.value.trim() : '';
+  if (!t) return toast('⚠️ Donnez-lui un nom.', 'warn');
+  pushUndo();
+  if (!mentionDefAdd(sens, t)) { _undoAnnulerRefus(); return toast('⚠️ Cette ligne existe déjà : cochez-la.', 'warn'); }
+  save(); renderDonnees(); toast('✓ Ajouté — complétez le critère si l\'IA doit pouvoir le proposer.');
+}
+function mentionDefRemoveUI(id) {
+  pushUndo();
+  if (!mentionDefRemove(id)) { _undoAnnulerRefus(); return toast('⚠️ Elle ne peut pas être supprimée (d\'office, ou donnée à un élève).', 'warn'); }
+  save(); renderDonnees();
+}
+function mentionsRazUI() {
+  _uiConfirm({ title: 'Remettre la liste d\'office ?', message: 'Les noms, les phrases, les critères et les cases reviennent à ceux proposés. Les lignes que vous avez ajoutées sont retirées, sauf celles déjà données à un élève. Ctrl+Z l\'annule.', okLabel: 'Remettre', onOk: () => {
+    pushUndo();
+    const g = _mentions().filter(x => !x.office && _mentionUsee(x.id));
+    if (g.length) _mentionsEcrire([...MENTIONS_DEFAUT.map(x => ({ ...x })), ...g]); else _prefs().mentions = null;
+    if (!_undoSiRien()) save();
+    renderDonnees();
+  } });
+}
+
 // ── 💾 Données ▸ 🤖 Intelligence artificielle ──
 // Le pas-à-pas pour obtenir une clé (v1.73.1, l'utilisateur : « ce n'est pas indiqué dans le logiciel, ce serait bien
 // que ce soit fait et expliqué ») — ouvert tant qu'aucune clé n'est enregistrée. ⚠️ L'ESPACE DE TRAVAIL vient AVANT la
@@ -12797,6 +13996,8 @@ function tonsAnalyserUI(campId, tout) {
 function _iaEnvoiVerifRender() {
   const b = document.getElementById('miaenv-verif'), st = _tonsLot;
   if (!b) return;
+  // Une retouche (v1.104.0) : les mots à vérifier de ce qui n'a pas encore été relu (la remarque, la demande).
+  if (_iaEnvoi && _iaEnvoi.sorte === 'rgr') { const l = _iaEnvoi.suspects || []; b.innerHTML = l.length ? `<div class="ia-vl"><span class="ia-vt">À vérifier dans la remarque et la demande</span>${l.map(x => `<span class="ia-chip s">${_escName(x.mot)}</span>`).join('')}<span class="tb-hint">Un nom de personne ? Annulez et changez votre texte.</span></div>` : ''; return; }
   if (!_iaEnvoi || _iaEnvoi.sorte !== 'tons' || !st) { b.innerHTML = ''; return; }
   const ign = new Set(st.ignores), sus = _iaSuspects(st.json.avis.map(a => a.texte).join('\n'), new Set([...st.ok, ...ign]));
   st.suspects = sus;
@@ -14798,6 +15999,7 @@ function openImportStudents() {
   // classe, et c'est justement le fichier — colonne Classe — qui doit les créer.
   // Sans classe courante, les lignes sans classe sont rejetées et l'aperçu le dit.
   _imp = { sig: '', mapping: null, header: null, codeMap: {}, timer: null, result: null };
+  document.getElementById('imp-ou').innerHTML = _elevesSansListeHTML();
   openMod('mi');
   _impRefresh();
 }
@@ -15779,6 +16981,7 @@ function setPref(key, value) {
     toast(v ? '🤖 Fonctions d\'IA réactivées : synthèses et couleurs des avis reviennent.' : 'Fonctions d\'IA désactivées : plus rien ne s\'en affiche, rien n\'est effacé.');
     return;
   }
+  if (key === 'rgPassage') { toast(v ? 'Dernier bulletin : le passage dans la classe suivante termine la remarque.' : 'Dernier bulletin : sans phrase de passage.'); return; }
   if (key === 'policeEcran' || key === 'policePapier') { _applyPolices(); toast(`Police ${key === 'policeEcran' ? 'de l\'écran' : 'de l\'impression'} : ${_POLICES[v]?.label || v}.`); return; }
   toast(key === 'periodMode' ? `Périodes : ${v === 'trimestre' ? 'trimestres' : 'semestres'}.` : `Code « absent » : ${v}.`);
 }
@@ -16141,7 +17344,7 @@ function renderCarnets() {
 
   const toolbar = `<div class="tb">
       <button class="btn btn-p btn-sm" onclick="openReleveNew()" title="Ajouter une colonne : la date du jour où vous relevez les carnets">+ Relever les carnets</button>
-      <button class="btn btn-g btn-sm" onclick="openRecapImport()" title="Le récapitulatif vie scolaire de la classe (PDF) ou l'export des observations (.xlsx) : observations comptées à part, à côté du carnet ; le PDF porte aussi punitions, absences, retards, photos et fiches">📥 Importer depuis MBN…</button>
+      <button class="btn btn-g btn-sm" onclick="openRecapImport()" title="Le récapitulatif vie scolaire de la classe (PDF) ou les exports des observations et des punitions (.xlsx) : observations comptées à part, à côté du carnet ; le PDF porte aussi punitions, absences, retards, photos et fiches">📥 Importer depuis MBN…</button>
       ${_ordrePassageHTML('carnet', cls)}
       <label class="tb-hint" style="display:flex;align-items:center;gap:5px;cursor:pointer">
         <input type="checkbox"${_carnetShowGone ? ' checked' : ''} onchange="setCarnetShowGone(this.checked)"> élèves partis
@@ -20960,27 +22163,42 @@ function openMoyImport() {
   document.getElementById('mmoyimp-label').value = '';
   document.getElementById('mmoyimp-fname').textContent = '';
   document.getElementById('mmoyimp-cls').textContent = cls.nom;
+  document.getElementById('mmoyimp-ou').innerHTML = _mbnOuHTML('moyennes');
   _moyImpRefresh();
   openMod('mmoyimp');
 }
 // Même décodage que l'import des élèves : UTF-8 strict, puis repli Windows-1252 — un
 // export du bureau numérique peut arriver dans l'un comme dans l'autre.
+// Un tableur (.xlsx, .ods) devient le même tableau que le CSV, en tabulations (v1.102.0) : les lignes de titre au-dessus de
+// l'en-tête sont sautées, et un nombre à la traîne binaire (12.300000000000001) est ramené au centième. PUR.
+function _moyRowsTexte(rows) {
+  const L = (rows || []).map(r => (r || []).map(c => String(c ?? '').replace(/[\t\r\n"]+/g, ' ').trim()));
+  const h = L.findIndex(r => r.filter(Boolean).length > 1 && r.some(c => ['nomComplet', 'nom'].includes(_moyColRole(c))));
+  return L.slice(Math.max(h, 0)).map(r => r.map(c => /^-?\d+\.\d{3,}$/.test(c) ? String(Math.round(Number(c) * 100) / 100) : c).join('\t')).join('\n');
+}
 function _moyFileSelected(input) {
   const file = input?.files?.[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const buf = e.target.result;
-    let text;
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-    catch (_) { text = new TextDecoder('windows-1252').decode(buf); }
-    document.getElementById('mmoyimp-txt').value = text.replace(/^﻿/, '');
+  const pose = text => {
+    document.getElementById('mmoyimp-txt').value = text;
     _moyImp = { fichier: file.name, manual: {} };
     document.getElementById('mmoyimp-fname').textContent = file.name;
     const d = _moyDateFromFilename(file.name);
     if (d) document.getElementById('mmoyimp-date').value = d;
     _moyImpRefresh();
     input.value = '';
+  };
+  if (/\.(xlsx|ods)$/i.test(file.name)) {
+    _tableurLire(file).then(rows => pose(_moyRowsTexte(rows))).catch(e => { toast('⚠️ ' + (e && e.message || e), 'warn'); input.value = ''; });
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const buf = e.target.result;
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (_) { text = new TextDecoder('windows-1252').decode(buf); }
+    pose(text.replace(/^﻿/, ''));
   };
   reader.onerror = () => toast('⚠️ Lecture du fichier impossible', 'warn');
   reader.readAsArrayBuffer(file);
@@ -24088,6 +25306,8 @@ function _periodeSynthese(cls, periodIdx, opts) {
       bilan: b ? { date: b.date, type: b.type, texte: b.texte } : null,
       // Les décisions du même moment (v1.46.13), sous le bilan sur la feuille.
       decisions: (d => d ? d.texte : '')(_decisionCible(cls, stu.id, o.col ? { type: o.col.type, date: o.col.date } : { type: o.type || 'conseil', date: p.start })),
+      // La mention et les avertissements proposés (v1.104.0) : hors du bulletin, donc sur la feuille du professeur principal.
+      mention: o.col && o.col.type === 'conseil' ? _mentionTexte(cls, stu.id, { type: 'conseil', date: o.col.date }) : null,
       // Avis des collègues (v1.39.0) : la dernière feuille de CETTE période.
       avis: _avisEleveTous(cls, stu.id, periodIdx, o.type || 'conseil').flatMap(a => {   // + la feuille des bulletins (audit du 2026-11-22)
         const cols = _avisCols(a.camp);
@@ -24164,7 +25384,7 @@ function _periodePrintHTML(cls, periodIdx, opts) {
   // Les paragraphes d'un avis (Ctrl+Entrée dans la feuille) se voient aussi sur le papier (v1.46.11).
   const avisLigne = a => { const cs = a.cols || AVIS_CRITERES; return cs.filter(c => a[c.key]).map(c => `${cs.length > 1 ? `<em>${_escName(abr(c))}</em> ` : ''}<span class="pp-pl">${_tonHTML(_avisMap(cls.id)?.[a.campId] || null, a.sid, a.did, c.key, a[c.key], { papier: true })}</span>`).join(' · '); };
   const decTxt = r => r.decisions ? `<br><strong>Décisions :</strong> ${_mdMini(r.decisions, true)}` : '';
-  const bilCell = r => (r.bilan ? `${r.bilan.type !== (o.type || 'conseil') ? `<small><em>${_escName(_bilanLabel(r.bilan))} du ${_escName(_fmtDateFr(r.bilan.date))}</em></small><br>` : ''}${_escName(r.bilan.texte)}` : '') + decTxt(r);
+  const bilCell = r => (r.bilan ? `${r.bilan.type !== (o.type || 'conseil') ? `<small><em>${_escName(_bilanLabel(r.bilan))} du ${_escName(_fmtDateFr(r.bilan.date))}</em></small><br>` : ''}${_escName(r.bilan.texte)}` : '') + (r.mention && r.mention.neg.length ? `<br><strong>Proposé :</strong> ${_escName(r.mention.neg.join(' · '))}` : '') + decTxt(r);
   // ── TABLEAU : une page paysage, lisible d'un bout à l'autre ──
   // Colonnes de largeur FIXE (table-layout: fixed) : la hauteur ne dépend plus de ce que
   // le navigateur devine, donc la mesure qui choisit la taille de texte est fiable. Les
@@ -24213,7 +25433,7 @@ function openPeriodePrint() {
   document.getElementById('mper-moment').innerHTML = _momentsOptionsHTML(cls, choisi ? choisi.key : null);
   document.getElementById('mper-forme').value = _periodePrintOpts.forme === 'complete' ? 'complete' : 'tableau';
   // Depuis la vue trombinoscope, c'est lui qu'on veut d'abord imprimer.
-  const quoi0 = _elevesAffichage() === 'trombi' ? 'trombi' : ['moment', 'trombi'].includes(_periodePrintOpts.quoi) ? _periodePrintOpts.quoi : 'liste';
+  const quoi0 = _elevesAffichage() === 'trombi' ? 'trombi' : ['moment', 'conseil', 'trombi'].includes(_periodePrintOpts.quoi) ? _periodePrintOpts.quoi : 'liste';
   document.querySelector(`input[name="mper-quoi"][value="${quoi0}"]`).checked = true;
   document.getElementById('mper-tcols').value = String(_periodePrintOpts.tcols || 5);
   document.getElementById('mper-tdet').checked = _periodePrintOpts.tdet !== false;
@@ -24232,7 +25452,7 @@ function _periodePrintLire() {
     idx: col ? col.pIdx : 0,
     type: col ? col.type : 'conseil',
     col,
-    quoi: (v => ['moment', 'trombi'].includes(v) ? v : 'liste')(document.querySelector('input[name="mper-quoi"]:checked')?.value),
+    quoi: (v => ['moment', 'conseil', 'trombi'].includes(v) ? v : 'liste')(document.querySelector('input[name="mper-quoi"]:checked')?.value),
     tcols: +document.getElementById('mper-tcols')?.value || 5,
     tdet: !!document.getElementById('mper-tdet')?.checked,
     forme: document.getElementById('mper-forme').value === 'complete' ? 'complete' : 'tableau',
@@ -24244,7 +25464,13 @@ function _periodePrintRefresh() {
   const cls = getCls();
   const o = _periodePrintLire();
   const zone = document.getElementById('mper-zone'), tz = document.getElementById('mper-tzone');
-  if (zone) zone.hidden = o.quoi !== 'moment';
+  if (zone) zone.hidden = o.quoi !== 'moment' && o.quoi !== 'conseil';
+  for (const id of ['mper-bz', 'mper-fz']) { const z = document.getElementById(id); if (z) z.hidden = o.quoi === 'conseil'; }
+  if (o.quoi === 'conseil') {
+    const h = document.getElementById('mper-hint'), c = cls ? _rgColDe(cls, o.col) : null, f = c ? _conseilPrintHTML(cls, c) : null;
+    if (h) h.textContent = f ? `${c.long} · ${_pl(f.n, 'élève')} · ${f.sans ? `⚠️ ${f.sans} sans remarque générale` : '✓ une remarque pour chacun'} · ${o.format} paysage, sur autant de pages qu'il faut · à ne pas distribuer` : '';
+    return;
+  }
   if (tz) { tz.hidden = o.quoi !== 'trombi'; tz.style.display = o.quoi === 'trombi' ? 'flex' : 'none'; }
   if (o.quoi === 'trombi') {
     const h = document.getElementById('mper-hint');
@@ -24303,6 +25529,13 @@ function periodePrintOk() {
     _periodePrintOpts = { ..._periodePrintOpts, quoi: 'liste', format: o.format };
     closeMod2('mperiode');
     return printEleves({ format: o.format });
+  }
+  if (o.quoi === 'conseil') {
+    const c = _rgColDe(cls, o.col), f = c && _conseilPrintHTML(cls, c);
+    if (!f) return toast('⚠️ Aucun conseil de classe à imprimer.', 'warn');
+    _periodePrintOpts = { ..._periodePrintOpts, quoi: 'conseil', moment: c.key, format: o.format };
+    closeMod2('mperiode');
+    return _printHTML(f.html, f.kind, { format: o.format, fontPt: _CONSEIL_PRINT_PT[o.format] });
   }
   if (!o.blocs.length) return toast('⚠️ Choisissez au moins un bloc.', 'warn');
   _periodePrintOpts = { quoi: 'moment', blocs: o.blocs, type: o.type, moment: o.col ? o.col.key : null, forme: o.forme, format: o.format };
@@ -24391,7 +25624,9 @@ function _fichePrintHTML(cls, sid, col, opts, photo) {
   // ── Bilan et décisions du moment ──
   const mode = { type: col.type, date: col.date };
   const bil = _bilanCible(cls, sid, mode), dec = _decisionCible(cls, sid, mode);
-  const bilanH = `<div class="fp-st">Bilan${bil ? ` <span class="fp-mu">· écrit le ${_escName(_fmtDateFr(bil.date))}</span>` : ''}</div>${bil ? `<p>${pl(bil.texte)}</p>` : lignes(4)}
+  const men = col.type === 'conseil' ? _mentionTexte(cls, sid, mode) : { pos: '', neg: [] };
+  const menH = men.pos || men.neg.length ? `<p><strong>Proposé au conseil :</strong> ${_escName([men.pos, ...men.neg].filter(Boolean).join(' · '))}</p>` : '';
+  const bilanH = `<div class="fp-st">Bilan${bil ? ` <span class="fp-mu">· écrit le ${_escName(_fmtDateFr(bil.date))}</span>` : ''}</div>${bil ? `<p>${pl(bil.texte)}</p>` : lignes(4)}${menH}
     <div class="fp-st">Décisions · à mettre en place</div>${dec ? _mdMini(dec.texte) : lignes(2)}`;
   // ── Observations ──
   const avecMbn = _obsMbnClasseAny(cls);
@@ -25097,7 +26332,7 @@ async function _pdfOpen(u8) {
       stream = { start: st };
       re.lastIndex = st;
     } else re.lastIndex = lx.pos;
-    objs.set(+m[1], { val, stream });
+    objs.set(+m[1], { val, stream, gen: +m[2] });
   }
   const doc = { src, u8, objs };
   // Bornes des flux : /Length direct ou référencé, sinon « endstream ».
@@ -25903,7 +27138,7 @@ function renderTrombi() {
     : `<div class="al al-w">⚠️ Aucun dossier des pièces jointes n'est choisi. Les photos sont rangées dans son sous-dossier <code>${PHOTOS_SUBDIR}/</code>, à côté des PDF des incidents.
         <button class="btn btn-p btn-sm" style="margin-left:6px" onclick="_trombiPickDir()">📂 Choisir le dossier</button></div>`;
   if (!_trombi) {
-    box.innerHTML = dirLine + `<p style="margin:8px 0">Exportez le trombinoscope de la classe depuis Mon Bureau Numérique (PDF), puis choisissez-le ici. Le fichier est lu dans le navigateur et n'est envoyé nulle part.</p>`;
+    box.innerHTML = dirLine + `<p style="margin:8px 0">Exportez le trombinoscope de la classe depuis Mon Bureau Numérique (PDF), puis choisissez-le ici. Le fichier est lu dans le navigateur et n'est envoyé nulle part.</p>` + _mbnOuHTML('trombi');
     if (btn) { btn.disabled = true; btn.textContent = '📷 Enregistrer les photos'; }
     return;
   }
@@ -28146,7 +29381,7 @@ function createDemo(opts) {
     [0, '09-29', 'mois', 'Rentrée : oublis de matériel répétés, déjà deux mots dans le carnet. Appeler la famille si ça continue en octobre.'],
     // Et le S2, pour que la colonne « Conseil » de la liste ne soit pas vide en fin d'année.
     [0, '05-20', 'conseil',   'Le contrat a tenu jusqu\'en avril, puis relâchement (+11 au S2). Rencontre prévue avec la mère avant le conseil. Ne pas parler d\'orientation sans elle.'],
-    [16, '05-20', 'conseil',  'Année exemplaire. Proposer les félicitations.'],
+    [16, '05-20', 'conseil',  `Année remarquable pour ${E(16).prenom} : d'excellents résultats dans toutes les matières, un travail toujours fait et une attitude exemplaire. Sa participation a aidé toute la classe. Félicitations du conseil de classe. Passage en 4e.`],
     [9, '04-10', 'miperiode', 'Une seule observation depuis février : comportement stabilisé depuis le changement de place. Le dire au conseil.'],
     // Un point du mois au S2 (v1.41.0) : la liste montre alors trois colonnes de bilan —
     // point de mars, mi-S2, conseil S2 — et non la seule du conseil.
@@ -28166,6 +29401,12 @@ function createDemo(opts) {
   decisions.forEach(([i, md, type, texte], k) => {
     const s = S.eleves[sids[i]];
     if (s) (s.decisions = s.decisions || []).push({ id: `demo_d${String(k + 1).padStart(2, '0')}`, ts: Date.parse(D(md) + 'T12:00:00'), date: D(md), type, texte });
+  });
+  // ── Mentions et avertissements proposés au conseil (v1.104.0) : hors du bulletin pour les seconds.
+  const mentions = [[0, '01-20', '', ['av_travail', 'av_comportement']], [5, '01-20', 'encouragements', []], [16, '01-20', 'felicitations', []], [0, '05-20', '', ['av_comportement']], [16, '05-20', 'felicitations', []]];
+  mentions.forEach(([i, md, pos, neg], k) => {
+    const s = S.eleves[sids[i]];
+    if (s) (s.mentions = s.mentions || []).push({ id: `demo_mn${String(k + 1).padStart(2, '0')}`, ts: Date.parse(D(md) + 'T12:00:00'), date: D(md), type: 'conseil', pos, neg });
   });
   // ── La date du bilan de mi-S1 pour toute la classe (v1.81.2) : celle des bilans de mi-période écrits.
   cls.datesBilan = [{ type: 'miperiode', date: D('11-15') }];

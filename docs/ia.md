@@ -246,3 +246,29 @@ le prénom du parent et le domaine partaient. Lettres accentuées admises dans l
 `_iaLotLire` relit d'abord le JSON entier ; s'il est coupé (réponse arrêtée par la longueur), `_jsonObjetsComplets` en extrait les
 objets « { … } » complets — les accolades écrites dans une chaîne ne comptent pas — et chaque élève déjà complet est gardé. Avant,
 rien n'était lisible et toute la classe était à redemander. Les élèves manquants restent à redemander.
+
+### 🎓 Remarques générales du bulletin (v1.104.0)
+
+Fenêtre `mrg` (`openRemarques(sid?, colKey?)`), ouverte depuis 👥 Élèves, depuis la fiche (un seul élève) et depuis 🤖 toute la
+classe. Une ligne par élève : ses données à gauche, la remarque à droite. Elle sert aussi SANS IA (tout ce qui touche l'IA est `ia-only`).
+
+- **La remarque est le bilan du conseil** (`stu.bilans`, type `conseil`), rangée AVEC sa fin : export vers MBN et bulletins annotés
+  la reprennent telle quelle. Mention et avertissements : `stu.mentions` (cf. `docs/bilans.md`, *Mentions et avertissements*).
+- ⚠️ **La fin est écrite par l'app, jamais par l'IA** (`_rgFin` : phrase de la mention, puis « Passage en 4e. » au dernier conseil de
+  l'année). `_rgDecoupe` la reconnaît et la retire, `_rgCompose` la remet : changer de mention ne double jamais la phrase. La
+  longueur demandée à l'IA (`_rgPlace`) réserve la fin la plus longue.
+- **La consigne** : `RG_CONSIGNE` (celle de la pratique de l'utilisateur), réécrite dans `prefs.rgConsigne` (`''` = celle proposée),
+  depuis la fenêtre ou 💾 Données ▸ 🎓 Conseil de classe. L'app y ajoute les règles techniques et le catalogue (`_rgSysteme`). La ligne
+  « N'écrivez jamais : « … » » est LUE par l'app (`_rgInterdits`) pour signaler ces expressions, y compris dans un texte tapé à la main.
+- **Choix fermés** : le schéma JSON (`_rgSchema`) n'admet que les mentions et avertissements COCHÉS ; sans aucun avertissement coché, le
+  champ disparaît (l'API refuse une liste de choix vide). Ce que le professeur principal a déjà décidé part avec les données, et la
+  première proposition n'y touche pas ; une retouche demandée, si.
+- **Versions** : une réponse s'ajoute (‹ 2/3 ›), le texte enregistré est gardé comme version 1. Rien n'est enregistré sans ✓ ; « Tout
+  enregistrer » = un seul cran et laisse de côté les remarques trop longues.
+- **Jetons** : consigne et règles partent en `system` avec `cache_control` (cinq minutes), identiques pour la classe et les retouches,
+  même schéma ; une retouche (`rgr`) n'envoie qu'UN élève, effort `low`. `relu` (`IA_MODELES`) : la part du prix payée pour un texte
+  relu dans le cache.
+- ⚠️ **Une retouche part sans la fenêtre « J'ai relu » seulement si** les données de CET élève ont déjà été relues et envoyées
+  (`st.relus[sid]`, qui repart mot pour mot) ET si la remarque actuelle et la demande n'ont aucun mot suspect. Sinon la fenêtre s'ouvre
+  et montre ces mots. Sans clé : la demande est copiée, la réponse se colle.
+- Repères et versions : 7 jours, sur ce poste seulement (`suiviPP_rg`), jamais dans `S`.

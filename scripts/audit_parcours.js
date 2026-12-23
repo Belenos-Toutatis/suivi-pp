@@ -124,6 +124,9 @@
     // Fenêtres ajoutées d'octobre à novembre 2026 (audit du 2026-11-22 : le parcours ne les connaissait pas, elles
     // n'étaient mesurées que par les audits ciblés de leur livraison). Aucune ne joint un service : elles s'ouvrent seulement.
     ['fenêtre · import des bulletins', () => { onglet('avis'); openBullImport(); }],
+    ['fenêtre · bulletins annotés', () => { onglet('avis'); openBulletinsAnnotes(); }],
+    ['fenêtre · remarques du bulletin', () => { onglet('eleves'); openRemarques(); }],
+    ['données · conseil de classe', () => { onglet('donnees'); openDonnees('conseil'); }],
     ['fenêtre · IA synthèse d\'un élève', () => { onglet('eleves'); openFiche(sidBilan()); ficheVueSet('dossier'); openSynthIA(); }],
     ['fenêtre · IA toute la classe', () => { onglet('eleves'); openSynthIAClasse(); }],
     ['fenêtre · IA synthèse de la classe', () => { onglet('eleves'); openSynthClasse(); }],

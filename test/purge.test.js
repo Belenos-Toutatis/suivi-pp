@@ -52,6 +52,7 @@ const MAXIMAL = `S = {
           // Ce qui vit SUR l'élève et part avec lui : décisions, synthèse par IA, contact avec fichier joint (une
           // RÉFÉRENCE vers le dossier des pièces jointes), observations et absences lues dans MBN.
           decisions: [ { id: 'd_1', date: '2026-01-21', ts: 6, type: 'conseil', texte: 'Tutorat.' } ],
+          mentions: [ { id: 'mn_1', date: '2026-01-20', ts: 6, type: 'conseil', pos: 'encouragements', neg: ['av_travail'] } ],
           synthIA: [ { id: 'ia_1', date: '2026-01-20', ts: 7, type: 'conseil', texte: 'Semestre correct.' } ],
           journal: [ { id: 'j_1', date: '2025-10-11', ts: 8, type: 'appel', texte: 'Mère jointe.', pj: [ { nom: 'appel.pdf', fichier: 'j_1-appel.pdf', taille: 900 } ] } ],
           obsMbn: [ { id: 'o_1', ts: 9, date: '2025-10-02', heure: '10:05', type: 'Observation', motif: 'Bavardage', par: 'M. Y', info: '' } ],
