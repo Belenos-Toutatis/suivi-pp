@@ -5672,7 +5672,7 @@ function _donChip(k) {
       const neuf = _iaCle() && _iaVeilleLire().neufs.length ? '🆕 ' : '';
       return _iaCle() ? { txt: neuf + (m.n ? `${_iaDollars(m.cout)} ce mois` : 'clé ✓'), cl: 'ok', titre: `Une clé d'API sur ce poste ; ce que les envois ont coûté ce mois-ci${neuf ? ' ; un nouveau modèle est sorti' : ''}` }
         : { txt: 'sans clé', titre: 'Facultatif : sans clé, les fenêtres 🤖 copient le texte au lieu de l\'envoyer' }; }
-    case 'imports': return { txt: '7 imports' };
+    case 'imports': return { txt: '8 imports' };
     case 'sauvegarde': {
       if (!dirHandle) return { txt: 'aucun dossier', cl: 'warn', titre: 'Sans dossier, pas de sauvegarde automatique' };
       if (!autoSyncEnabled) return { txt: 'désactivée', cl: 'warn', titre: 'La sauvegarde automatique est coupée' };
@@ -5795,7 +5795,8 @@ function _donRubHTML(k) {
       ${imp('🏫', 'Vie scolaire', 'le récapitulatif de MBN (.pdf) : observations, punitions, absences, retards, photos, identité, options, régimes — ou les exports des observations et des punitions (.xlsx)', 'dans Observations', b('openRecapImport()', '📥 Importer…'))}
     </div><div class="don-imp-t">Les résultats</div><div class="don-imps">
       ${imp('📈', 'Moyennes', 'export des moyennes de MBN (.csv, .xlsx, .ods)', 'dans Moyennes', b('openMoyImport()', '📥 Importer…'))}
-      ${imp('📄', 'Bulletins', 'le PDF des bulletins de MBN : les appréciations des professeurs deviennent des avis des collègues', 'dans Avis des collègues', b('openBullImport()', '📥 Importer…'))}
+      ${imp('📄', 'Bulletins des élèves', 'le PDF des bulletins de MBN : les appréciations des professeurs deviennent des avis des collègues', 'dans Avis des collègues', b('openBullImport()', '📥 Importer…'))}
+      ${imp('🗣', 'Bulletin de classe', 'le PDF « Bulletin de classe » de MBN : les remarques des professeurs sur la classe entière, pour la synthèse de la classe', 'dans Vie de classe', b('openBullImport()', '📥 Importer…'))}
     </div><p class="tb-hint" style="margin:0">MBN = Mon Bureau Numérique.</p>`)
         + sec('Outils', `<div class="don-ligne"><button class="btn btn-g" onclick="openStructure()">🔍 Décrire un fichier sans ses données…</button><span class="tb-hint">un PDF ou un tableau collé : la mise en page reste, les lettres deviennent X et les chiffres 9 — pour faire connaître un format sans le montrer</span></div>`)
         + sec('Recommencer', `<div class="don-ligne"><button class="btn btn-g" onclick="loadDemoOnDemand()" title="Remplacer les données par une classe fictive complète, pour essayer l'application sans risque. Récupérable par Ctrl+Z.">🧪 Données de démo</button>
@@ -9215,8 +9216,8 @@ function _bullRender() {
   if (!box || !cls) return;
   const B = _bull;
   const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir le PDF des bulletins… <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="bullFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan${_iaOn() ? ', surligné par 🎨, envoyé avec les synthèses' : ''}. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
-  const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button> <br><strong>Ou le PDF « Bulletin de classe »</strong> : ce que vos collègues écrivent sur la classe entière, pour la synthèse de la classe. L'app reconnaît lequel vous lui donnez.</div>`;
+  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan${_iaOn() ? ', surligné par 🎨, envoyé avec les synthèses' : ''}. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.<br><strong>Ou le PDF « Bulletin de classe »</strong> : ce que vos collègues écrivent sur la classe entière, pour la synthèse de la classe. L'app reconnaît lequel vous lui donnez.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
+  const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button></div>`;
   if (!B) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (B.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(B.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (B.classe) {

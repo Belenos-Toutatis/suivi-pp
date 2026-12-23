@@ -109,11 +109,11 @@ test('Plan de classe : un groupe et des options vides là-bas n\'effacent pas ce
   assert.deepStrictEqual(evObj(`[S.eleves.e1.groupe, S.eleves.e1.tags.map(t => S.tags[t].abbr)]`), [1, ['LATIN']]);
 });
 
-test('💾 Données : sept imports en trois groupes ; dates perdues dans Sauvegarde, plus de rangée « Avis des collègues »', () => {
+test('💾 Données : huit imports en trois groupes ; dates perdues dans Sauvegarde, plus de rangée « Avis des collègues »', () => {
   const rub = k => ev(`(() => { _renderStorageGauge = () => {}; _donRub = '${k}'; const z = document.createElement('div'); _renderDonneesInner(z); return z.innerHTML; })()`);
   ev(CLASSE);
   const h = rub('imports');
-  assert.strictEqual((h.match(/class="don-imp"/g) || []).length, 7);
+  assert.strictEqual((h.match(/class="don-imp"/g) || []).length, 8);
   assert.deepStrictEqual([...h.matchAll(/class="don-imp-t">([^<]+)/g)].map(m => m[1]), ['La classe', 'La vie scolaire', 'Les résultats']);
   assert.ok(!h.includes('imp-file-recup') && rub('sauvegarde').includes('imp-file-recup'));
 });
