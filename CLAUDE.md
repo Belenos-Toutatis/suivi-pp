@@ -111,7 +111,7 @@ Ce fichier ne garde que le cœur (décisions, modèle, conventions, invariants, 
 | `docs/elections.md` | Élection des délégués : cadre réglementaire, modèle, bureau de vote, accord en genre, un siège après l'autre, saisie bulletin par bulletin, **arithmétique**, projection en direct, PV, après l'élection (remplacements, éco-délégués) · Écran 🏫 Vie de classe (heures de vie de classe) |
 | `docs/bilans.md` | Bilans de période · Décisions d'un moment · Mentions et avertissements, feuille du conseil · Synthèse de période imprimable · Bouton « 🖨 Imprimer… » · Fiche élève imprimée |
 | `docs/ia.md` | Synthèse par une IA (un élève, toute la classe, la synthèse DE la classe) · Bilan corrigé ou reformulé · 🎓 Remarques générales du bulletin (consigne, retouches) · Bilan d'une fiche de suivi individuelle · Désactiver l'IA · Envoi direct à Claude par l'API · Longueur, chiffres, plein écran |
-| `docs/avis.md` | Avis des collègues (circuit Nuage, colonnes, objectif, message, disciplines et matières, revue, lecture/écriture, module .ods et Andika, onglet 🗣) · 🎨 Ton des avis · 📄 Bulletins (import, retour dans le bilan, PDF annoté) · Vers MBN (favori) |
+| `docs/avis.md` | Avis des collègues (circuit Nuage, colonnes, objectif, message, disciplines et matières, revue, lecture/écriture, module .ods et Andika, onglet 🗣) · 🎨 Ton des avis · 🔎 Relecture (orthographe, prénoms, messages aux collègues) · 📄 Bulletins (import, retour dans le bilan, PDF annoté) · Vers MBN (favori) |
 | `docs/fiches-suivi.md` | Onglet 📋 Suivis : messages, Ctrl+Z, carte de la fiche, carte de chaleur, réglages communs (le reste : `fiches-suivi/CLAUDE.md`) |
 | `docs/photos.md` | 📷 Photos des élèves, trombinoscope |
 | `docs/incidents.md` | Incidents et instances, PDF joints, lecteur |
@@ -162,6 +162,8 @@ cls = {
   ecoDelegues: { … même forme … },   // éco-délégués désignés sans vote (v1.27.0)
   // Heures de vie de classe (v1.28.0) — journal de la CLASSE ; date future = thème « à venir ». Aucun sid.
   vieClasse: [ { id, date: 'YYYY-MM-DD', ts, titre, texte } ],
+  // Remarques des collègues sur la CLASSE entière (v1.109.0) — le PDF « Bulletin de classe », une liste par période. Aucun sid.
+  remarquesClasse: [ { id, ts, date, type: 'conseil', fichier, lignes: [ { mat, profs, groupe, texte } ] } ],
   // Date du bilan d'un MOMENT pour toute la classe (v1.82.0) — une par moment (`_momentEst`) ; absent = aucune.
   // La poser redate les bilans de la classe pour ce moment ; arrête la fiche (« Jusqu'au : date du bilan »).
   datesBilan: [ { type: 'conseil'|'miperiode'|'mois', date: 'YYYY-MM-DD' } ],

@@ -2149,6 +2149,13 @@ table.dt.ia-jt { min-width: 0; }
 .ton-pal button.ton { border-top: 0; border-left: 0; border-right: 0; }
 .ton-pal .ton-eff { background: var(--paper-warm); border: 1px solid var(--rule-line); color: var(--ink-deep); font-weight: 400; }
 .ton-bloc { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--rule-line); border-left: 4px solid var(--i-avis); border-radius: 6px; font-size: 13.5px; }
+/* 🔎 Relecture des appréciations (v1.109.0) : un bloc par collègue. */
+.rl-g { padding: 8px 12px; border: 1px solid var(--rule-line); border-left: 4px solid var(--i-avis); border-radius: 6px; }
+.rl-av { padding: 6px 0; border-top: 1px solid var(--rule-line); font-size: .92em; overflow-wrap: anywhere; }
+.rl-h { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.rl-h .ia-b { margin-left: auto; }
+.rl-f { background: var(--alert-bg); color: var(--alert-fg); font-weight: 700; padding: 0 2px; border-radius: 3px; }
+.rl-g details { margin-top: 6px; } .rl-g summary { cursor: pointer; color: var(--ink-blue); }
 /* Longueur et chiffres de la synthèse ; plein écran pour relire (v1.73.2). */
 .ia-forme { margin-top: 10px; }
 .ia-forme select { max-width: 100%; }
@@ -3027,6 +3034,13 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <div id="mbulannot-body"></div>
   </div>
 </div>
+<!-- ═══════════════ 🔎 Relecture des appréciations (v1.109.0) ═══════════════ -->
+<div id="mrelec" class="mo" onclick="closeMod(this,event)">
+  <div class="mb" style="max-width:860px;width:100%">
+    <h2>🔎 Relecture des appréciations</h2>
+    <div id="mrelec-body"></div>
+  </div>
+</div>
 <!-- ═══════════════ 📤 Envoi direct à Claude : la dernière vérification (v1.73.0) ═══════════════ -->
 <div id="miaenv" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:820px;width:100%">
@@ -3067,7 +3081,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 <div id="mias" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:960px;width:100%">
     <h2 id="mias-title">🤖 Synthèse de la classe</h2>
-    <div class="tb-hint">Une synthèse courte de la classe — ambiance de travail, situation des élèves, esprit de la classe — à partir de vos bilans, sous des repères tirés au hasard, et des chiffres de la classe. Rien ne part sans votre geste « Copier », « Télécharger » ou « Envoyer à Claude ».</div>
+    <div class="tb-hint">Une synthèse courte de la classe — ambiance de travail, situation des élèves, esprit de la classe — à partir des remarques de vos collègues sur la classe, de vos bilans, sous des repères tirés au hasard, et des chiffres de la classe. Rien ne part sans votre geste « Copier », « Télécharger » ou « Envoyer à Claude ».</div>
     <div class="ia-etape"><span class="ia-n">1</span>Le moment et les données</div>
     <div class="ia-row"><label class="ia-bloc">Moment <select id="mias-mom" onchange="iaClMomentUI(this.value)"></select></label><span id="mias-n" class="tb-hint"></span></div>
     <div id="mias-blocs" class="ia-blocs"></div>
@@ -3091,6 +3105,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <label for="mias-rep" class="tb-hint">Collez la réponse (l'envoi direct la pose ici) : l'app remet les vrais noms si un repère y revient, sur ce poste. Vous pouvez la raccourcir avant de la ranger.</label>
     <textarea id="mias-rep" rows="7" oninput="iaClReponseSaisie()" placeholder="La réponse de l'assistant…"></textarea>
     <div id="mias-rest" class="ia-rest"></div>
+    <div id="mias-ajuster"></div>
     <div class="ma">
       <button class="btn btn-g" onclick="closeMod2('mias')">Fermer</button>
       <button class="btn btn-p" onclick="iaClRangerUI()">✓ Ranger pour la classe</button>
@@ -4478,6 +4493,7 @@ const _MODAL_RERENDER = {
   mfiche:   () => { if (_ficheSid && S.eleves[_ficheSid]) { _ficheEdit = null; _ficheRender(); } else closeMod2('mfiche'); },
   mcontacts: () => { if (_remSid && S.eleves[_remSid]) _journalRender(); else closeMod2('mcontacts'); },
   mavislire: () => _avisLireRender(),
+  mrelec: () => { if (_relec) _relec.copies.clear(); _relecRender(); },
   // Les listes de la fenêtre de dialogue (papiers à rendre, incidents, contacts d'une case) :
   // celle qui est ouverte a posé son redessin (audit du 2026-10-06, défaut 1 — ✓ Rendu puis
   // Ctrl+Z : le papier redevenait à rendre, la fenêtre disait encore « tout est rendu »).
@@ -5130,6 +5146,12 @@ function _sanitizeCoreSections() {
     // Dates des bilans par moment (v1.81.2) : absent = aucune ; une entrée illisible est écartée.
     if (c.datesBilan !== undefined) { if (Array.isArray(c.datesBilan)) c.datesBilan = c.datesBilan.filter(x => _isPlainObj(x) && _ymdValid(x.date) && _BILAN_TYPES.some(t => t.key === x.type)); else delete c.datesBilan; }
     // Synthèses de la classe par une IA (v1.71.0) : absent = aucune ; une entrée illisible est écartée.
+    if (c.remarquesClasse !== undefined) {
+      const t = v => typeof v === 'string' ? v : '';
+      c.remarquesClasse = (Array.isArray(c.remarquesClasse) ? c.remarquesClasse : []).filter(x => _isPlainObj(x) && _ymdValid(x.date) && typeof x.id === 'string' && Array.isArray(x.lignes));
+      for (const x of c.remarquesClasse) { x.type = 'conseil'; x.lignes = x.lignes.filter(l => _isPlainObj(l) && t(l.texte).trim() && t(l.mat)); for (const l of x.lignes) { l.profs = t(l.profs); l.groupe = t(l.groupe); } }
+      if (!c.remarquesClasse.length) delete c.remarquesClasse;
+    }
     if (c.synthClasse !== undefined) { if (Array.isArray(c.synthClasse)) c.synthClasse = c.synthClasse.filter(x => _isPlainObj(x) && _ymdValid(x.date) && typeof x.texte === 'string' && x.texte.trim()); else delete c.synthClasse; }
     for (const [sid, room] of Object.entries(c.rooms)) {
       if (!_isPlainObj(room)) { delete c.rooms[sid]; continue; }
@@ -5221,6 +5243,11 @@ function _sanitizeCoreSections() {
       if (c.tons !== undefined) {
         if (!_isPlainObj(c.tons)) delete c.tons;
         else for (const [sid, o] of Object.entries(c.tons)) if (!_isPlainObj(o)) delete c.tons[sid];
+      }
+      // La relecture (v1.109.0) : pareil, chaque point se vérifie à la lecture (`_relecTout`).
+      if (c.relec !== undefined) {
+        if (!_isPlainObj(c.relec)) delete c.relec;
+        else for (const [sid, o] of Object.entries(c.relec)) if (!_isPlainObj(o)) delete c.relec[sid];
       }
       // Les colonnes de la feuille (v1.42.0) : absentes = les trois d'origine.
       if (c.colonnes !== undefined) {
@@ -5389,6 +5416,7 @@ function _purgeStudentRefs(sid) {
     for (const camp of Object.values(byId || {})) {
       if (_isPlainObj(camp?.avis)) delete camp.avis[sid];
       if (_isPlainObj(camp?.tons)) delete camp.tons[sid];
+      if (_isPlainObj(camp?.relec)) delete camp.relec[sid];
       if (_isPlainObj(camp?.rattach)) { for (const [k, v] of Object.entries(camp.rattach)) if (v === sid) delete camp.rattach[k]; if (!Object.keys(camp.rattach).length) delete camp.rattach; }   // rattachements des bulletins
       if (Array.isArray(camp?.cibles)) camp.cibles = camp.cibles.filter(x => x !== sid);
     }
@@ -9057,6 +9085,102 @@ function bulACreerUI() {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   toast(`📄 « ${nom} » téléchargé${r.pagesAjoutees ? ` — ${_pl(r.pagesAjoutees, 'page')} ajoutée${r.pagesAjoutees > 1 ? 's' : ''} faute de place` : ''}.`);
 }
+// ═══════════════════════════════════════════════════════════════════════════
+// 🏫 LE BULLETIN DE CLASSE (v1.109.0) — l'utilisateur : « je fais aussi un bilan sur le comportement global de la classe et
+// comment elle est ; pour ça je me sers des remarques globales des collègues et des bilans que je viens de faire des
+// élèves ; que ce bilan soit fait par IA et puisse être ajusté ». Le PDF « Bulletin de classe » de Mon Bureau Numérique : une ligne par
+// matière (9 mm, en CAPITALES, 8 pt), les professeurs et leur groupe dessous (8 pt aussi : c'est l'ÉCART qui sépare deux
+// matières, ~3,4 mm dans une case, 4,8 mm et plus entre deux), la moyenne à 63 mm (ignorée : elle vient de son import), la
+// remarque à 71 mm (7 pt). Rangé sur la classe, une liste par période, sans élève :
+// `cls.remarquesClasse = [{ id, ts, date, type: 'conseil', fichier, lignes: [{ mat, profs, groupe, texte }] }]`.
+// ═══════════════════════════════════════════════════════════════════════════
+// PUR : les pages (`_recapPages`) → { periode, annee, classe, lignes } ou null si ce n'est pas un bulletin de classe.
+function _bullClasseLire(pages) {
+  const mm = v => v * 25.4 / 72, R = { periode: null, annee: null, classe: null, lignes: [] };
+  let titre = false, m = null, yG = 0;
+  for (const p of pages || []) {
+    const L = p.lines.map(l => ({ x: mm(l.x - p.x0), y: mm(p.y1 - l.y), size: l.size, text: String(l.text || '').trim() })).filter(l => l.text).sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const l of L) {
+      const t = /^Bulletin de classe\s*[-–]\s*(.+)$/i.exec(l.text), a = /^Année scolaire\s*:\s*(\d{4})\s*[-–]\s*(\d{4})/i.exec(l.text), c = /^Classe de\s+(.+?)\s*\(\d+\s+élèves?\)/i.exec(l.text);
+      if (t && l.y < 280) { titre = true; R.periode = R.periode || t[1].trim(); }
+      if (a) R.annee = R.annee || `${a[1]}-${a[2]}`;
+      if (c) R.classe = R.classe || c[1].trim();
+    }
+    if (!titre) return null;
+    const th = L.find(l => /^Acquisitions, progr/i.test(l.text)), y0 = th ? th.y + 2 : 14;
+    yG = -99;   // une remarque commencée en bas de page continue en haut de la suivante, jusqu'à la prochaine matière
+    for (const l of L) {
+      if (l.y <= y0 || l.y >= 286) continue;
+      if (l.x < 40) {
+        const neuf = !m || l.y - yG > 4.3, caps = !/\p{Ll}/u.test(l.text) && (l.text.match(/\p{Lu}/gu) || []).length >= 2 && !/[(~]/.test(l.text);
+        yG = l.y;
+        if (neuf) { m = caps ? { mat: l.text, profs: '', texte: '' } : null; if (m) R.lignes.push(m); }
+        else if (caps && !m.profs) m.mat += ' ' + l.text;
+        else m.profs = `${m.profs} ${l.text}`.trim();
+      } else if (l.x >= 68 && m && !/^\d{1,2},\d{1,2}$/.test(l.text)) m.texte = `${m.texte} ${l.text}`.trim();
+    }
+  }
+  for (const x of R.lignes) {
+    const i = x.profs.indexOf('(');
+    x.groupe = i >= 0 ? x.profs.slice(i + 1).replace(/\)\s*$/, '').trim() : '';
+    x.profs = (i >= 0 ? x.profs.slice(0, i) : x.profs).replace(/[,\s]+$/, '').trim();
+    if (/^non renseign[ée]+$/i.test(x.texte)) x.texte = '';
+  }
+  R.lignes = R.lignes.filter(x => x.texte);
+  return titre ? R : null;
+}
+const _nomClassePlie = s => { const m = /^(\d)\s*(?:e|è|ème|eme)?\s*([A-Za-z]\w*)$/i.exec(String(s || '').trim()); return m ? _iaPlie(m[1] + m[2]) : _iaPlie(s || '').replace(/\s+/g, ''); };
+// Un groupe (« 5BC-BIL-LCE »), pas toute la classe : l'IA doit le savoir.
+function _remClasseGroupe(cls, l) { return !!l.groupe && _nomClassePlie(l.groupe) !== _nomClassePlie(cls.nom); }
+function _remClasseDe(cls, mode) { return (mode && Array.isArray(cls?.remarquesClasse) ? cls.remarquesClasse : []).find(e => _isPlainObj(e) && Array.isArray(e.lignes) && _momentEst(cls, e, mode)) || null; }
+// Range les remarques d'une période, à la place des précédentes ; une liste vide les retire. Sans pushUndo ni save.
+function remClasseSet(cls, pIdx, lignes, fichier) {
+  const p = _periods(cls)[pIdx];
+  if (!p) return null;
+  const mode = { type: 'conseil', date: p.end }, avant = _remClasseDe(cls, mode);
+  const reste = (Array.isArray(cls.remarquesClasse) ? cls.remarquesClasse : []).filter(x => x !== avant);
+  if (lignes.length) reste.push({ id: avant?.id || uid('rc'), ts: Date.now(), ...mode, fichier: String(fichier || '').slice(0, 200), lignes: lignes.map(l => ({ mat: l.mat, profs: l.profs, groupe: l.groupe, texte: l.texte })) });
+  if (reste.length) cls.remarquesClasse = reste; else delete cls.remarquesClasse;
+  return lignes.length ? (avant ? 'modif' : 'ajout') : avant ? 'suppr' : null;
+}
+function _remLigneHTML(l, cls) { return `<div class="fi-inc-txt"><strong>${_escName(_bullMatLabel(l.mat))}</strong>${l.profs ? ` <span class="fi-vide">${_escName(l.profs)}</span>` : ''}${_remClasseGroupe(cls, l) ? ` <span class="fi-vide">· groupe ${_escName(l.groupe)}</span>` : ''} — ${_escName(l.texte)}</div>`; }
+function _bullClasseHTML(cls, B) {
+  const lu = B.classe, per = _periods(cls), pp = _bullPeriode(cls, lu.periode), blocs = [];
+  if (!pp.accord || !pp.connu) blocs.push(`<div class="al al-w">⚠️ Le bulletin dit « ${_escName(lu.periode || '?')} » : vérifiez la période.</div>`);
+  if (lu.classe && _nomClassePlie(lu.classe) !== _nomClassePlie(cls.nom)) blocs.push(`<div class="al al-w">⚠️ C'est le bulletin de la ${_escName(lu.classe)}, et la classe ouverte est la ${_escName(cls.nom)}.</div>`);
+  if (lu.annee && cls.annee && !String(cls.annee).startsWith(lu.annee.slice(0, 4))) blocs.push(`<div class="al al-w">⚠️ Bulletin de l'année ${_escName(lu.annee)}, classe de l'année ${_escName(cls.annee)} : est-ce la bonne classe ?</div>`);
+  const deja = _remClasseDe(cls, { type: 'conseil', date: per[B.pIdx]?.end });
+  return `<div class="tb-hint" style="margin-bottom:8px">🏫 ${_escName(B.fichier)} · bulletin de classe · « ${_escName(lu.periode || '?')} »${lu.annee ? ` (${_escName(lu.annee)})` : ''}</div>
+    <div class="ia-row" style="margin-bottom:8px"><label class="ia-bloc">Pour la période <select onchange="bullUI('periode', '', this.value)">${per.map((x, i) => `<option value="${i}"${i === B.pIdx ? ' selected' : ''}>${_escName(x.label)}</option>`).join('')}</select></label></div>
+    <div class="rc-body">${blocs.join('')}<section class="rc-sec"><h3>🏫 ${_pl(lu.lignes.length, 'remarque')} de vos collègues sur la classe</h3>${lu.lignes.map(l => _remLigneHTML(l, cls)).join('') || '<p class="tb-hint">Aucune remarque n\'est encore écrite sur ce bulletin.</p>'}</section>
+      ${deja ? `<p class="tb-hint">Elles remplaceront celles déjà rangées pour cette période (${deja.lignes.length}).</p>` : ''}</div>`;
+}
+function bullClasseAppliquerUI() {
+  const cls = getCls(), B = _bull;
+  if (!cls || !B?.classe?.lignes.length) return;
+  pushUndo();
+  if (!remClasseSet(cls, B.pIdx, B.classe.lignes, B.fichier)) return _undoAnnulerRefus();
+  save();
+  const n = B.classe.lignes.length;
+  closeMod2('mbull');
+  try { if (document.getElementById('tab-delegues')?.classList.contains('on')) renderDelegues(); if (document.getElementById('tab-avis')?.classList.contains('on')) renderAvisTab(); } catch (_) {}
+  if (_iaCl && document.getElementById('mias')?.classList.contains('on') && !_iaCl.modifie) _iaClGenerer();
+  toast(`🏫 ${_pl(n, 'remarque')} sur la classe rangée${n > 1 ? 's' : ''} (🏫 Vie de classe)${_iaOn() ? ' : elles servent à la synthèse de la classe' : ''} — Ctrl+Z l'annule.`);
+}
+// Dans 🏫 Vie de classe, sous les synthèses.
+function _remClasseSecHTML(cls) {
+  const L = (Array.isArray(cls.remarquesClasse) ? cls.remarquesClasse : []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return `<div class="fi-sec"><h3>🗣 Remarques des collègues sur la classe <button class="btn btn-g btn-sm" onclick="openBullImport()" title="Le PDF « Bulletin de classe » de Mon Bureau Numérique : ce que chaque professeur écrit sur la classe entière">📥 Importer le bulletin de classe…</button></h3>${L.map((e, i) => `<details class="fi-j"${i ? '' : ' open'}><summary>${_escName(_periodOf(cls, e.date)?.label || _fmtDateFr(e.date))} · ${_pl(e.lignes.length, 'remarque')} <button class="btn btn-d btn-sm" onclick="event.preventDefault();remClasseRetirerUI('${_escJsAttr(e.id)}')" title="Retirer ces remarques (Ctrl+Z les rend)">🗑 Retirer</button></summary>${e.lignes.map(l => _remLigneHTML(l, cls)).join('')}</details>`).join('')
+    || '<span class="fi-vide">Aucune. Le PDF « Bulletin de classe » les apporte ; elles servent ensuite à la synthèse de la classe.</span>'}</div>`;
+}
+function remClasseRetirerUI(id) {
+  const cls = getCls();
+  if (!cls || !(cls.remarquesClasse || []).some(e => e.id === id)) return;
+  pushUndo();
+  cls.remarquesClasse = cls.remarquesClasse.filter(e => e.id !== id); if (!cls.remarquesClasse.length) delete cls.remarquesClasse;
+  save(); renderDelegues();
+  toast('Remarques sur la classe retirées — Ctrl+Z les rend.');
+}
 // ── La fenêtre d'import ──
 let _bull = null;   // { fichier, lu, manuel, pIdx, off: Set (décochés), err } — de séance
 function openBullImport() {
@@ -9071,14 +9195,14 @@ async function bullFichierUI(input) {
   if (!f || !cls) return;
   input.value = '';
   try {
-    const lu = _bullLire(await _recapPages(new Uint8Array(await f.arrayBuffer())));
-    _bull = !lu.eleves.length ? { fichier: f.name, err: 'Aucun bulletin d\'élève trouvé : est-ce bien le PDF des bulletins de la classe, exporté de Mon Bureau Numérique (un PDF avec du texte, pas une page scannée) ?' }
+    const pages = await _recapPages(new Uint8Array(await f.arrayBuffer())), classe = _bullClasseLire(pages), lu = classe ? null : _bullLire(pages);
+    _bull = classe ? { fichier: f.name, classe, pIdx: _bullPeriode(cls, classe.periode).idx } : !lu.eleves.length ? { fichier: f.name, err: 'Aucun bulletin d\'élève trouvé : est-ce bien le PDF des bulletins de la classe, exporté de Mon Bureau Numérique (un PDF avec du texte, pas une page scannée) ?' }
       : { fichier: f.name, lu, manuel: _bullManuelConnu(cls, lu), pIdx: _bullPeriode(cls, lu.periode).idx, off: new Set() };
   } catch (e) { _bull = { fichier: f.name, err: 'Lecture impossible : ' + (e && e.message || e) }; }
   _bullRender();
 }
 function bullUI(quoi, cle, v) {
-  if (!_bull?.lu) return;
+  if (!_bull?.lu && !(_bull?.classe && quoi === 'periode')) return;
   if (quoi === 'rattacher') _bull.manuel[cle] = v || '';
   else if (quoi === 'periode') _bull.pIdx = +v || 0;
   else if (quoi === 'coche') { if (v) _bull.off.delete(cle); else _bull.off.add(cle); }
@@ -9092,9 +9216,13 @@ function _bullRender() {
   const B = _bull;
   const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir le PDF des bulletins… <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="bullFichierUI(this)"></label>`;
   const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan${_iaOn() ? ', surligné par 🎨, envoyé avec les synthèses' : ''}. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
-  const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button></div>`;
+  const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button> <br><strong>Ou le PDF « Bulletin de classe »</strong> : ce que vos collègues écrivent sur la classe entière, pour la synthèse de la classe. L'app reconnaît lequel vous lui donnez.</div>`;
   if (!B) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (B.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(B.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
+  if (B.classe) {
+    box.innerHTML = intro + _bullClasseHTML(cls, B) + `<div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${choix.replace('btn-p', 'btn-g').replace('Choisir le PDF des bulletins…', 'Un autre fichier…')}</span><button class="btn btn-g" onclick="closeMod2('mbull')">Annuler</button><button class="btn btn-p" onclick="bullClasseAppliquerUI()"${B.classe.lignes.length ? '' : ' disabled'}>✓ Ranger pour la classe</button></div>`;
+    return;
+  }
   const bil = _bullBilan(cls, B.lu, B.manuel, B.pIdx), C = _bullCoches(bil), per = _periods(cls), pp = _bullPeriode(cls, B.lu.periode);
   const nom = sid => { const x = S.eleves[sid]; return x ? `${x.nom} ${x.prenom}` : sid; };
   const blocs = [];
@@ -9149,6 +9277,7 @@ function _bullCampHTML(cls, camp) {
     <div class="rel-wrap" style="margin-bottom:8px"><table class="dt"><thead><tr><th>Discipline</th><th style="text-align:right">Élèves avec une appréciation</th></tr></thead><tbody>${lignes}</tbody></table></div>
     <div class="ma" style="flex-wrap:wrap;justify-content:flex-start;margin-top:8px"><button class="btn btn-p" onclick="openBullImport()" title="Un bulletin plus complet : les appréciations nouvelles s'ajoutent, celles qui ont changé se proposent">📥 Réimporter les bulletins…</button><button class="btn btn-g" onclick="openBulletinsAnnotes()" title="Le PDF de Mon Bureau Numérique, avec les passages surlignés et votre bilan du conseil en appréciation générale — dans un nouveau fichier">📄 Bulletins annotés…</button></div>
     ${_tonsAvisHTML(cls, camp)}
+    ${_relecBlocHTML(cls, camp)}
     <div style="margin:10px 0 2px"><button class="btn btn-s" onclick="avisBilansUI('${_escJsAttr(camp.id)}')" title="Un bilan par élève pour le conseil, les appréciations sous les yeux — ◀ ▶ ou Ctrl+Entrée pour passer d'un élève à l'autre">✍️ Noter mes bilans pour ${_escName(_avisObjectif(cls, camp).long)}</button></div>
     <div class="ma"><button class="btn btn-d btn-sm" onclick="avisSupprimerUI('${_escJsAttr(camp.id)}')" title="Oublier ces appréciations (le bulletin, lui, reste dans Mon Bureau Numérique)">🗑 Supprimer</button></div>`;
 }
@@ -12829,13 +12958,15 @@ function iaLotRangerUI() {
 // (`cls.synthClasse`, une par moment comme les décisions), lu dans 🏫 Vie de classe et imprimé en tête de la synthèse de
 // période. La table des repères ne vit que pour la séance : la consigne demande de ne citer aucun élève.
 const IA_CONSIGNE_SYNTH_CLASSE = `Vous aidez un professeur principal de collège à préparer le moment indiqué dans « classe ».
-À partir des seules données qui suivent — les chiffres de la classe, ses heures de vie de classe et ce que le professeur principal a écrit sur chaque élève —, rédigez une synthèse de la classe, de la longueur demandée à la fin, sans titre ni liste.
-Dites l'ambiance de travail, la situation d'ensemble des élèves (ce qui réussit, les difficultés, les groupes qui se dessinent) et l'esprit de la classe ; commencez par ce qui va bien.
+À partir des seules données qui suivent — les remarques des collègues sur la classe, les chiffres, les heures de vie de classe et ce que le professeur principal a écrit sur chaque élève —, rédigez une synthèse de la classe, de la longueur demandée à la fin, sans titre ni liste.
+Dites l'ambiance de travail et le comportement général, la situation d'ensemble des élèves (ce qui réussit, les difficultés, les groupes qui se dessinent) et l'esprit de la classe ; commencez par ce qui va bien.
+Ce que plusieurs collègues disent est un constat partagé ; ce qu'un seul dit, ou qui ne vaut que pour « un groupe seulement », ne se généralise pas à toute la classe. Ne nommez aucune matière ni aucun collègue.
 Parlez de la classe, jamais d'un élève : ne citez aucun repère entre crochets. N'inventez rien.
 Répondez en texte simple.`;
 const IA_BLOCS_CLASSE = [
   { k: 'bilans', l: 'Bilans des élèves', t: 'Ce que vous avez écrit pour ce moment', on: true },
   { k: 'decisions', l: 'Décisions', t: 'Les décisions de ce moment, élève par élève', on: true },
+  { k: 'collegues', l: 'Remarques des collègues sur la classe', t: 'Celles du bulletin de classe de la période (📥 dans 🏫 Vie de classe)', on: true },
   { k: 'chiffres', l: 'Chiffres de la classe', t: 'Moyennes, observations, incidents, absences — pour la classe entière', on: true },
   { k: 'hvc', l: 'Heures de vie de classe', on: true },
   { k: 'synthIA', l: 'Synthèses IA des élèves', t: 'Celles rangées pour ce moment, à côté des bilans', on: false },
@@ -12916,6 +13047,8 @@ function _iaClasseTexte(cls, col, codes, blocs) {
   const nBilans = sids.filter(sid => _bilanCible(cls, sid, mode)).length;
   const tete = [`Moment : ${st(col.long)}, du ${jm(debut)} au ${jm(b.end)}.${niv ? ` Classe de ${niv[1]}e,` : ''} ${sids.length} élève${sids.length > 1 ? 's' : ''} ; ${nBilans} bilan${nBilans > 1 ? 's' : ''} rédigé${nBilans > 1 ? 's' : ''} pour ce moment.`];
   if (on('chiffres')) _iaClasseChiffres(cls, col, sids).forEach(l => tete.push(st(l)));
+  const rem = on('collegues') && _remClasseDe(cls, mode);
+  if (rem) tete.push('Remarques des collègues sur la classe :', ...rem.lignes.map(l => `– ${st(_bullMatLabel(l.mat))}${_remClasseGroupe(cls, l) ? ' (un groupe seulement)' : ''} : ${ligne(l.texte)}`));
   if (on('hvc')) {
     const h = _hvcOf(cls).filter(e => e.date >= b.start && e.date <= b.end && e.date <= _todayYmd()).reverse();
     if (h.length) tete.push('Heures de vie de classe :', ...h.map(e => `– ${jm(e.date)} : ${e.titre}${e.texte ? ` — ${ligne(_mdTexte(e.texte))}` : ''}`));
@@ -13037,6 +13170,7 @@ function iaClReponseSaisie() {
 function _iaClRestRender() {
   const st = _iaCl, box = document.getElementById('mias-rest');
   if (!st || !box) return;
+  _iaClAjusterRender();
   const t = _iaNettoie(_iaClasseLire(st.rep));
   if (!t) { box.innerHTML = ''; return; }
   const parts = _iaRestaureParts(t, st.table), n = parts.filter(p => p.nom != null).length;
@@ -13055,6 +13189,72 @@ function iaClRangerUI() {
   st.rep = t;
   closeMod2('mias');
   toast('🤖 Synthèse de la classe rangée (🏫 Vie de classe, et en tête de la synthèse de période imprimée) — Ctrl+Z l\'annule.');
+}
+// ── Ajuster (v1.109.0) ── « que ce bilan puisse être ajusté » : on dit ce qui ne va pas, l'IA reprend SON texte avec les mêmes
+// données ; les versions se gardent pour la séance (‹ ›), et le champ reste modifiable à la main.
+const IA_CL_AJUSTER = `« synthese_actuelle » est le texte déjà rédigé. Reprenez-le en appliquant « a_changer », sans changer le reste, et en respectant toujours « deja_demande ». N'inventez rien de plus que les données.`;
+function _iaClVersion(st, t) { t = String(t || '').trim(); if (!Array.isArray(st.v)) st.v = []; if (t && st.v[st.iv] !== t) { st.v.push(t); st.iv = st.v.length - 1; } }
+function _iaClAjusterJSON(st, demande) {
+  const anon = x => { const r = _iaPseudo(x, { personnes: st.personnes(), ignores: new Set(st.ignores || []) }, st.table); st.table = r.table; return r.texte; };
+  const o = _iaClConstruire(st), actuel = anon(_iaRestaure(_iaNettoie(_iaClasseLire(st.rep)), st.table)), dits = (st.dits || []).slice(-4).map(anon), neuf = anon(demande);
+  return { neuf: [actuel, neuf].join('\n'), json: { ...o, consigne: `${o.consigne}\n${IA_CL_AJUSTER}`, synthese_actuelle: actuel, ...(dits.length ? { deja_demande: dits } : {}), a_changer: neuf } };
+}
+function _iaClAjusterRender() {
+  const st = _iaCl, b = document.getElementById('mias-ajuster');
+  if (!b) return;
+  const n = st && Array.isArray(st.v) ? st.v.length : 0;
+  if (!st || !String(st.rep || '').trim()) { b.innerHTML = ''; return; }
+  const tape = document.getElementById('mias-dem')?.value || '';
+  b.innerHTML = `<div class="ia-vt">Ajuster ce texte${n > 1 ? ` <button type="button" class="ia-b" onclick="iaClVersionUI(-1)"${st.iv > 0 ? '' : ' disabled'} aria-label="Version précédente">‹</button> ${st.iv + 1}/${n} <button type="button" class="ia-b" onclick="iaClVersionUI(1)"${st.iv < n - 1 ? '' : ' disabled'} aria-label="Version suivante">›</button>` : ''}</div>
+    <div class="ia-row"><input id="mias-dem" value="${_escAttr(tape)}" maxlength="500" placeholder="Ce qu'il faut changer : « insister sur les bavardages », « moins sévère »…" aria-label="Ce qu'il faut changer dans la synthèse" style="flex:1 1 260px;min-width:0" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();iaClAjusterUI()}"${st.encours ? ' disabled' : ''}><button class="btn btn-s btn-sm" onclick="iaClAjusterUI()"${st.encours ? ' disabled' : ''}>${st.encours ? '⏳ En cours…' : '↻ Ajuster'}</button></div>
+    <div class="ia-row">${RG_TONS.map(t => `<button type="button" class="ia-b" onclick="iaClAjusterUI('${t.k}')"${st.encours ? ' disabled' : ''}>${_escName(t.l)}</button>`).join('')}</div>`;
+}
+function iaClVersionUI(d) {
+  const st = _iaCl;
+  if (!st || !st.v || st.v[st.iv + d] === undefined) return;
+  const t = String(st.rep || '').trim(); if (t) st.v[st.iv] = t;   // une retouche à la main reste dans sa version
+  st.iv += d; st.rep = st.v[st.iv];
+  document.getElementById('mias-rep').value = st.rep; _iaClRestRender();
+}
+function iaClAjusterUI(k) {
+  const st = _iaCl, inp = document.getElementById('mias-dem'), dem = k ? RG_TONS.find(t => t.k === k)?.d : String(inp?.value || '').trim();
+  if (!st || st.encours) return;
+  if (!dem) { toast('⚠️ Dites d\'abord ce qu\'il faut changer.', 'warn'); inp?.focus(); return; }
+  _iaPret(() => ({}), () => _iaClAjusterEnvoi(st, dem));
+}
+async function _iaClAjusterEnvoi(st, dem) {
+  const { json, neuf } = _iaClAjusterJSON(st, dem), contenu = JSON.stringify(json, null, 2);
+  _iaClVersion(st, st.rep);
+  if (!_iaCle()) { st.dem = dem; return _iaPressePapiers(contenu, '📋 Demande copiée : collez-la dans l\'assistant, puis remplacez le texte de l\'étape 3 par sa réponse.'); }
+  const sus = _iaSuspects(neuf, new Set([...IA_MOTS_OK, ...(st.ok || [])]), new Set(st.ignores || []));
+  st.dem = dem;
+  if (st.relu !== st.txt || sus.length) {   // des données, ou un nom, que l'utilisateur n'a pas encore relus
+    _iaEnvoiOuvrir('synthese', contenu, 'mias', 1);
+    if (_iaEnvoi && _iaEnvoi.contenu === contenu) { _iaEnvoi.suspects = sus; _iaEnvoiVerifRender(); }
+    return;
+  }
+  st.encours = true; _iaClAjusterRender();
+  const e = await _iaEnvoyer({ sorte: 'synthese', contenu }, _iaCle());
+  st.encours = false;
+  const prix = _iaEnvoiNoter('synthese', e), echec = _iaEnvoiEchec(e);
+  if (echec) { if (_iaCl === st) _iaClAjusterRender(); return toast(`⚠️ ${echec}`, 'warn'); }
+  _iaClRecue(st, e.texte.trim());
+  toast(`↻ Nouvelle version de la synthèse${e.stop === 'max_tokens' ? ', COUPÉE (trop longue)' : ''} : « ‹ » rend la précédente. ${prix}`);
+}
+// Une réponse arrivée : une version de plus ; la demande faite est retenue pour les suivantes. Même fenêtre fermée.
+function _iaClRecue(st, t) {
+  _iaClVersion(st, st.rep);
+  const x = _iaRestaure(_iaNettoie(_iaClasseLire(t)), st.table).trim();
+  _iaClVersion(st, x); st.rep = x;
+  if (st.dem) { st.dits = [...(st.dits || []), st.dem]; st.dem = ''; const i = document.getElementById('mias-dem'); if (_iaCl === st && i) i.value = ''; }
+  if (_iaCl !== st) return;
+  document.getElementById('mias-rep').value = x; _iaClRestRender();
+}
+function synthClasseAjusterUI(id) {
+  const cls = getCls(), e = _synthClasseOf(cls).find(x => x.id === id), col = e && _chaleurMomentsTous(cls).find(c => _momentEst(cls, e, { type: c.type, date: c.date }));
+  if (!col) return toast('⚠️ Ce moment n\'existe plus dans le découpage de l\'année.', 'warn');
+  openSynthClasse(col.key);
+  document.getElementById('mias-ajuster')?.scrollIntoView({ block: 'center' });
 }
 // ── Dans 🏫 Vie de classe ── les synthèses rangées, la plus récente d'abord.
 // ✏️ Écrire / ✏️ Modifier (v1.76.2, l'utilisateur : « ajoute les boutons Modifier et Écrire ») : la synthèse de la classe
@@ -13078,7 +13278,7 @@ function _synthClasseSecHTML(cls) {
   const ligne = e => E && E.id === e.id
     ? `<div class="fi-j pf-ia"><div class="fi-j-h">${_escName(_synthClasseLabel(cls, e))}</div>${zone('sc-txt', e.texte)}${boutons}</div>`
     : `<div class="fi-j pf-ia"><div class="fi-j-h">${_escName(_synthClasseLabel(cls, e))} · rangée le ${_escName(_fmtDateFr(_todayYmd(new Date(e.ts || Date.now()))))}
-      <span class="fi-inc-act"><button class="btn btn-g btn-sm" onclick="synthClasseModifierUI('${_escJsAttr(e.id)}')" title="Corriger ce texte ici">✏️ Modifier</button> <button class="btn btn-g btn-sm" onclick="synthClasseCopierUI('${_escJsAttr(e.id)}')" title="Copier le texte (pour l'appréciation générale du bulletin, par exemple)">📋 Copier</button> <button class="btn btn-d btn-sm" onclick="synthClasseRetirerUI('${_escJsAttr(e.id)}')" title="Retirer cette synthèse (Ctrl+Z la rend)">🗑 Retirer</button></span></div>
+      <span class="fi-inc-act"><button class="btn btn-g btn-sm" onclick="synthClasseModifierUI('${_escJsAttr(e.id)}')" title="Corriger ce texte ici">✏️ Modifier</button> ${ia ? `<button class="btn btn-g btn-sm" onclick="synthClasseAjusterUI('${_escJsAttr(e.id)}')" title="Dire ce qui ne va pas : l'IA reprend ce texte">🤖 Ajuster…</button> ` : ''}<button class="btn btn-g btn-sm" onclick="synthClasseCopierUI('${_escJsAttr(e.id)}')" title="Copier le texte (pour l'appréciation générale du bulletin, par exemple)">📋 Copier</button> <button class="btn btn-d btn-sm" onclick="synthClasseRetirerUI('${_escJsAttr(e.id)}')" title="Retirer cette synthèse (Ctrl+Z la rend)">🗑 Retirer</button></span></div>
       <div class="fi-inc-txt">${_escName(e.texte)}</div></div>`;
   return `<div class="fi-sec"><h3>${ia ? '🤖 ' : ''}Synthèses de la classe${list.length ? ` <span class="fi-vide">(${list.length})</span>` : ''} ${ia ? `<button class="fi-plus" onclick="openSynthClasse()" title="Préparer une synthèse de la classe par une IA : les bilans des élèves sous des repères, les chiffres de la classe — relus avant de partir">+</button> ` : ''}<button class="btn btn-g btn-sm" onclick="synthClasseEcrireUI()" title="Écrire vous-même la synthèse de la classe pour un moment, sans IA">✏️ Écrire</button></h3>`
     + nouveau
@@ -13246,8 +13446,8 @@ const IA_ANCIENS = [
   { id: 'claude-opus-4-8', nom: 'Claude Opus 4.8', entree: 5, sortie: 25, relu: 0.1, vers: 'claude-opus-5-6' },
   { id: 'claude-sonnet-5', nom: 'Claude Sonnet 5', entree: 2, sortie: 10, relu: 0.1, vers: 'claude-sonnet-5-6' },
 ];
-const IA_SORTES = { eleve: 'un élève', lot: 'toute la classe', synthese: 'la synthèse de la classe', tons: 'le ton des avis des collègues', redac: 'un bilan à corriger ou reformuler', fiche: 'le bilan d\'une fiche de suivi', rg: 'les remarques générales du bulletin', rgr: 'une remarque à retoucher' };
-const IA_SORTES_COURT = { eleve: 'un élève', lot: 'la classe', synthese: 'synthèse classe', tons: 'ton des avis', redac: 'bilan retravaillé', fiche: 'fiche de suivi', rg: 'remarques bulletin', rgr: 'retouche' };
+const IA_SORTES = { eleve: 'un élève', lot: 'toute la classe', synthese: 'la synthèse de la classe', tons: 'le ton des avis des collègues', relec: 'la relecture des appréciations', redac: 'un bilan à corriger ou reformuler', fiche: 'le bilan d\'une fiche de suivi', rg: 'les remarques générales du bulletin', rgr: 'une remarque à retoucher' };
+const IA_SORTES_COURT = { eleve: 'un élève', lot: 'la classe', synthese: 'synthèse classe', tons: 'ton des avis', relec: 'relecture', redac: 'bilan retravaillé', fiche: 'fiche de suivi', rg: 'remarques bulletin', rgr: 'retouche' };
 // La réponse de toute la classe est IMPOSÉE dans la forme que `_iaLotLire` lit déjà.
 const IA_SCHEMA_LOT = { type: 'object', additionalProperties: false, required: ['syntheses'], properties: {
   syntheses: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['eleve', 'synthese'],
@@ -13332,7 +13532,8 @@ function _iaRequete(sorte, contenu, reg, cle) {
   if (sorte === 'lot') output_config.format = { type: 'json_schema', schema: IA_SCHEMA_LOT };
   if (sorte === 'rg' || sorte === 'rgr') output_config.format = { type: 'json_schema', schema: _rgSchema() };
   if (sorte === 'tons') output_config.format = { type: 'json_schema', schema: IA_SCHEMA_TONS };
-  const body = { model: m.id, max_tokens: ['lot', 'tons', 'rg'].includes(sorte) ? 32000 : sorte === 'rgr' ? 8000 : 16000, stream: true, output_config,
+  if (sorte === 'relec') output_config.format = { type: 'json_schema', schema: IA_SCHEMA_RELEC };
+  const body = { model: m.id, max_tokens: ['lot', 'tons', 'relec', 'rg'].includes(sorte) ? 32000 : sorte === 'rgr' ? 8000 : 16000, stream: true, output_config,
     messages: [{ role: 'user', content: _isPlainObj(contenu) ? contenu.message : String(contenu) }] };
   // La consigne et les règles, identiques d'une demande à l'autre : en tête. `garder` (un seul élève, donc d'autres retouches
   // probables) : le service les garde cinq minutes en cache. Pas pour la classe : l'écriture coûte 25 % de plus, rarement relue.
@@ -13349,7 +13550,7 @@ function _iaCout(modele, u) {
 // réflexion comprise. Une estimation qu'on annonce comme telle.
 function _iaEstime(sorte, contenu, modele, n) {
   const entree = Math.ceil(_iaContenuTexte(contenu).length / 3.2);
-  const sortie = sorte === 'lot' ? 2000 + 500 * Math.max(1, n || 1) : sorte === 'rg' ? 1500 + 300 * Math.max(1, n || 1) : sorte === 'rgr' ? 800 : sorte === 'tons' ? 2000 + Math.ceil(entree * 0.7) : 2500;
+  const sortie = sorte === 'lot' ? 2000 + 500 * Math.max(1, n || 1) : sorte === 'rg' ? 1500 + 300 * Math.max(1, n || 1) : sorte === 'rgr' ? 800 : sorte === 'tons' ? 2000 + Math.ceil(entree * 0.7) : sorte === 'relec' ? 2000 + Math.ceil(entree * 0.6) : 2500;
   return { entree, sortie, cout: _iaCout(modele, { entree, sortie }) };
 }
 function _iaDollars(x) { return !(x > 0) ? '0 $' : x < 0.01 ? 'moins de 0,01 $' : `${x.toFixed(2).replace('.', ',')} $`; }
@@ -13518,6 +13719,7 @@ async function iaEnvoiGoUI() {
   const cle = _iaCle();
   if (!cle) return toast('⚠️ Aucune clé d\'API sur ce poste.', 'warn');
   st.encours = true; _iaEnvoiBoutons();
+  if (st.origine === 'mias' && _iaCl) _iaCl.relu = _iaCl.txt;   // ces données ont été relues : un ajustement peut partir sans les remontrer
   const t0 = Date.now();
   let dernier = _iaFluxInit();
   _iaEnvoiProgres(dernier, t0);
@@ -13541,6 +13743,11 @@ async function iaEnvoiGoUI() {
     toast(r.avis ? `🎨 ${_pl(r.passages, 'passage')} surligné${r.passages > 1 ? 's' : ''} dans ${r.avis} avis${r.perdus ? ` (${r.perdus} extrait${r.perdus > 1 ? 's' : ''} non retrouvé${r.perdus > 1 ? 's' : ''} dans le texte)` : ''} — Ctrl+Z l'annule. ${prix}` : `⚠️ Réponse illisible : rien n'est surligné. ${prix}`, r.avis ? 'info' : 'warn');
     return;
   }
+  if (st.sorte === 'relec') {
+    const r = _relecAppliquer(_relecLot, e.texte.trim());
+    toast(r.avis ? `🔎 ${r.avis} texte${r.avis > 1 ? 's' : ''} relu${r.avis > 1 ? 's' : ''} : ${r.fautes ? _pl(r.fautes, 'faute') : 'aucune faute'}${r.perdus ? ` (${r.perdus} non retrouvée${r.perdus > 1 ? 's' : ''} dans le texte)` : ''} — Ctrl+Z l'annule. ${prix}` : `⚠️ Réponse illisible : rien n'est noté. ${prix}`, r.avis ? 'info' : 'warn');
+    return;
+  }
   if (st.origine === 'mrg') return _rgReponse(e.texte.trim(), st.rg, prix, e.stop === 'max_tokens');
   _iaReponseVers(st.origine, e.texte.trim());
   toast(`🤖 Réponse reçue${e.stop === 'max_tokens' ? ' — COUPÉE (trop longue) : redemandez, ou complétez à la main' : ''} : relisez-la (étape 3) avant de la ranger. ${prix}`, e.stop === 'max_tokens' ? 'warn' : 'info');
@@ -13549,6 +13756,7 @@ async function iaEnvoiGoUI() {
 function _iaReponseVers(origine, t) {
   const ta = document.getElementById(origine + '-rep');
   if (!ta) return;
+  if (origine === 'mias' && _iaCl) { _iaClRecue(_iaCl, t); try { ta.scrollIntoView({ block: 'center' }); } catch (_) {} return; }
   ta.value = t;
   if (origine === 'mia') iaReponseSaisie();
   else if (origine === 'miac') { if (_iaLot) { _iaLot.rep = t; _iaLotRevueRender(); } }
@@ -13565,9 +13773,9 @@ function _iaApiLigneHTML() {
   const neuf = _iaVeilleLire().neufs.find(n => n.id !== m.id && m.id.startsWith(`claude-${n.ligne}-`));
   return `📤 ${_escName(m.nom)}${neuf ? ` · 🆕 <button type="button" class="ia-b" onclick="iaVersReglageUI()">${_escName(_iaCourt(neuf.nom))} est sorti</button>` : ''} · clé ${_escName(_iaCleMasquee(cle))}${dern ? ` · dernier envoi ≈ ${_iaDollars(dern.cout)}` : ''} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(j).cout)} · <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">crédit restant ↗</a>`;
 }
-function _iaApiLigneMaj() { for (const id of ['mia-api', 'miac-api', 'mias-api', 'mir-api', 'mif-api', 'mrg-api']) { const b = document.getElementById(id); if (b) b.innerHTML = _iaApiLigneHTML(); } }
+function _iaApiLigneMaj() { for (const id of ['mia-api', 'miac-api', 'mias-api', 'mir-api', 'mif-api', 'mrg-api', 'mrelec-api']) { const b = document.getElementById(id); if (b) b.innerHTML = _iaApiLigneHTML(); } }
 function iaVersReglageUI() {
-  for (const id of ['miaenv', 'mrg', 'mif', 'mir', 'mias', 'miac', 'mia']) { const m = document.getElementById(id); if (m && m.classList.contains('on')) closeMod2(id); }
+  for (const id of ['miaenv', 'mrelec', 'mrg', 'mif', 'mir', 'mias', 'miac', 'mia']) { const m = document.getElementById(id); if (m && m.classList.contains('on')) closeMod2(id); }
   openDonnees('ia');
 }
 // ═══════════════════════════════════════════════════════════════════════════
@@ -14570,39 +14778,41 @@ function tonsAnalyserUI(campId, tout) {
 }
 // La vérification de la fenêtre d'envoi, pour les avis : un mot à majuscule que l'app ne connaît pas, à masquer.
 function _iaEnvoiVerifRender() {
-  const b = document.getElementById('miaenv-verif'), st = _tonsLot;
+  const b = document.getElementById('miaenv-verif'), st = _iaEnvoiLot();
   if (!b) return;
   // Une retouche (v1.104.0) : les mots à vérifier de ce qui n'a pas encore été relu (la remarque, la demande).
   if (_iaEnvoi && _iaEnvoi.sorte === 'rgr') { const l = _iaEnvoi.suspects || []; b.innerHTML = l.length ? `<div class="ia-vl"><span class="ia-vt">À vérifier dans la remarque et la demande</span>${l.map(x => `<span class="ia-chip s">${_escName(x.mot)}</span>`).join('')}<span class="tb-hint">Un nom de personne ? Annulez et changez votre texte.</span></div>` : ''; return; }
-  if (!_iaEnvoi || _iaEnvoi.sorte !== 'tons' || !st) { b.innerHTML = ''; return; }
+  if (!_iaEnvoi || !st) { b.innerHTML = ''; return; }
   const ign = new Set(st.ignores), tout = st.json.avis.map(a => a.texte).join('\n'), sus = [..._iaSuspects(tout, new Set([...st.ok, ...ign])), ..._iaCommuns(tout, S.classes[st.cid] ? _iaPersonnes(S.classes[st.cid], null, {}) : [], ign)];
   st.suspects = sus;
   b.innerHTML = `<div class="ia-vl"><span class="ia-vt">À vérifier</span>${sus.length ? sus.map((x, i) => `<span class="ia-chip s">${_escName(x.mot)} <button type="button" class="ia-b ia-bp" onclick="iaEnvoiMasquerUI(${i})">masquer</button> <button type="button" class="ia-b" onclick="iaEnvoiIgnorerUI(${i})">laisser</button></span>`).join('') : '<span class="ia-ok">aucun mot à majuscule inconnu en milieu de phrase</span>'}</div>`;
 }
+// Le lot de textes qui part (le ton des avis, ou leur relecture) ; null pour les autres envois.
+function _iaEnvoiLot() { return !_iaEnvoi ? null : _iaEnvoi.sorte === 'tons' ? _tonsLot : _iaEnvoi.sorte === 'relec' ? _relecLot : null; }
 function _iaEnvoiTonsMaj() {
-  const st = _tonsLot;
+  const st = _iaEnvoiLot();
   _iaEnvoi.contenu = JSON.stringify(st.json, null, 2);
   document.getElementById('miaenv-txt').value = _iaEnvoi.contenu;
   document.getElementById('miaenv-ok').checked = false;   // le texte a changé : on le relit
   _iaEnvoiBoutons(); _iaEnvoiVerifRender();
 }
 function iaEnvoiMasquerUI(i) {
-  const st = _tonsLot, x = st && st.suspects && st.suspects[i];
+  const st = _iaEnvoiLot(), x = st && st.suspects && st.suspects[i];
   if (!x || !_iaEnvoi || _iaEnvoi.encours) return;
   const pers = [{ id: 'm:' + _iaPlie(x.mot), famille: '[Nom {n}]', retour: x.mot, formes: [x.mot], force: true }];
-  for (const a of st.json.avis) { const r = _iaPseudo(a.texte, { personnes: pers }, st.table); a.texte = r.texte; st.table = r.table; }
+  st.json.avis.forEach((a, i) => { const h = st.table ? st : st.items[i], r = _iaPseudo(a.texte, { personnes: pers }, h.table); a.texte = r.texte; h.table = r.table; });   // une table commune, ou une par texte
   _iaEnvoiTonsMaj();
 }
-function iaEnvoiIgnorerUI(i) { const st = _tonsLot, x = st && st.suspects && st.suspects[i]; if (!x) return; st.ignores.push(_iaPlie(x.mot)); _iaEnvoiVerifRender(); }
+function iaEnvoiIgnorerUI(i) { const st = _iaEnvoiLot(), x = st && st.suspects && st.suspects[i]; if (!x) return; st.ignores.push(_iaPlie(x.mot)); _iaEnvoiVerifRender(); }
 // La réponse → [{ id, passages }] — pur, tolérant (préambule, bloc de code).
-function _tonsLire(t) {
+function _tonsLire(t, champ = 'passages') {
   let x = String(t ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
   const i = x.indexOf('{'), j = x.indexOf('[');
   if (i < 0 && j < 0) return [];
   x = x.slice(i < 0 ? j : j < 0 ? i : Math.min(i, j));
   let o = null; try { o = JSON.parse(x); } catch (_) { return []; }
   const r = Array.isArray(o) ? o : _isPlainObj(o) ? o.resultats : null;
-  return Array.isArray(r) ? r.filter(e => _isPlainObj(e) && Array.isArray(e.passages)) : [];
+  return Array.isArray(r) ? r.filter(e => _isPlainObj(e) && Array.isArray(e[champ])) : [];
 }
 // Pur : un extrait retrouvé dans le texte d'origine (à partir de `depuis`, sinon n'importe où) → [d, f] ou null.
 // Souple sur les espaces, les apostrophes et la casse (un nom remis peut différer d'écriture).
@@ -14660,6 +14870,350 @@ function _tonsAppliquer(st, reponse) {
   save();
   out.avis = ecrits.length;
   _tonsRedessine();
+  return out;
+}
+// ═══════════════════════════════════════════════════════════════════════════
+// 🔎 RELECTURE DES APPRÉCIATIONS (v1.109.0) — l'utilisateur : « vérifier l'orthographe, la grammaire et les prénoms de
+// l'ensemble des remarques du bulletin des collègues, afin de préparer une liste de mails avec objet et contenu mis en
+// forme, que je puisse copier-coller ; ou alors pour que je les corrige moi-même si c'est pas grand-chose ».
+//  · Les PRÉNOMS se vérifient ICI, sans IA et sans rien envoyer (`_relecPrenoms`) : Claude ne les voit jamais, ils partent
+//    remplacés par des repères. Mal écrit → la bonne écriture ; prénom d'un AUTRE élève de la classe → une question.
+//  · L'orthographe et la grammaire : Claude, par l'API, avec la même dernière vérification que le ton des avis. Il reçoit en
+//    plus « fille » ou « garçon », sans quoi il ne verrait pas une faute d'accord.
+//  · Rangé sur la feuille : `camp.relec[sid][did][colonne] = { h, vu?, f: [{ d, f, c, t, n? }], off? }` — d, f : positions,
+//    c : la correction, t : le genre de faute, off : les points écartés (« d-f »). `h` : texte réécrit = tout est à refaire.
+//  · ⚠️ L'app ne corrige PAS son propre texte : la source est le bulletin (ou la feuille) ; corrigé là-bas, il se réimporte.
+// ═══════════════════════════════════════════════════════════════════════════
+const RELEC_TYPES = { orthographe: 'orthographe', accord: 'accord', conjugaison: 'conjugaison', grammaire: 'grammaire', ponctuation: 'ponctuation', mot: 'mot oublié ou en trop', prenom: 'prénom', autre: 'prénom d\'un autre élève' };
+const _RELEC_TYPES_IA = ['orthographe', 'accord', 'conjugaison', 'grammaire', 'ponctuation', 'mot'];
+const _RELEC_DEBUTS = new Set('elle elles il ils dans bien bons bonnes tres trop mais avec peut sans sous pour plus moins tout tous toute toutes leur leurs cette ces son ses sa mon une des les que qui quoi quel quelle manque reste doit fait vise tenir continue poursuis attention resultats travail serieux ensemble semestre trimestre eleve classe'.split(' '));
+// Pur : l'écart entre deux mots, une inversion de deux lettres comptant pour une (« Lcuas »).
+function _relecEcart(a, b) {
+  const D = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) D[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) D[i][j] = Math.min(D[i][j], D[i - 2][j - 2] + 1);
+  }
+  return D[a.length][b.length];
+}
+// Pur : les prénoms douteux d'une appréciation → [{ d, f, c, t: 'prenom' | 'autre', n }]. `courants` : les mots écrits en
+// minuscules ailleurs dans la feuille (un début de phrase qui ressemble au prénom n'est pas une faute).
+function _relecPrenoms(stu, camarades, texte, courants) {
+  const t = String(texte ?? ''), mots = [...t.matchAll(/\p{L}+/gu)].map(m => ({ d: m.index, f: m.index + m[0].length })), out = [], pris = [];
+  const parts = s => String(s || '').normalize('NFC').trim().split(/[\s-]+/).filter(Boolean), colle = s => _iaPlie(parts(s).join(''));
+  const nomDe = new Set(parts(stu.nom).map(_iaPlie)), moi = colle(stu.prenom);
+  const gens = [{ p: stu, moi: true }, ...camarades.filter(c => colle(c.prenom) && colle(c.prenom) !== moi).map(p => ({ p }))].filter(g => moi || !g.moi)
+    .map(g => ({ ...g, k: colle(g.p.prenom), n: parts(g.p.prenom).length })).sort((a, b) => b.n - a.n || (b.moi ? 1 : 0) - (a.moi ? 1 : 0));
+  const accents = s => [...s.normalize('NFD')].filter(c => /\p{M}/u.test(c)).length, libre = (d, f) => !pris.some(([x, y]) => d < y && f > x);
+  const debut = d => { const a = t.slice(0, d).replace(/[ \t\u00a0"«]+$/, ''); return !a || /[\n.!?:;…–—-]$/.test(a); };
+  const fenetres = n => mots.map((m, i) => {
+    const fin = mots[i + n - 1]; if (!fin) return null;
+    for (let j = i; j < i + n - 1; j++) if (!/^[\s-]$/.test(t.slice(mots[j].f, mots[j + 1].d))) return null;
+    if (/[-\p{L}\p{N}]$/u.test(t.slice(0, m.d)) || /^-\p{L}/u.test(t.slice(fin.f))) return null;   // un morceau de « Jean-Luc »
+    if (/(?:^|[^\p{L}])(?:M\.|MM\.|Mr\.?|Mme\.?|Mmes|Mlle\.?|Madame|Monsieur)\s+$/u.test(t.slice(0, m.d))) return null;   // un adulte
+    const w = t.slice(m.d, fin.f).normalize('NFC');
+    return { d: m.d, f: fin.f, w, k: _iaPlie(w.replace(/[\s-]+/g, '')), maj: /^\p{Lu}/u.test(w) };
+  }).filter(Boolean);
+  for (const g of gens) for (const x of fenetres(g.n)) {
+    if (x.k !== g.k || !libre(x.d, x.f)) continue;
+    const commun = IA_MOTS_COMMUNS.has(x.k) && (!x.maj || debut(x.d));
+    if (commun) continue;
+    if (!g.moi) { if (!x.maj || nomDe.has(x.k) || (debut(x.d) && courants && courants.has(x.k))) continue; pris.push([x.d, x.f]); out.push({ d: x.d, f: x.f, c: '', t: 'autre', n: '' }); continue; }
+    pris.push([x.d, x.f]);
+    const bon = String(stu.prenom).normalize('NFC').trim().replace(/\s+/g, ' '), caps = x.w === x.w.toUpperCase() && x.w.length > 1;
+    if (x.w === bon || accents(x.w) > accents(bon)) continue;
+    if (caps || bon === bon.toUpperCase()) { if (x.w.replace(/\p{L}+/gu, '') === bon.replace(/\p{L}+/gu, '')) continue; }
+    out.push({ d: x.d, f: x.f, c: caps ? bon.toUpperCase() : bon, t: 'prenom', n: '' });
+  }
+  const max = moi.length >= 7 ? 2 : moi.length >= 4 ? 1 : 0;
+  if (max) for (const x of fenetres(parts(stu.prenom).length)) {
+    if (!x.maj || !libre(x.d, x.f) || Math.abs(x.k.length - moi.length) > max || nomDe.has(x.k)) continue;
+    if (IA_MOTS_OK.has(x.k) || IA_MOTS_COMMUNS.has(x.k) || _RELEC_DEBUTS.has(x.k) || (courants && courants.has(x.k))) continue;
+    if (_relecEcart(x.k, moi) <= max) { pris.push([x.d, x.f]); out.push({ d: x.d, f: x.f, c: String(stu.prenom).trim(), t: 'prenom', n: '' }); }
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+function _relecCourants(camp) {
+  const r = new Set();
+  for (const o of Object.values(camp.avis || {})) for (const a of Object.values(o || {})) for (const t of Object.values(a || {})) if (typeof t === 'string') for (const m of t.matchAll(/(?<!\p{L})\p{Ll}\p{L}*/gu)) r.add(_iaPlie(m[0]));
+  return r;
+}
+function _relecEntree(camp, sid, did, k, texte) {
+  const e = _isPlainObj(camp.relec) ? camp.relec[sid]?.[did]?.[k] : null;
+  return _isPlainObj(e) && e.h === _tonHash(texte) ? e : null;
+}
+// Toutes les appréciations de la feuille, avec leurs points : [{ sid, did, k, texte, vu, pts: [{ d, f, c, t, n, cle, on }] }].
+function _relecTout(cls, camp) {
+  const r = [], cols = _avisCols(camp), courants = _relecCourants(camp), classe = (cls.eleves || []).map(id => S.eleves[id]).filter(_isPlainObj);
+  for (const d of camp.disciplines) for (const stu of _avisEleves(cls, camp)) for (const c of cols) {
+    const texte = camp.avis?.[stu.id]?.[d.id]?.[c.key];
+    if (typeof texte !== 'string' || !texte.trim()) continue;
+    const e = _relecEntree(camp, stu.id, d.id, c.key, texte);
+    r.push({ sid: stu.id, did: d.id, k: c.key, rubrique: cols.length > 1 ? c.label : '', texte, vu: !!e?.vu, pts: _relecPoints(e, texte, _relecPrenoms(stu, classe.filter(x => x.id !== stu.id), texte, courants)) });
+  }
+  // Les remarques sur la CLASSE entière, de la même période : ni élève ni prénom à vérifier.
+  for (const l of _relecClasse(cls, camp)) {
+    const e = _relecEntree(camp, 'classe', l.cle, 't', l.texte);
+    r.push({ sid: 'classe', did: l.cle, k: 't', profs: l.profs, disc: _bullMatLabel(l.mat), rubrique: '', texte: l.texte, vu: !!e?.vu, pts: _relecPoints(e, l.texte, []) });
+  }
+  return r;
+}
+function _relecClasse(cls, camp) {
+  const e = camp.source === 'bulletin' ? _remClasseDe(cls, { type: 'conseil', date: camp.cible }) : null;
+  return e ? e.lignes.map(l => ({ ...l, cle: _iaPlie(`${l.mat}|${l.groupe}`) })) : [];
+}
+function _relecTexteDe(camp, sid, did, k) { return sid === 'classe' ? _relecClasse(S.classes[_campCid(camp)], camp).find(l => l.cle === did)?.texte : camp.avis?.[sid]?.[did]?.[k]; }
+// Pur : les points d'une entrée rangée, vérifiés, ajoutés à ceux des prénoms ; `on` : pas écarté.
+function _relecPoints(e, texte, pts) {
+  const off = new Set(Array.isArray(e?.off) ? e.off : []), n = texte.length;
+  for (const x of Array.isArray(e?.f) ? e.f : []) if (_isPlainObj(x) && Number.isInteger(x.d) && Number.isInteger(x.f) && x.d >= 0 && x.f <= n && x.f > x.d && typeof x.c === 'string' && !pts.some(p => p.d < x.f && x.d < p.f))
+    pts.push({ d: x.d, f: x.f, c: x.c, t: Object.prototype.hasOwnProperty.call(RELEC_TYPES, x.t) ? x.t : 'orthographe', n: typeof x.n === 'string' ? x.n : '' });
+  return pts.sort((a, b) => a.d - b.d).map(p => ({ ...p, cle: `${p.d}-${p.f}`, on: !off.has(`${p.d}-${p.f}`) }));
+}
+// Pur : le texte, ses points retenus corrigés. Un prénom d'un autre élève reste : c'est une question, pas une correction.
+function _relecCorrige(texte, pts) {
+  let t = String(texte);
+  for (const p of pts.filter(x => x.on && x.t !== 'autre').sort((a, b) => b.d - a.d)) t = t.slice(0, p.d) + p.c + t.slice(p.f);
+  return t;
+}
+// Pur : le passage dans sa phrase : [avant, faute, après], coupés à un mot.
+function _relecContexte(texte, p) {
+  let a = texte.slice(Math.max(0, p.d - 45), p.d), b = texte.slice(p.f, p.f + 45);
+  if (p.d > 45) a = '…' + a.replace(/^\S*\s/, '');
+  if (p.f + 45 < texte.length) b = b.replace(/\s\S*$/, '') + '…';
+  return [a, texte.slice(p.d, p.f), b].map(x => x.replace(/\s*\n\s*/g, ' '));
+}
+function _relecQui(sid) { const s = S.eleves[sid]; return s ? `${s.nom} ${s.prenom}` : sid === 'classe' ? 'Remarque sur la classe' : ''; }
+// Par collègue : une même personne (ou une même équipe) = un seul message, toutes ses matières ensemble.
+function _relecGroupes(cls, camp) {
+  const m = new Map(), sans = s => _iaPlie(String(s || '').replace(_IA_CIV, '')).replace(/\s+/g, ' ').trim(), pp = sans(typeof _prefs().avisNom === 'string' ? _prefs().avisNom : '');
+  const tout = _relecTout(cls, camp);
+  const met = (qui, nom, L) => {
+    if (!L.length) return;
+    const profs = String(qui || '').trim(), k = sans(profs) || 'd:' + _iaPlie(nom);
+    if (!m.has(k)) m.set(k, { k, profs, moi: !!pp && k === pp, discs: [], avis: [] });
+    const g = m.get(k);
+    if (!g.discs.some(x => _iaPlie(x) === _iaPlie(nom))) g.discs.push(nom);
+    g.avis.push(...L.map(x => ({ ...x, disc: nom })));
+  };
+  for (const d of camp.disciplines) met(d.profs, d.nom, tout.filter(x => x.did === d.id && x.sid !== 'classe'));
+  for (const x of tout.filter(y => y.sid === 'classe')) met(x.profs, x.disc, [x]);
+  return [...m.values()].map(g => ({ ...g, n: g.avis.reduce((s, a) => s + a.pts.filter(p => p.on).length, 0), tous: g.avis.reduce((s, a) => s + a.pts.length, 0) }));
+}
+// ── Le message à un collègue ──
+function _relecQuoi(cls, camp) {
+  const p = _avisPeriode(cls, camp), per = p ? ` (${p.label})` : '';
+  return camp.source === 'bulletin' ? { quoi: `les appréciations du bulletin de la ${cls.nom}${per}`, objet: `Appréciations du bulletin de la ${cls.nom}`, ou: 'dans Mon Bureau Numérique' }
+    : { quoi: `les avis sur les élèves de la ${cls.nom}${per}`, objet: `Avis sur les élèves de la ${cls.nom}`, ou: 'dans la feuille' };
+}
+function _relecObjet(cls, camp, g) { return `${_relecQuoi(cls, camp).objet} : ${_pl(g.n, 'point')} à vérifier (${g.discs.join(', ')})`.replace(/\s+/g, ' ').slice(0, 250); }
+// Le message, en morceaux : { p } un paragraphe, { l } une liste ; gras entre ** (posés ici, jamais lus dans une donnée).
+function _relecMorceaux(cls, camp, g) {
+  const q = _relecQuoi(cls, camp), l = [];
+  for (const a of g.avis) {
+    const pts = a.pts.filter(p => p.on);
+    for (const p of pts) {
+      const [av, x, ap] = _relecContexte(a.texte, p), eux = [a.rubrique, g.discs.length > 1 ? a.disc : ''].filter(Boolean).join(', ');
+      l.push([{ g: _relecQui(a.sid) }, { t: `${eux ? ` (${eux})` : ''} : « ${av}` }, { g: x }, { t: `${ap} » ` }, ...(p.t === 'autre' ? [{ t: '— c\'est le prénom d\'un autre élève de la classe : est-ce bien la bonne appréciation ?' }]
+        : [{ t: '→ ' }, { g: p.c || '(à retirer)' }, { t: ` (${p.n || RELEC_TYPES[p.t]})` }])]);
+    }
+  }
+  return [{ p: [{ t: 'Bonjour,' }] }, { p: [{ t: `En relisant ${q.quoi}, j'ai relevé ${g.n > 1 ? 'quelques points' : 'un point'} à vérifier en ` }, { g: g.discs.join(', ') }, { t: ' :' }] }, { l },
+    { p: [{ t: `Pourriez-vous ${g.n > 1 ? 'les' : 'le'} reprendre ${q.ou} avant ${_avisObjectif(cls, camp).long.replace(/ (?:du|\().*$/, '')} ?` }] }, { p: [{ t: 'Merci d\'avance,\nBien cordialement,' }] }];
+}
+function _relecSignature(cls, camp) {
+  const v = _avisMsgVals(cls, camp);
+  return _avisMsgModele('signature', _avisMsgReglages(camp).moment).split('\n').map(l => { const x = l.replace(_AVIS_REPERE_RE, (y, c) => v[c] || ''); return l.trim() && !x.replace(/\*\*/g, '').trim() ? null : x.replace(/\*\*/g, ''); }).filter(x => x !== null).join('\n');
+}
+function _relecMessage(cls, camp, g) {
+  const t = L => L.map(x => x.g ?? x.t).join(''), sig = _avisSignatureHtml();
+  return [..._relecMorceaux(cls, camp, g).map(m => m.p ? t(m.p) : m.l.map(x => '– ' + t(x)).join('\n')), sig ? _htmlTexte(sig) : _relecSignature(cls, camp)].join('\n\n') + '\n';
+}
+function _relecMessageRiche(cls, camp, g) {
+  const h = L => L.map(x => x.g !== undefined ? `<b>${_escName(x.g)}</b>` : _escName(x.t).replace(/\n/g, '<br>')).join(''), p = x => `<p style="margin:0 0 .8em">${x}</p>`, sig = _avisSignatureHtml();
+  return _relecMorceaux(cls, camp, g).map(m => m.p ? p(h(m.p)) : `<ul style="margin:.3em 0 .8em 1.4em;padding:0">${m.l.map(x => `<li style="margin-bottom:.4em">${h(x)}</li>`).join('')}</ul>`).join('')
+    + (sig ? `<div style="margin-top:.4em">${_htmlSur(sig)}</div>` : p(_escName(_relecSignature(cls, camp)).replace(/\n/g, '<br>')));
+}
+// ── La fenêtre ──
+let _relec = null;      // { cid, campId, copies: Set } — la feuille ouverte, et les messages déjà copiés
+let _relecLot = null;   // la vérification en route (même forme que `_tonsLot`, un repère par texte)
+function _relecCamp() { return _relec ? _avisMap(_relec.cid)?.[_relec.campId] || null : null; }
+function _relecBlocHTML(cls, camp) {
+  const L = _relecTout(cls, camp);
+  if (!L.length) return '';
+  const n = L.reduce((s, a) => s + a.pts.filter(p => p.on).length, 0), vus = L.filter(a => a.vu).length;
+  return `<div class="ton-bloc"><strong>🔎 Relecture</strong> <span class="tb-hint">orthographe, grammaire et prénoms · ${n ? `${_pl(n, 'point')} à vérifier` : 'rien à signaler'}${_iaOn() ? ` · ${vus} ${camp.source === 'bulletin' ? 'appréciations relues' : 'avis relus'} par Claude sur ${L.length}` : ''}</span>
+    <div class="ia-row"><button class="btn btn-s btn-sm" onclick="openRelec('${_escJsAttr(camp.id)}')" title="Les points à corriger, collègue par collègue, avec un message prêt à copier pour chacun">🔎 Relire et préparer les messages…</button></div></div>`;
+}
+function openRelec(campId) {
+  const cls = _avisCls(), camp = cls && _avisMap(cls.id)?.[campId];
+  if (!camp) return;
+  if (!_relec || _relec.campId !== campId || _relec.cid !== cls.id) _relec = { cid: cls.id, campId, copies: new Set() };
+  _relecRender();
+  openMod('mrelec');
+}
+function _relecRender() {
+  const box = document.getElementById('mrelec-body'), camp = _relecCamp(), cls = _relec && S.classes[_relec.cid];
+  if (!box) return;
+  if (!camp || !cls) { box.innerHTML = '<p class="tb-hint">Cette feuille n\'existe plus.</p>'; return; }
+  const G = _relecGroupes(cls, camp), avis = G.flatMap(g => g.avis), reste = avis.filter(a => !a.vu).length, id = _escJsAttr(camp.id);
+  const ouverts = new Set([...box.querySelectorAll('details[data-g][open]')].map(d => d.dataset.g)), haut = box.querySelector('.rc-body')?.scrollTop || 0;
+  const ligne = (a, p) => { const [av, x, ap] = _relecContexte(a.texte, p), ref = `'${_escJsAttr(a.sid)}','${_escJsAttr(a.did)}','${_escJsAttr(a.k)}'`;
+    return `<label class="rc-l"><input type="checkbox"${p.on ? ' checked' : ''} onchange="relecCocheUI(${ref},'${p.cle}',this.checked)"> <span>${_escName(av)}<mark class="rl-f">${_escName(x)}</mark>${_escName(ap)} ${p.t === 'autre' ? '<span class="tb-hint">— prénom d\'un autre élève : est-ce la bonne appréciation ?</span>'
+      : `→ <strong>${_escName(p.c || '(à retirer)')}</strong> <span class="tb-hint">${_escName(p.n || RELEC_TYPES[p.t])}</span>`}</span></label>`; };
+  const bloc = (g, i) => { const plusieurs = g.discs.length > 1;
+    const L = g.avis.filter(a => a.pts.length).map(a => { const qui = _relecQui(a.sid), corr = a.pts.some(p => p.on && p.t !== 'autre');
+      return `<div class="rl-av"><div class="rl-h"><strong>${_escName(qui)}</strong>${a.rubrique || plusieurs ? ` <span class="tb-hint">${_escName([plusieurs ? a.disc : '', a.rubrique].filter(Boolean).join(' · '))}</span>` : ''}${corr
+        ? `<button type="button" class="ia-b" onclick="relecCopierTexteUI('${_escJsAttr(a.sid)}','${_escJsAttr(a.did)}','${_escJsAttr(a.k)}')" title="Pour corriger vous-même : le texte entier, corrigé, à coller à la place de l'ancien">📋 Texte corrigé</button>` : ''}</div>${a.pts.map(p => ligne(a, p)).join('')}</div>`; }).join('');
+    const msg = !g.n || g.moi ? '' : `<div class="ia-row"><button class="btn btn-s btn-sm" onclick="relecCopierUI(${i},'objet')">📋 Copier l'objet</button><button class="btn btn-p btn-sm" onclick="relecCopierUI(${i},'message')" title="Gras et liste gardés au collage dans un courriel">📋 Copier le message</button>${_relec.copies.has(g.k) ? '<span class="ia-ok">✓ message copié</span>' : ''}</div>
+      <details data-g="m${_escAttr(g.k)}"${ouverts.has('m' + g.k) ? ' open' : ''}><summary>✉️ Voir le message</summary><div class="av-objet"><strong>Objet :</strong> <span id="mrelec-objet-${i}">${_escName(_relecObjet(cls, camp, g))}</span></div><div class="av-msg-riche" id="mrelec-msg-${i}">${_relecMessageRiche(cls, camp, g)}</div></details>`;
+    return `<section class="rc-sec rl-g"><h3>${_escName(g.profs || g.discs.join(', '))} <span class="tb-hint">${g.profs ? _escName(g.discs.join(', ')) + ' · ' : ''}${_pl(g.n, 'point')}${g.tous > g.n ? `, ${g.tous - g.n} écarté${g.tous - g.n > 1 ? 's' : ''}` : ''}</span></h3>${g.moi ? '<p class="tb-hint">Vos propres appréciations : pas de message, à corriger directement.</p>' : ''}${L}${msg}</section>`; };
+  const net = G.filter(g => !g.tous), sansProf = G.some(g => g.tous && !g.profs);
+  box.innerHTML = `<div class="tb-hint" style="margin-bottom:8px">Décochez ce qui n'est pas une faute. Ensuite, au choix : <strong>le message</strong>, à coller dans un courriel au collègue, ou <strong>le texte corrigé</strong>, à coller vous-même à la place de l'ancien. L'app ne modifie pas ${camp.source === 'bulletin' ? 'le bulletin : une fois corrigé dans Mon Bureau Numérique, réimportez-le' : 'la feuille : une fois corrigée, relisez-la'}.</div>
+    ${_iaOn() ? `<div class="ia-row" style="margin-bottom:8px"><button class="btn ${reste ? 'btn-p' : 'btn-g'} btn-sm" onclick="relecVerifierUI('${id}', false)"${reste ? '' : ' disabled'} title="Orthographe, accords, conjugaison, grammaire — vous verrez une dernière fois tout ce qui part">🔎 Vérifier l'orthographe avec Claude${reste ? ` (${reste})` : ''}…</button>${avis.length > reste ? `<button class="btn btn-g btn-sm" onclick="relecVerifierUI('${id}', true)">↺ Tout revérifier…</button>` : ''}<span class="tb-hint">${avis.length - reste} sur ${avis.length} relu${avis.length - reste > 1 ? 's' : ''} · les prénoms, eux, sont vérifiés ici, sans rien envoyer</span></div><div class="tb-hint" id="mrelec-api" style="margin-bottom:8px">${_iaApiLigneHTML()}</div>`
+      : '<div class="tb-hint" style="margin-bottom:8px">Seuls les prénoms sont vérifiés : l\'orthographe demande les fonctions d\'IA (💾 Données ▸ 🤖 Intelligence artificielle).</div>'}
+    <div class="rc-body">${G.map((g, i) => g.tous ? bloc(g, i) : '').join('') || `<p class="pf-empty">${reste && _iaOn() ? 'Aucun prénom douteux. L\'orthographe reste à vérifier.' : 'Rien à signaler.'}</p>`}
+      ${net.length && net.length < G.length ? `<p class="tb-hint">Rien à signaler : ${net.map(g => _escName(g.discs.join(', '))).join(' · ')}.</p>` : ''}
+      ${sansProf ? '<p class="tb-hint">Il manque des noms de professeurs : ils se règlent dans 💾 Données ▸ Disciplines et matières.</p>' : ''}</div>
+    <div class="ma"><button class="btn btn-g" onclick="closeMod2('mrelec')">Fermer</button></div>`;
+  const rb = box.querySelector('.rc-body'); if (rb && haut) rb.scrollTop = haut;
+}
+function _relecEcrire(camp, sid, did, k, e) {
+  if (!_isPlainObj(camp.relec)) camp.relec = {};
+  const a = camp.relec[sid] = _isPlainObj(camp.relec[sid]) ? camp.relec[sid] : {}, b = a[did] = _isPlainObj(a[did]) ? a[did] : {};
+  b[k] = e;
+}
+function relecCocheUI(sid, did, k, cle, on) {
+  const camp = _relecCamp(), texte = camp && _relecTexteDe(camp, sid, did, k);
+  if (typeof texte !== 'string') return;
+  const e = _relecEntree(camp, sid, did, k, texte) || { h: _tonHash(texte), f: [] }, off = new Set(Array.isArray(e.off) ? e.off : []);
+  if (on === !off.has(cle)) return;
+  pushUndo();
+  if (on) off.delete(cle); else off.add(cle);
+  const neuf = { ...e }; if (off.size) neuf.off = [...off]; else delete neuf.off;
+  _relecEcrire(camp, sid, did, k, neuf); save();
+  _relec.copies.clear(); _relecRedessine();
+}
+function _relecRedessine() {
+  if (document.getElementById('mrelec')?.classList.contains('on')) { const i = document.activeElement?.closest?.('.rc-l'), n = i ? [...document.querySelectorAll('#mrelec .rc-l')].indexOf(i) : -1; _relecRender(); if (n >= 0) document.querySelectorAll('#mrelec .rc-l input')[n]?.focus({ preventScroll: true }); }
+  if (document.getElementById('tab-avis')?.classList.contains('on')) try { renderAvisTab(); } catch (_) {}
+}
+function relecCopierUI(i, quoi) {
+  const cls = _relec && S.classes[_relec.cid], camp = _relecCamp(), g = cls && camp && _relecGroupes(cls, camp)[i];
+  if (!g) return;
+  const el = () => { const x = document.getElementById(`mrelec-${quoi === 'objet' ? 'objet' : 'msg'}-${i}`), d = x && x.closest('details'); if (d) d.open = true; return x; };
+  if (quoi === 'objet') return _copierRiche(_relecObjet(cls, camp, g), '', el, '📋 Objet copié.');
+  return _copierRiche(_relecMessage(cls, camp, g), _relecMessageRiche(cls, camp, g), el, `📋 Message copié${g.profs ? ` pour ${g.profs}` : ''} : collez-le dans un courriel.`).then(ok => { if (ok) { _relec.copies.add(g.k); _relecRender(); } });
+}
+function relecCopierTexteUI(sid, did, k) {
+  const cls = _relec && S.classes[_relec.cid], camp = _relecCamp(), a = cls && camp && _relecTout(cls, camp).find(x => x.sid === sid && x.did === did && x.k === k);
+  if (a) _copierRiche(_relecCorrige(a.texte, a.pts), '', null, '📋 Texte corrigé copié : collez-le à la place de l\'ancien.');
+}
+// Copie un texte, avec sa mise en forme si `html` ; sinon sélectionne `el()` pour un Ctrl+C. → copié ?
+async function _copierRiche(texte, html, el, ok) {
+  try {
+    if (!html) { await navigator.clipboard.writeText(texte); toast(ok); return true; }
+    if (typeof ClipboardItem === 'function' && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([`<div style="font-family:Arial,Helvetica,sans-serif;font-size:11pt">${html}</div>`], { type: 'text/html' }), 'text/plain': new Blob([texte], { type: 'text/plain' }) })]);
+      toast(ok); return true;
+    }
+  } catch (_) { /* repli ci-dessous */ }
+  const x = el && el();
+  if (!x) { toast('Copie impossible ici : le navigateur la refuse.', 'warn'); return false; }
+  const sel = window.getSelection(), rg = document.createRange();
+  rg.selectNodeContents(x); sel.removeAllRanges(); sel.addRange(rg);
+  let fait = false; try { fait = document.execCommand('copy'); } catch (_) {}
+  if (fait) { sel.removeAllRanges(); toast(ok); return true; }
+  toast('Texte sélectionné : Ctrl+C pour le copier.'); return false;
+}
+// ── La vérification par Claude ──
+const IA_CONSIGNE_RELEC = `Vous relisez les appréciations que des professeurs de collège ont écrites sur leurs élèves, avant la publication des bulletins.
+Pour CHAQUE texte de « avis », relevez les vraies fautes : orthographe, accords, conjugaison, grammaire, ponctuation manifestement fausse, mot oublié ou en trop.
+« eleve » dit s'il s'agit d'une fille ou d'un garçon : un accord qui ne va pas avec est une faute. « inconnu » : n'en jugez pas ; « classe » : le texte parle de toute la classe ou d'un groupe.
+Pour chaque faute : « extrait », le mot fautif avec un ou deux mots autour, recopié EXACTEMENT, caractère pour caractère ; « correction », ce même extrait corrigé, sans rien changer d'autre ; « type » ; « explication », quelques mots simples (« accord avec leçons »).
+Ne signalez PAS : le style, une tournure familière, une phrase sans verbe, une répétition, une abréviation courante, une majuscule de matière, l'absence de point final, les espaces, la forme des apostrophes ou des guillemets. Dans le doute, ne signalez rien. Ne jugez ni l'élève ni le professeur.
+Les repères entre crochets ([Élève], [Camarade 3]…) remplacent des noms : ils sont corrects, laissez-les tels quels et ne cherchez pas à savoir qui ils sont.
+Répondez uniquement par un objet JSON de la forme de « reponse_attendue » : une entrée par texte, son identifiant exact dans « id », ses fautes dans « fautes » (une liste vide s'il n'y en a pas).`;
+const IA_SCHEMA_RELEC = { type: 'object', additionalProperties: false, required: ['resultats'], properties: {
+  resultats: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'fautes'], properties: {
+    id: { type: 'string' },
+    fautes: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['extrait', 'correction', 'type', 'explication'],
+      properties: { extrait: { type: 'string' }, correction: { type: 'string' }, type: { type: 'string', enum: _RELEC_TYPES_IA }, explication: { type: 'string' } } } } } } } } };
+// Ce qui part : les textes mélangés et pseudonymisés, un prénom mal écrit compris ; ni élève ni matière.
+function _relecPreparer(cls, camp, tout, alea) {
+  const items = _relecTout(cls, camp).filter(a => tout || !a.vu), r = alea || Math.random, gens = {};
+  for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+  const avis = items.map((it, i) => {
+    it.id = 'a' + (i + 1);
+    const s = S.eleves[it.sid], faux = it.pts.filter(p => p.t === 'prenom').map(p => it.texte.slice(p.d, p.f));
+    const personnes = [...faux.map(m => ({ id: 'x:' + _iaPlie(m), jeton: '[Élève]', retour: '', formes: [m], force: true })), ...(gens[it.sid] || (gens[it.sid] = _iaPersonnes(cls, s || null, {})))];
+    const x = _iaPseudo(it.texte, { personnes }); it.table = x.table;
+    return { id: it.id, eleve: !s ? 'classe' : s.civilite === 'F' ? 'fille' : s.civilite === 'M' ? 'garçon' : 'inconnu', texte: x.texte };
+  });
+  return { cid: cls.id, campId: camp.id, items, ok: [...IA_MOTS_OK], ignores: [],
+    json: { consigne: IA_CONSIGNE_RELEC, avis, reponse_attendue: { resultats: [{ id: 'a1', fautes: [{ extrait: '…', correction: '…', type: 'accord', explication: '…' }] }] } } };
+}
+function relecVerifierUI(campId, tout) {
+  const cls = _avisCls(), camp = cls && _avisMap(cls.id)?.[campId];
+  if (!camp) return;
+  const st = _relecPreparer(cls, camp, tout);
+  if (!st.items.length) return toast('Tout est déjà relu.');
+  _relecLot = st;
+  _iaEnvoiOuvrir('relec', JSON.stringify(st.json, null, 2), 'relec', st.items.length);
+}
+// Pur : une faute rendue → { d, f, c } dans le texte d'origine, réduite aux mots qui changent ; null si elle ne s'y retrouve
+// pas, 0 si rien ne change.
+function _relecPlace(it, q, depuis) {
+  const pos = _tonTrouve(it.texte, q.extrait, depuis, it.table);
+  if (!pos) return null;
+  const jetons = Object.fromEntries(Object.entries(it.table.jetons).map(([j, e]) => [j, { vus: e.vus }])), apo = (it.texte.match(/['’]/) || [])[0];
+  let c = _iaRestaure(String(q.correction ?? '').trim(), { jetons });
+  if (/\[[^\[\]\n]{1,60}\]/.test(c)) return null;
+  if (apo) c = c.replace(/['’]/g, apo);
+  const A = it.texte.slice(pos[0], pos[1]).split(/(\s+)/), B = c.split(/(\s+)/), eg = (x, y) => x === y || (/^\s+$/.test(x) && /^\s+$/.test(y));
+  let p = 0, s = 0;
+  while (p < A.length && p < B.length && eg(A[p], B[p])) p++;
+  if (p === A.length && p === B.length) return 0;
+  while (s < A.length - p && s < B.length - p && eg(A[A.length - 1 - s], B[B.length - 1 - s])) s++;
+  while (!A.slice(p, A.length - s).join('').trim() || !B.slice(p, B.length - s).join('').trim()) { if (p > 0) p--; else if (s > 0) s--; else break; }   // un mot oublié ou en trop : avec son voisin
+  while (p > 0 && (/^\s*$/.test(A[p]) || /^\s*$/.test(B[p] ?? ''))) p--;
+  while (s > 0 && (/^\s*$/.test(A[A.length - 1 - s]) || /^\s*$/.test(B[B.length - 1 - s] ?? ''))) s--;
+  const d = pos[0] + A.slice(0, p).join('').length;
+  return { d, f: d + A.slice(p, A.length - s).join('').length, c: B.slice(p, B.length - s).join('') };
+}
+// La réponse rangée : un cran d'undo ; un texte réécrit entre-temps est laissé de côté. → { avis, fautes, perdus }.
+function _relecAppliquer(st, reponse) {
+  const out = { avis: 0, fautes: 0, perdus: 0 }, camp = st && _avisMap(st.cid)?.[st.campId];
+  if (!camp) return out;
+  const parId = new Map(st.items.map(it => [it.id, it])), ecrits = [];
+  for (const r of _tonsLire(reponse, 'fautes')) {
+    const it = parId.get(String(r.id));
+    if (!it || _relecTexteDe(camp, it.sid, it.did, it.k) !== it.texte) continue;
+    parId.delete(String(r.id));
+    const f = [];
+    let cur = 0;
+    for (const q of r.fautes) {
+      if (!_isPlainObj(q)) continue;
+      const x = _relecPlace(it, q, cur);
+      if (x === 0) continue;
+      if (!x || x.f <= x.d || f.some(y => y.d < x.f && x.d < y.f)) { out.perdus++; continue; }
+      cur = x.f;
+      f.push({ ...x, t: _RELEC_TYPES_IA.includes(q.type) ? q.type : 'orthographe', n: _iaRestaure(String(q.explication ?? '').replace(/\s+/g, ' ').trim(), it.table).slice(0, 120) });
+    }
+    ecrits.push([it, f.sort((a, b) => a.d - b.d)]);
+  }
+  if (!ecrits.length) return out;
+  pushUndo();
+  for (const [it, f] of ecrits) {
+    const off = (_relecEntree(camp, it.sid, it.did, it.k, it.texte)?.off || []).filter(c => it.pts.some(p => p.cle === c && (p.t === 'prenom' || p.t === 'autre')) || f.some(x => `${x.d}-${x.f}` === c));
+    _relecEcrire(camp, it.sid, it.did, it.k, { h: _tonHash(it.texte), vu: 1, f, ...(off.length ? { off } : {}) });
+    out.fautes += f.length;
+  }
+  save();
+  out.avis = ecrits.length;
+  if (_relec) _relec.copies.clear();
+  _relecRedessine();
   return out;
 }
 function ficheMotUI(m) { _ficheMot = _ficheMot === m ? null : m; _ficheRender(); }
@@ -21326,7 +21880,7 @@ function _renderDeleguesCore() {
   const el = _elCurrent();
   if (el) return _elRenderOne(box, el, cls);
   const list = _elList(cls.id);
-  const hvc = _hvcHTML(cls) + _synthClasseSecHTML(cls);
+  const hvc = _hvcHTML(cls) + _synthClasseSecHTML(cls) + _remClasseSecHTML(cls);
   const tb = `<div class="fi-sec" style="margin-top:22px"><h3>🗳 Élections</h3></div><div class="tb"><button class="btn btn-p btn-sm" onclick="openElectionNew()">+ Nouvelle élection</button>
     <span class="tb-hint">Délégués de classe ou éco-délégués — une élection par an et par mandat, historisée : on garde celle de l'an dernier.</span></div>`;
   const direct = _deleguesDirectHTML(cls, list, 'delegues') + _deleguesDirectHTML(cls, list, 'eco');
@@ -25434,6 +25988,7 @@ function _avisCampHTML(cls, camp) {
       : `<label class="btn btn-p" style="cursor:pointer">📥 Lire la feuille… <input type="file" accept=".ods" style="display:none" onchange="avisLireFichierUI('${_escJsAttr(camp.id)}',this)"></label>`}
     </div>
     ${_tonsAvisHTML(cls, camp)}
+    ${_relecBlocHTML(cls, camp)}
     <div style="margin:10px 0 2px"><button class="btn btn-s" onclick="avisBilansUI('${_escJsAttr(camp.id)}')" title="Un bilan par élève pour ${_escAttr(obj.long)}, les avis de cette feuille sous les yeux — ◀ ▶ ou Ctrl+Entrée pour passer d'un élève à l'autre">✍️ Noter mes bilans pour ${_escName(obj.long)}</button></div>
     ${_avisDetails('cibles', `<strong>⭐ Élèves sur qui je veux un avis en particulier</strong> <span class="tb-hint">— ${_avisCibles(cls, camp).length || 'aucun'}${_avisCibles(cls, camp).length ? ' · surlignés en jaune dans la feuille' : ''}</span>`,
       `<div class="tb-hint" style="margin:6px 0">Par exemple avant une rencontre avec la famille. Leur nom est surligné en jaune dans chaque onglet, et le message aux collègues les cite. ⚠️ Pour que le surlignage arrive dans la feuille : <strong>📝 Mettre la feuille à jour</strong>, plus bas.</div>
@@ -30695,6 +31250,12 @@ function createDemo(opts) {
   // ── La date du bilan de mi-S1 pour toute la classe (v1.81.2) : celle des bilans de mi-période écrits.
   cls.datesBilan = [{ type: 'miperiode', date: D('11-15') }];
   // ── Une synthèse de la classe par une IA (v1.71.0), au conseil du S1.
+  // Les remarques des collègues sur la classe entière (v1.109.0), comme le bulletin de classe les donne.
+  remClasseSet(cls, 0, [
+    { mat: 'ANGLAIS', profs: '', groupe: '5C', texte: 'Les cours sont plaisants ; la mise au travail prend trop de temps après la pause.' },
+    { mat: 'ALLEMAND BILINGUE', profs: '', groupe: '5BC-BIL', texte: 'Groupe volontaire, qui prépare ses cours.' },
+    { mat: 'EDUCATION MUSICALE', profs: '', groupe: '5C', texte: 'De belles voix ; le matériel manque encore à plusieurs élèves.' },
+  ], 'Bulletin de classe S1.pdf');
   cls.synthClasse = [{ id: 'demo_sc01', ia: true, ts: Date.parse(D('01-19') + 'T12:00:00'), date: D('01-20'), type: 'conseil',
     texte: 'Une classe vivante et plutôt agréable, qui participe volontiers à l\'oral mais dont le travail personnel reste inégal : la moyenne de la classe est correcte, avec un petit groupe en réelle difficulté que le carnet et les incidents désignent aussi.\n\nL\'esprit de la classe est bon — délégués investis, entraide visible en heure de vie de classe —, mais les bavardages pèsent sur certains cours. À suivre au second semestre : la régularité du travail à la maison et le calme en demi-groupe.' }];
   // ── Une synthèse par une IA rangée (v1.69.0), au conseil du S1 : la réponse d'un assistant, noms remis.
@@ -30976,6 +31537,11 @@ function createDemo(opts) {
       A(16, 'francais', 'Très sérieux.', '', 'Lectures personnelles nombreuses.');
       if (lat) { A(16, lat.id, 'Excellentes versions.', '', 'Moteur du groupe.'); A(4, lat.id, 'Vocabulaire à revoir.', 'Bavardages fréquents.', ''); }
       A(5, 'technologie', 'Sérieux.', '', 'Le tiers-temps est bien utilisé en évaluation.');
+      // La relecture (v1.109.0) : deux fautes déjà relevées, un prénom mal écrit, et le prénom d'un autre élève.
+      A(10, 'francais', 'Les leçon sont apprises, les rédactions progresse.', '', '');
+      A(13, 'histoire_geo', `${S.eleves[sids[13]]?.prenom.replace(/(.)(.)$/, '$2$1')} doit relire ses cours chaque soir.`, '', '');
+      A(14, 'histoire_geo', `Bon semestre pour ${S.eleves[sids[17]]?.prenom}.`, '', '');
+      { const t = camp.avis[sids[10]]?.francais?.travail; if (t) _relecEcrire(camp, sids[10], 'francais', 'travail', { h: _tonHash(t), vu: 1, f: [{ d: 4, f: 9, c: 'leçons', t: 'accord', n: 'accord avec « les »' }, { d: t.indexOf('progresse'), f: t.length - 1, c: 'progressent', t: 'conjugaison', n: 'sujet au pluriel' }] }); }
       A(9, 'eps', 'Fait le minimum.', 'Bavardages.', '');
       A(9, 'anglais', '', 'Beaucoup mieux depuis qu\'elle est devant.', 'Commence à participer.');
     }

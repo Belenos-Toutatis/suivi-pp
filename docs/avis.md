@@ -301,3 +301,16 @@ conseil de classe dans SA session MBN, clique sur le favori, colle, relit l'aper
 - Le total « n sur m disciplines » vient partout de `_avisResume` : l'option que l'élève ne suit pas n'y compte pas, ni sous « Sans réponse » sur le papier.
 - « = élève sérieux » tapé par un collègue est une formule fausse pour LibreOffice : `_odsParse` relit le texte dans la formule au lieu de « Err:509 ».
 - Les cases cochées ou décochées du panneau survivent à un redessin (⭐, colonnes) tant que la feuille n'est pas mise à jour.
+
+## 🔎 Relecture des appréciations (v1.109.0)
+
+Demandé le 2026-12-23 : « vérifier l'orthographe, la grammaire et les prénoms de l'ensemble des remarques du bulletin des collègues, afin de préparer une liste de mails avec objet et contenu mis en forme, que je puisse copier-coller ; ou alors pour que je les corrige moi-même si c'est pas grand-chose ». Bloc *🔎 Relecture* sous *🎨 Ton des avis* (feuille du Nuage comme bulletin importé), fenêtre `mrelec`.
+
+- **Les prénoms se vérifient dans l'app** (`_relecPrenoms`, pur, sans IA ni envoi) : Claude ne les voit jamais. Mal écrit (une lettre d'écart dès 4 lettres, deux dès 7, inversion = une), accent, trait d'union ou majuscule manquants → la bonne écriture. Prénom d'un AUTRE élève de la classe → une **question** (« est-ce bien la bonne appréciation ? »), jamais une correction. Pas de fausse alerte sur un mot courant, un nom d'adulte (« M. … »), un prénom tout en capitales sans accent. Les noms de famille ne sont pas vérifiés.
+- **L'orthographe et la grammaire** : Claude, sorte d'envoi `relec` (`IA_CONSIGNE_RELEC`, `IA_SCHEMA_RELEC`), dernière vérification commune avec le ton (`_iaEnvoiLot`). Part en plus « fille » / « garçon » (sans quoi une faute d'accord ne se voit pas) ; un prénom mal écrit est masqué lui aussi. ⚠️ **Une table de repères PAR TEXTE** (`it.table`), pas une pour le lot : « [Élève] » y désigne l'élève dont on parle.
+- `_relecPlace` retrouve l'extrait dans le vrai texte et le réduit aux mots qui changent (mot oublié ou en trop : avec son voisin) ; introuvable = compté, jamais posé au hasard.
+- **Rangé** : `camp.relec[sid][did][colonne] = { h, vu?, f: [{ d, f, c, t, n? }], off? }`, même principe que `camp.tons` (empreinte `h` : texte réécrit = à refaire). `off` : les points décochés. Purgé avec l'élève, normalisé au chargement.
+- **Par collègue** (`_relecGroupes`) : un même `profs` = un message, toutes ses matières ; le PP lui-même (`prefs.avisNom`) n'en a pas. Objet, message riche (`_copierRiche`) et *📋 Texte corrigé*. Signature : celle du message des avis.
+- ⚠️ L'app **ne modifie pas** le texte du collègue : la source est MBN ou la feuille ; corrigé là-bas, il se réimporte.
+- Les remarques sur la **classe entière** de la même période y passent aussi (feuille venue du bulletin), sous le sid réservé `classe`.
+- Tests : `test/relecture.test.js` ; démo : deux fautes, un prénom mal écrit, le prénom d'un autre élève.
