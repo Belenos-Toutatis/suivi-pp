@@ -66,7 +66,7 @@ election = {
   tours: [ tour ],         // 1 ou 2 tours
   elus: { titulaires: [candId, …], suppleants: [candId, …] },
   clos: bool,              // verrouille la saisie et autorise le PV
-  note: '',
+  note: '',                // observations du bureau (texte libre, `EL_NOTE_MAX`), imprimées au PV
   affichage: {             // projection en direct
     ordre: 'tirage',       // 'tirage' | 'alpha' | 'score'  — 'score' réordonne les barres, non recommandé
     pourcentages: true,    // afficher le % à côté des voix (toujours avec son dénominateur)
@@ -92,6 +92,7 @@ tour = {
   votantsAnnonces,              // bulletins comptés dans l'urne AVANT ouverture — saisi, sert d'axe à la projection
   siegesAPourvoir,              // 2 au 1er tour, moins ceux déjà pourvus au 2nd
   clos: bool,
+  retires: [ { id, i } ],       // candidatures ôtées de CE tour avant toute lecture, avec leur rang (pour ↺) — absent = aucune
 }
 
 bulletin = {
@@ -151,6 +152,29 @@ C'est la méthode de l'utilisateur (une ligne par bulletin numéroté, une colon
     - ⚠️ **Un scrutin de suppléant n'est JAMAIS « l'élection des délégués »** : `_delegueOf` et la désignation sans vote l'écartent (`!e.supDe`) — sans cela, le plus récent des scrutins clos aurait fait de son élu le seul délégué.
     - `_elSupDeExclus(el)` — titulaires (l'élu non candidat compris) et suppléants de l'élection d'origine — retire ces élèves des candidatures et du *nom écrit* du scrutin, et `electionAddCandidat` / `electionAddEcrit` les refusent. L'état vide le dit (« sauf les 3 déjà élus »). Le suppléant posé par ce scrutin ne s'exclut pas lui-même (rouvrir, reclore).
     - ⚠️ Un suppléant posé APRÈS le vote (`supNc`) n'était pas sur le bulletin : `_elCandNomSupBulletin` le tait dans la liste des candidats, les tableaux de voix du PV, les candidatures de l'onglet et le graphique (un PV signé qui laisserait croire à une candidature en binôme est faux) ; il est dit sous les élus et dans le bloc du suppléant. Le titre du PV s'accorde (« Est élue » pour un seul élu, « Sont élues »).
+
+### Se tromper, reprendre, retirer (audit du 2026-12-23)
+
+Tests : `test/audit-1223-election.test.js` (un par défaut).
+
+- **↺ Rouvrir le tour précédent** (`_elTourRouvrable`, `electionRouvrir`) : un tour clos trop tôt était perdu dès que le suivant s'ouvrait. Proposé tant que RIEN n'est lu dans le suivant (des lignes « à lire » n'empêchent pas) ; le tour vierge disparaît avec ce qu'on y avait fait (retraits, nom écrit), et se rouvrira à la clôture.
+- **Les bulletins d'un tour clos restent consultables**, en lecture seule (`_elTraceHTML`, *🔎 Les n bulletins, un par un*) : c'est la trace vérifiable promise. ⚠️ Jamais sur l'écran projeté ni dans la fenêtre détachée (secret du vote).
+- **Candidature retirée** (`electionRetirer`) : si rien n'est lu dans le tour en cours, elle quitte ce tour (colonne et barre), rang gardé dans `tour.retires` pour que ↺ la remette à sa place. Si des bulletins sont lus, la colonne et les voix RESTENT, marquées « (retirée) » partout (grille, graphique, résultats, fenêtre, PV) ; un tour clos avant le retrait dit « (retirée ensuite) ». Toutes retirées : le tour se clôt sur un siège vacant.
+- **Bulletin en cours** (`_elBulletinCourant`) : la dernière ligne touchée si elle est encore à lire ou commencée, sinon la première à lire. C'est elle que vise *✍️ + Nouveau nom* — et non la dernière ligne préparée.
+- **Le focus revient toujours sur la grille** (`_elBulFocus`) après « nul », « Blanc », ✕, et Entrée dans le motif passe au bulletin suivant. Tout nouveau bouton de ligne passe par une fonction `…UI` qui le rend.
+- **Décocher la dernière case rend la ligne « à lire »** (jamais un blanc de trop) ; un blanc se dit par Entrée ou « Blanc ».
+- **Plus de votants que d'inscrits** (`_elTropVotants`) : dit au compte de l'urne, à la clôture et dans les résultats — jamais bloquant.
+- **📝 Observations portées au procès-verbal** (`el.note`) : modifiables élection ouverte ou close, figées dès que le PV signé est joint.
+- **Prénoms des colonnes** (`_elPrenoms`) : le prénom entier ; à prénom égal, assez de lettres du nom pour distinguer.
+- **Deux élections closes à la même date** (`_elList`) : la dernière CRÉÉE désigne les délégués (instant de l'id, sinon ordre du fichier).
+
+#### Copie de secours (`_elSecours*`)
+
+`save()` écrit `localStorage` à chaque bulletin, mais le navigateur ne le pose sur le disque qu'en différé : Chrome tué net en plein dépouillement, un seul bulletin retrouvé sur vingt. L'élection ouverte est donc doublée dans IndexedDB (clé `electionSecours`, `durability: 'strict'`) à chaque changement.
+
+- ⚠️ **Un filet, pas une seconde source** : jamais dans `S`, jamais dans la synchronisation, **jamais reprise en silence**. Au démarrage (`_elSecoursVerifier`, appelée par `init`), une question est posée si la copie est plus récente que les données chargées ET porte plus de bulletins lus pour la même élection non close (`_elSecoursAReprendre`, pure). Reprise annulable par Ctrl+Z. Échap garde la copie, la question reviendra.
+- Aucune écriture avant la fin de cet examen (`_elSecoursPret`) : elle effacerait la copie à proposer.
+- Effacée une minute après la clôture de l'élection (le temps que la clôture atteigne elle-même le disque), et au démarrage si l'élection est close ou n'existe plus.
 
 ### ⚠️ L'arithmétique — le piège à ne pas manquer
 
@@ -228,7 +252,8 @@ Un candidat est **définitivement au-dessus de la majorité absolue** dès que `
 
 **Arbitré par l'utilisateur : « ✓ élu » ne s'affiche que si le candidat est CERTAIN d'être élu** (`_elLive`) :
 - `voix × 2 > borne`, avec **borne = max(votants annoncés, bulletins dépouillés)** — un dépouillement qui dépasse le compte de l'urne ne laisse pas « élu » un candidat que l'arithmétique finale n'élit pas ;
-- ET moins d'autres candidats en course capables de l'égaler ou de le dépasser avec les bulletins restants (`voix + restants ≥ les siennes`) qu'il n'y a de sièges à pourvoir dans ce tour (en plurinominal, trois candidats peuvent dépasser la moitié pour deux sièges). En cas de doute, rien.
+- ET moins d'autres candidats en course capables de l'égaler ou de le dépasser avec les bulletins restants (`voix + restants ≥ les siennes`) qu'il n'y a de sièges à pourvoir dans ce tour (en plurinominal, trois candidats peuvent dépasser la moitié pour deux sièges). En cas de doute, rien ;
+- ET, pour un nom écrit (`ecrit`), il a **accepté** : tant que la question n'est pas tranchée, il n'est pas élu (audit du 2026-12-23).
 
 ⚠️ **Ne PAS afficher de candidat « éliminé » en cours de dépouillement.** L'énoncé symétrique est bien plus fragile — un bulletin plurinominal ajoute une voix à deux candidats à la fois, et le nombre d'exprimés final reste inconnu. Annoncer devant la classe une élimination qui se démentirait au bulletin suivant serait humiliant pour l'élève et ruinerait la crédibilité du décompte. **En cas de doute, l'app ne dit rien** : elle affiche des voix, elle ne prophétise pas.
 
@@ -237,6 +262,9 @@ Un candidat est **définitivement au-dessus de la majorité absolue** dès que `
 - **Ordre d'affichage figé** (`election.affichage.ordre`), par défaut l'ordre du tirage ou alphabétique — **pas le classement** : des barres qui se réordonnent à chaque bulletin font perdre le fil de « sa » barre. Le classement reste un réglage (effet podium).
 - **Transitions douces** sur la croissance des barres (~250 ms). ⚠️ Neutralisables (`*{transition:none!important}`) pour l'audit de contraste, sinon une barre saisie à mi-parcours produit de faux écarts.
 - **Taille bornée en `vw` ET en `vh`** : sur un vidéoprojecteur large, c'est la largeur qui contraint, et des caractères dimensionnés en `vh` seul débordent sans prévenir. À vérifier du 1920 × 1080 au 1024 × 768. Noms jamais tronqués en projection (ils reviennent à la ligne).
+- ⚠️ **L'écran projeté tient sans défiler** (`_elTenir`, audit du 2026-12-23) : toutes les tailles de `.elr*` et de `.el-right.big` se multiplient par `--el-k`, dont on MESURE la plus grande valeur qui tient (1 à 0,45), à chaque rendu, au redimensionnement et une fois les polices chargées. Pendant un même tour, le facteur ne remonte pas (le graphique ne « respire » pas). À partir de trois tours, le résultat essaie aussi tous les tours sur une rangée (`.elr-large`). Toute taille ajoutée à la projection doit passer par `--el-k`.
+- **L'axe et la ligne de majorité sont dans la grille des barres** (`.el-axis` partage le `grid-template-columns` de `.el-row`) : l'étiquette tombe sous le trait. Changer l'un, c'est changer l'autre.
+- **📽 Projeter remonte en haut de page** (`elProjeterUI`) et rend la position de défilement au retour ; la barre y est réduite et ne colle plus.
 - **Couleur par binôme** (`candidat.color`, palette par défaut, modifiable), encre dérivée par `_contrastTextColor` : aucun blanc figé sur les barres.
 - **Blancs et nuls affichés à part**, dans un bloc discret — jamais comme des barres en concurrence avec les candidats.
 - **Correction instantanée d'un bulletin mal lu**, devant la classe, sans casser le graphique. `pushUndo()` **par bulletin** (pas le motif de salve `_evalArmUndo`) : chaque bulletin est un acte délibéré qui doit s'annuler seul. `Ctrl+Z` doit fonctionner depuis la vue de projection.
@@ -252,6 +280,7 @@ Un candidat est **définitivement au-dessus de la majorité absolue** dès que `
 Le livrable de l'onglet. Une page portrait, sans thème sombre (neutralisation `@media print`), portant : établissement et classe, date, modalités appliquées (les réglages, en clair), liste des candidats, inscrits / votants / blancs / nuls / exprimés, tableau des voix par candidat et par tour, élus, **assesseurs et président du bureau avec lignes de signature**, textes cités au pied.
 
 - **Tient sur une page** : les règles `.pv*` sont hors `@media print` et en `em` ; `_pvFitPt` mesure le PV hors champ, à la largeur imprimable d'une A4 portrait, et `_printFitSize` choisit la plus grande taille qui tient (7 à 11 pt ; l'espace de signature ne descend jamais sous 9 mm). Si ça déborde même à 7 pt, un toast le dit.
+- **Plusieurs tours** : si le texte tombait sous 9 pt (ou débordait), les tours se rangent deux par rangée (`.pv-serre`, essayé par `electionPrintPV`, gardé s'il gagne). Quatre tours à sept binômes : une page, 7,75 pt. Un tour, le bloc des élus et les signatures ne se coupent jamais (`break-inside: avoid`).
 - **Les élus signent** (`_pvElusSignHTML`, section *Les élus — acceptation du mandat* : une case par titulaire et par suppléant élu) — aucun texte ne l'impose, mais leur signature atteste l'acceptation que la circulaire de 2004 exige d'un élu non candidat. En binôme, un CADRE par binôme (`.pv-binome`, titulaire et suppléant côte à côte, deux cadres par rangée) ; un élu non candidat sans suppléant a son cadre avec « Suppléant : aucun ». Hors binôme, titulaires puis suppléants.
 - ⚠️ **Le PV n'est imprimable que `clos: true`.** Un PV signé qui ne correspond plus au dépouillement affiché est un faux ; clore verrouille la saisie, et rouvrir demande une confirmation explicite.
 
