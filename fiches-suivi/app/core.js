@@ -610,7 +610,9 @@ function creneau(st, sems, date, p) {
   const demi = demiJourneeOff(st, date, p), off = sansCours(st, date) || !!demi;     // jour ou demi-journée sans cours
   let mat = off ? "" : base.mat, salle = off ? "" : base.salle;
   const forced = !!(j && j.mat && p in j.mat) && !off;
-  if (forced) mat = j.mat[p];
+  /* une activité de toute la classe (sortie, conférence : pas une matière de la classe) n'a pas lieu dans la salle du cours, comme celle
+     d'une partie de la classe (coursPour) ; une autre matière à la place du cours garde la salle (audit du 2026-12-23) */
+  if (forced) { mat = j.mat[p]; if (mat && !st.matieres.some(m => m.nom === mat)) salle = ""; }
   if (j && j.salle && p in j.salle) salle = j.salle[p];
   const grp = !off && !forced && base.grp ? base.grp : [];
   let remplace = !!(j && j.prof && j.prof[p]) && (!!mat || grp.length > 0);     // enseignant remplaçant ce jour-là
