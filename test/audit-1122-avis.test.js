@@ -37,8 +37,8 @@ test('après l\'import des bulletins, les avis des collègues ET les appréciati
       papN: papier.includes('AVISDUNUAGE'), papB: papier.includes('APPRECIATIONDUBULLETIN'),
       synthAvis: JSON.stringify(synth && synth.avis) };`);
   assert.strictEqual(r.n, 2);
-  assert.deepStrictEqual(r.sources, ['bulletin', 'nuage']);
-  assert.strictEqual(r.premier, 'bul1', 'la première feuille reste celle que la fiche montrait');
+  assert.deepStrictEqual(r.sources, ['nuage', 'bulletin']);
+  assert.strictEqual(r.premier, 'demo_av1', 'la feuille des collègues d\'abord, puis les bulletins');
   assert.strictEqual(r.faits.length, 2, 'un fait par feuille');
   assert.ok(r.vueN && r.vueB, 'vue « Faits et rédaction » : les deux feuilles');
   assert.ok(r.papN && r.papB, 'fiche imprimée : les deux feuilles');

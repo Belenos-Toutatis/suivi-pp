@@ -292,3 +292,12 @@ conseil de classe dans SA session MBN, clique sur le favori, colle, relit l'aper
   trop long intacts), case de MBN plus courte que la limite → annulé et signalé ; lien `javascript:` décodé = code
   valide ; audit `mmbncc` deux thèmes, 1 400 et 320 px, Données : 0 défaut. ⚠️ **À essayer sur le vrai MBN** : glisser le
   favori, puis un premier remplissage sur un conseil de classe ouvert.
+
+### Rien ne s'efface ni ne change de période en silence (audit du 2026-12-23)
+
+- **Discipline désactivée ou supprimée dans Données** : « Disciplines de la feuille » la montre toujours, cochée, avec une étiquette. Absente de la liste, elle comptait comme décochée et « 📝 Mettre la feuille à jour » effaçait ses avis sans un mot. Une discipline décochée qui porte des avis demande confirmation.
+- **Fichier repris par une feuille plus récente** (le lien du S1 réutilisé au S2) : `_avisFichierRepris` compare les handles (`isSameEntry`), à défaut les noms. L'ancienne feuille garde ses avis et n'est plus ni relue ni réécrite ; l'app le dit. Relire la rangeait les avis du S2 au S1.
+- **Bulletins importés après la feuille d'avis** : `_avisDeLaPeriode` et `_avisFeuilleDuMoment` préfèrent la feuille des collègues (liste, ⭐, filtre, carte de chaleur) ; les appréciations du bulletin viennent ensuite dans la fiche.
+- Le total « n sur m disciplines » vient partout de `_avisResume` : l'option que l'élève ne suit pas n'y compte pas, ni sous « Sans réponse » sur le papier.
+- « = élève sérieux » tapé par un collègue est une formule fausse pour LibreOffice : `_odsParse` relit le texte dans la formule au lieu de « Err:509 ».
+- Les cases cochées ou décochées du panneau survivent à un redessin (⭐, colonnes) tant que la feuille n'est pas mise à jour.

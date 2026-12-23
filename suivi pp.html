@@ -1142,6 +1142,7 @@ textarea.jl-txt { width: 100%; min-height: 0; resize: vertical; field-sizing: co
 .el-chaleur th.ch-clic:hover, .el-chaleur th.ch-clic:focus-visible { outline: 2px solid var(--link-fg); outline-offset: -2px; }
 .av-dlien { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--link-fg); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
 .av-lire .pf-mx th.pf-dn { width: 180px; }
+@media (max-width: 640px) { .av-lire .pf-mx:has(thead) { min-width: 540px; } .av-lire .pf-mx th.pf-dn { width: 110px; } }   /* trois colonnes d'avis : le cadre défile, les mots ne se coupent plus */
 .av-lire .av-lh { margin: 0 0 8px; color: var(--pencil); }
 .av-lire .pf-mx th.pf-dn small { display: block; font-weight: 400; color: var(--pencil); }
 .av-cols { display: grid; gap: 4px; }
@@ -3676,8 +3677,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     </p>
     <div id="mconflict-info" class="tb-hint" style="background:var(--paper-warm);border-radius:var(--radius-md);padding:8px 10px;margin-bottom:12px;font-family:var(--font-mono);white-space:pre-line"></div>
     <div class="ma" style="flex-direction:column;gap:8px;align-items:stretch">
-      <button class="btn btn-p" onclick="_conflictKeepMine()">✅ Garder ma version <span style="font-weight:400;font-size:.85em;opacity:.85">(archive l'autre)</span></button>
-      <button class="btn btn-w" onclick="_conflictTakeOther()">📥 Prendre l'autre version <span style="font-weight:400;font-size:.85em;opacity:.85">(archive la mienne)</span></button>
+      <button class="btn btn-p" onclick="_conflictKeepMine()">✅ Garder ma version <span style="font-weight:400;font-size:.85em">(archive l'autre)</span></button>
+      <button class="btn btn-w" onclick="_conflictTakeOther()">📥 Prendre l'autre version <span style="font-weight:400;font-size:.85em">(archive la mienne)</span></button>
     </div>
   </div>
 </div>
@@ -4779,6 +4780,7 @@ let _modalReturnTo = {};
 function _afterModalClose(id) {
   // La fiche ancrée à côté de la liste : la liste reprend toute la largeur.
   if (id === 'mAppDialog') _appDialogRedessin = null;
+  if (_tonPal) _tonPalCacher();
   if (id === 'mfiche') { document.body.classList.remove('fiche-cote'); if (document.querySelector('.tab.on')?.id === 'tab-eleves') try { renderStudents(); } catch (_) { } }
   const fn = _modalReturnTo[id];
   if (fn) { delete _modalReturnTo[id]; fn(); }
@@ -9546,7 +9548,9 @@ function elevesVueUI(key) {
 function _avisDeLaPeriode(cls, pIdx) {
   const p = _periods(cls)[pIdx];
   if (!p) return null;
-  return _avisCampagnes(cls.id).find(c => c.cible >= p.start && c.cible <= p.end) || null;
+  // La feuille des collègues d'abord : les bulletins importés ensuite cachaient ses avis, l'étoile et le filtre ⭐.
+  const l = _avisCampagnes(cls.id).filter(c => c.cible >= p.start && c.cible <= p.end);
+  return l.find(c => c.source !== 'bulletin') || l[0] || null;
 }
 // Ce qu'un élève a reçu sur une feuille : par discipline, le nombre de colonnes remplies. PUR.
 function _avisResume(camp, sid) {
@@ -10967,7 +10971,8 @@ function _avisFeuilleDuMoment(cls, col) {
   const p0 = _periods(cls)[col.pIdx];
   if (!p0) return null;
   const campsP = _avisCampagnes(cls.id).filter(c => c.cible >= p0.start && c.cible <= p0.end);
-  return campsP.find(c => _avisMsgReglages(c).moment === col.type) || _avisDeLaPeriode(cls, col.pIdx);
+  const duMoment = campsP.filter(c => _avisMsgReglages(c).moment === col.type);
+  return duMoment.find(c => c.source !== 'bulletin') || duMoment[0] || _avisDeLaPeriode(cls, col.pIdx);
 }
 // Toutes les feuilles du moment (du même objectif dans sa période), la plus récente d'abord ; à défaut, celle que
 // la fiche montre (`_avisFeuilleDuMoment`).
@@ -10981,7 +10986,7 @@ function _avisFeuillesDuMoment(cls, col) {
 }
 function _ficheAvisDe(camp, sid) {
   const parDisc = camp.avis?.[sid] || {};
-  return { camp, sid, items: camp.disciplines.filter(d => parDisc[d.id]).map(d => ({ disc: d, ...parDisc[d.id] })), cols: _avisCols(camp) };
+  return { camp, sid, items: camp.disciplines.filter(d => parDisc[d.id]).map(d => ({ disc: d, ...parDisc[d.id] })), cols: _avisCols(camp), total: _avisResume(camp, sid).total };   // `total` : sans l'option que l'élève ne suit pas
 }
 function _ficheAvis(cls, sid, col) {
   const camp = _avisFeuilleDuMoment(cls, col);
@@ -11057,11 +11062,11 @@ function _ficheFaits(cls, stu, col) {
   const avs = _ficheAvisTous(cls, sid, col);   // la feuille du moment, et celle des bulletins s'il y en a une
   for (const av of avs) {
   const qui = avs.length > 1 ? `<span class="pf-mu">${e(_avisFeuilleNom(av.camp))} —</span> ` : '';
-  if (!av.items.length) F.push({ k: 'avis', html: `${qui}Aucun avis sur ${e(_avisObjectif(cls, av.camp).court === col.court ? 'ce moment' : 'la feuille ' + _avisObjectif(cls, av.camp).long)} (${av.camp.disciplines.length} discipline${av.camp.disciplines.length > 1 ? 's' : ''} sollicitée${av.camp.disciplines.length > 1 ? 's' : ''}).`, phrase: '' });
+  if (!av.items.length) F.push({ k: 'avis', html: `${qui}Aucun avis sur ${e(_avisObjectif(cls, av.camp).court === col.court ? 'ce moment' : 'la feuille ' + _avisObjectif(cls, av.camp).long)} (${pl(av.total, 'discipline')} sollicitée${av.total > 1 ? 's' : ''}).`, phrase: '' });
   else {
     const mots = _avisMotsFrequents(av.items, av.cols);
     const cible = (av.camp.cibles || []).includes(sid);
-    F.push({ k: 'avis', html: `${qui}<strong>${pl(av.items.length, 'discipline')} sur ${av.camp.disciplines.length}</strong> ${av.items.length > 1 ? 'ont' : 'a'} donné un avis${cible ? ' (demandé ⭐)' : ''}.${mots.length ? ` Revient : ${mots.slice(0, 4).map(x => `« ${e(x.mot)} » ×${x.n}`).join(', ')}.` : ''}`,
+    F.push({ k: 'avis', html: `${qui}<strong>${pl(av.items.length, 'discipline')} sur ${av.total}</strong> ${av.items.length > 1 ? 'ont' : 'a'} donné un avis${cible ? ' (demandé ⭐)' : ''}.${mots.length ? ` Revient : ${mots.slice(0, 4).map(x => `« ${e(x.mot)} » ×${x.n}`).join(', ')}.` : ''}`,
       phrase: mots.length ? `les collègues relèvent : ${mots.slice(0, 3).map(x => x.mot).join(', ')}` : '' });
   }
   }
@@ -11144,7 +11149,7 @@ function _ficheRedacHTML(cls, stu, col, extra) {
   const d = _decisionCible(cls, stu.id, { type: col.type, date: col.date });
   const ia = _ficheSynthIAHTML(cls, stu, col), si = ia && _synthIACible(cls, stu.id, { type: col.type, date: col.date });
   return `${ia ? _pfPli('ia', '🤖 Synthèse par une IA', si ? si.texte : '', ia) : ''}${_pfPli('bilan', `${_escName(col.long)} · ce que je dirai`, b ? b.texte : '', `
-    <textarea id="fi-bil" class="pf-ta" aria-label="${_escAttr(col.long)} · ce que je dirai" onchange="ficheBilanSave()" oninput="_autoTaille(this);_bilanCompte(this, 'fi-bil-n', ${col.type === 'conseil'})" placeholder="Votre bilan pour ${_escAttr(col.long.toLowerCase())}…">${b ? _escName(b.texte) : ''}</textarea>
+    <textarea id="fi-bil" class="pf-ta" aria-label="${_escAttr(col.long)} · ce que je dirai" onchange="ficheBilanSave()" oninput="_autoTaille(this);_bilanCompte(this, 'fi-bil-n', ${col.type === 'conseil'})" placeholder="Votre bilan : ${_escAttr(col.long)}…">${b ? _escName(b.texte) : ''}</textarea>
     ${col.type === 'conseil' ? `<div class="bil-n${b && b.texte.length > _appreciationMax() ? ' trop' : ''}" id="fi-bil-n" title="Le bilan du conseil est l'appréciation du bulletin (réglage dans 💾 Données ▸ Année et périodes)">${_bilanCompteHTML(b ? b.texte.length : 0)}</div>` : ''}${_ficheMentionsHTML(cls, stu, col)}${_iaRepereHTML(cls, stu, col)}
     ${_iaOn() ? `<div class="pf-row"><button class="pf-ins" onclick="openRedacIA()" title="Faire corriger l'orthographe et la grammaire du bilan, ou le faire reformuler et réorganiser — vous comparez avant de remplacer">🤖 Corriger ou reformuler avec une IA…</button></div>` : ''}${extra || ''}<div class="tb-hint" id="fi-bil-etat">${b ? `Écrit le ${_escName(_fmtDateFr(b.date))} · enregistré en quittant le champ` : 'Enregistré en quittant le champ'}</div>`)}
     ${_pfPli('dec', 'Décisions · à mettre en place', d ? _mdTexte(d.texte) : '', `
@@ -14351,7 +14356,7 @@ function _tonSurSelection(ev) {
     const sel = window.getSelection ? window.getSelection() : null;
     const noeud = sel && sel.rangeCount ? sel.anchorNode : null, parent = noeud && (noeud.nodeType === 3 ? noeud.parentElement : noeud);
     const el = parent && parent.closest ? parent.closest('.av-tx[data-ton-ref]') : null;
-    if (sel && !sel.isCollapsed && el && el.contains(sel.focusNode)) {
+    if (sel && !sel.isCollapsed && el && el.contains(sel.focusNode) && el.getClientRects().length) {   // pas le passage d'une fenêtre fermée
       const a = _tonOffset(el, sel.anchorNode, sel.anchorOffset), b = _tonOffset(el, sel.focusNode, sel.focusOffset), t = el.textContent;
       let d = Math.min(a, b), f = Math.max(a, b);
       while (d < f && /\s/.test(t[d])) d++;
@@ -14930,7 +14935,7 @@ function _ficheChronoHTML(cls, stu, col) {
   const nr = _ficheFaits(cls, stu, col).find(f => f.k === 'papier');
   const kpi = (l, v, sub) => `<div class="pf-kpi"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
   const kpis = `<div class="pf-kpis">${kpi('Carnet', o ?? '–', (n => n ? `+ ${n} dans MBN` : 'observations sur la période')(_obsMbnEntre(stu.id, b.mStart, b.end).length))}${kpi('Moyenne', m && m.g !== null ? _escName(_fmtNote(m.g, 1)) : '–', m ? `${m.delta !== null ? _escName(_fmtDelta(m.delta)) + ' · ' : ''}${m.mats.filter(x => typeof x.v === 'number' && x.v < 10).length} sous 10` : 'pas encore d\'import')}${
-    kpi('Incidents', nb('incid'), '')}${kpi('Contacts', nb('contact'), 'avec la famille')}${kpi('Avis', av ? `${av.items.length}/${av.camp.disciplines.length}` : '–', av && (av.camp.cibles || []).includes(stu.id) ? '★ demandé' : 'disciplines')}${kpi('Papiers', nr ? nr.n : 0, 'à rendre')}</div>`;
+    kpi('Incidents', nb('incid'), '')}${kpi('Contacts', nb('contact'), 'avec la famille')}${kpi('Avis', av ? `${av.items.length}/${av.total}` : '–', av && (av.camp.cibles || []).includes(stu.id) ? '★ demandé' : 'disciplines')}${kpi('Papiers', nr ? nr.n : 0, 'à rendre')}</div>`;
   const LANES = [['obs', 'Carnet'], ['moy', 'Moyennes'], ['avis', 'Avis'], ['incid', 'Incidents'], ['contact', 'Contacts'], ['bilan', 'Bilans'], ['papier', 'Papiers']];
   const W = 1000, L = 100, R = 14, LH = 26, H = 22 + LANES.length * LH;
   // Comme la courbe : à partir du 1er septembre (un événement d'août se pose au bord gauche).
@@ -23675,6 +23680,9 @@ function _odsParse(xml) {
       if (!cell.covered) {
         v = cell.paras.length ? cell.paras.join('\n') : ['office:string-value', 'office:value', 'office:date-value', 'office:time-value', 'office:boolean-value']
           .map(function (k) { return a[k]; }).filter(function (x) { return x !== undefined; })[0] || '';
+        // « = élève sérieux » tapé par un collègue est lu comme une formule fausse : la case affiche « Err:509 » ou
+        // « #NOM ? ». Son texte est encore dans la formule.
+        if (a['table:formula'] && /^(Err\s?:\s?\d{3}|#[^\s]+\s?[!?]?)$/.test(v.trim())) v = a['table:formula'].replace(/^(\w+:)?=\s*/, '');
       }
       if (v === '') row.col += cell.rep;
       else {
@@ -24184,11 +24192,15 @@ function avisCampagneCreer(cls, { pIdx, disciplines, lien, cibles, objectif, moi
 }
 // Les disciplines d'une campagne changent (une oubliée, une de trop) : les avis déjà lus
 // pour celles qui restent sont gardés, et les professeurs sont relus des moyennes.
+// Les disciplines d'une feuille mise à jour : celle qui n'existe plus dans Données garde ce que la feuille en savait.
+function _avisDisciplinesDe(cls, camp, dids) {
+  return _avisOngletsUniques(_avisDidsOrdonnes(dids).map(did => S.disciplines[did] ? _avisDisc(cls, did) : camp.disciplines.find(d => d.id === did)).filter(Boolean));
+}
 function avisCampagneDisciplines(cls, campId, dids) {
   const camp = _avisMap(cls.id)?.[campId];
-  const list = (dids || []).filter(did => S.disciplines[did]);
+  const list = (dids || []).filter(did => S.disciplines[did] || camp?.disciplines.some(d => d.id === did));
   if (!camp || !list.length) return false;
-  camp.disciplines = _avisOngletsUniques(_avisDidsOrdonnes(list).map(did => _avisDisc(cls, did)));
+  camp.disciplines = _avisDisciplinesDe(cls, camp, list);
   for (const parSid of Object.values(camp.avis || {})) for (const did of Object.keys(parSid)) if (!list.includes(did)) delete parSid[did];
   return true;
 }
@@ -24627,9 +24639,13 @@ function _avisRender() {
   // décochées — repartait à son défaut (v1.55.2, remontée de l'utilisateur : « je sélectionne point
   // du mois, je coche les élèves, et l'objectif repasse en conseil de classe »). On le garde.
   const garde = !camp && box.querySelector('#mavis-per') ? _avisNouvelleEtat(box) : null;
+  // Les disciplines cochées ou décochées dans le panneau d'une feuille et pas encore mises à jour : gardées aussi.
+  const gardeD = camp && box.dataset.camp === camp.id ? [...box.querySelectorAll('input[data-disc]')].filter(c => c.checked !== c.defaultChecked).map(c => [c.dataset.disc, c.checked]) : [];
+  box.dataset.camp = camp ? camp.id : '';
   box.innerHTML = camp ? `<h3 class="av-titre">${_escName(_avisTitreFeuille(cls, camp))}</h3>${_avisCampHTML(cls, camp)}${_avisGrilleHTML(cls, camp)}`
     : `<h3 class="av-titre">＋ Nouvelle feuille d'avis</h3>${_avisNouvelleHTML(cls)}`;
   if (garde) _avisNouvelleRemettre(box, garde);
+  for (const [did, on] of gardeD) { const c = [...box.querySelectorAll('input[data-disc]')].find(x => x.dataset.disc === did); if (c) c.checked = on; }
 }
 // L'état du formulaire de création qui ne vit QUE dans ses champs (le nom, les colonnes et les ⭐
 // ont leur brouillon) : lu avant un nouveau rendu, reposé après.
@@ -24813,13 +24829,17 @@ function avisRattacherUI(mid, val) {
   _avisRender();
 }
 // Les disciplines à cocher : nom, matières rattachées, professeur(s) lus dans les moyennes.
-function _avisDiscPickHTML(cls, coches) {
-  return `<div class="av-pick">${_disciplinesActives().map(d => {
+// `camp` : une feuille existante montre AUSSI ses disciplines désactivées ou supprimées dans Données — absentes de la
+// liste, elles comptaient comme décochées, et « Mettre la feuille à jour » effaçait leurs avis sans un mot.
+function _avisDiscPickHTML(cls, coches, camp) {
+  const actives = _disciplinesActives(), hors = (camp?.disciplines || []).filter(d => !actives.some(a => a.id === d.id));
+  return `<div class="av-pick">${[...actives, ...hors.map(d => S.disciplines[d.id] || { ...d, partie: true })].map(d => {
+    const horsListe = hors.some(h => h.id === d.id);
     const mats = _discMatieres(cls.id, d.id).map(m => m.nom);
     const auto = _discProfsAuto(cls.id, d.id);
     return `<div class="av-pick-i"><input type="checkbox" id="avd-${_escAttr(d.id)}" data-disc="${_escAttr(d.id)}"${coches.includes(d.id) ? ' checked' : ''}>
-      <span style="min-width:0;flex:1"><label for="avd-${_escAttr(d.id)}"><span class="av-sw" style="background:${_discCouleur(d.id)}"></span><strong>${_escName(d.nom)}</strong></label>${mats.length ? `<small>${_escName(mats.join(', '))}</small>` : ''}
-        <input type="text" class="av-prof" value="${_escAttr(_discProfs(cls.id, d.id))}" maxlength="120" placeholder="${auto ? _escAttr(auto) : 'professeur(s) — à saisir'}"
+      <span style="min-width:0;flex:1"><label for="avd-${_escAttr(d.id)}"><span class="av-sw" style="background:${_discCouleur(d.id)}"></span><strong>${_escName(d.nom)}</strong>${horsListe ? ` <span class="badge warn">${d.partie ? 'supprimée' : 'désactivée'} dans Données</span>` : ''}</label>${mats.length ? `<small>${_escName(mats.join(', '))}</small>` : ''}
+        <input type="text" class="av-prof"${d.partie ? ' disabled' : ''} value="${_escAttr(d.partie ? d.profs || '' : _discProfs(cls.id, d.id))}" maxlength="120" placeholder="${auto ? _escAttr(auto) : 'professeur(s) — à saisir'}"
           title="Le ou les professeurs, en tête de l'onglet. Repris des moyennes quand elles le donnent ; ce que vous tapez passe avant." onchange="disciplineProfsUI('${_escJsAttr(d.id)}',this.value)"></span></div>`;
   }).join('')}</div>
     <div class="tb-hint" style="margin-top:4px">Un onglet par discipline cochée, avec son professeur en titre — repris du dernier import de moyennes, ou tapé ici quand elles ne le donnent pas. La liste des disciplines se règle dans 💾 Données.</div>`;
@@ -24927,7 +24947,7 @@ function _avisCampHTML(cls, camp) {
     ${_avisDetails('message', '<strong>✉️ Le message aux collègues</strong>', _avisMessageHTML(cls, camp))}
     <details class="av-det" style="margin-top:8px" data-det="disc" ontoggle="_avisDetToggle(this)"${_avisOuverts.has('disc') ? ' open' : ''}><summary><strong>🗂 Disciplines de la feuille</strong> <span class="tb-hint">— en ajouter, en retirer, puis mettre la feuille à jour</span></summary>
       ${_avisRattacherHTML(cls)}
-      ${_avisDiscPickHTML(cls, camp.disciplines.map(d => d.id))}
+      ${_avisDiscPickHTML(cls, camp.disciplines.map(d => d.id), camp)}
       <div class="tb-hint" style="margin-top:6px">⚠️ Mettre à jour réécrit la feuille (les avis déjà écrits sont gardés). Faites-le quand personne n'y écrit : une modification faite pendant la mise à jour peut créer un conflit dans le Nuage.</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-s btn-sm" onclick="avisMettreAJourUI('${_escJsAttr(camp.id)}')">📝 Mettre la feuille à jour</button>
@@ -25588,13 +25608,19 @@ async function _avisEcrireMaintenant(cls, camp, h, lec, nouvelle) {
   _avisRender();
   renderStudents();
 }
-async function avisMettreAJourUI(campId) {
+async function avisMettreAJourUI(campId, confirme) {
   const cls = getCls();
   const camp = _avisMap(cls?.id)?.[campId];
   if (!camp) return;
   const dids = _avisDiscCoches();
   if (!dids.length) return toast('⚠️ Cochez au moins une discipline.', 'warn');
-  const neuves = _avisOngletsUniques(_avisDidsOrdonnes(dids.filter(did => S.disciplines[did])).map(did => _avisDisc(cls, did)));
+  const repris = await _avisFichierRepris(cls, camp);
+  if (repris) return _avisReprisDire(cls, camp, repris);
+  const perdues = camp.disciplines.filter(d => !dids.includes(d.id)).map(d => ({ d, n: _avisCompte(camp).parDisc[d.id] || 0 })).filter(x => x.n);
+  if (perdues.length && !confirme) return _uiConfirm({ title: '🗂 Retirer des avis déjà rangés ?',
+    message: `${perdues.map(x => `${x.d.nom} : ${_pl(x.n, 'élève')} avec un avis`).join('\n')}\n\nDécochée${perdues.length > 1 ? 's' : ''}, ${perdues.length > 1 ? 'ces disciplines sortent' : 'cette discipline sort'} de la feuille et ces avis sont effacés de l'app. Récupérable par Ctrl+Z.`,
+    okLabel: 'Retirer', okClass: 'btn-d', onOk: () => avisMettreAJourUI(campId, true) });
+  const neuves = _avisDisciplinesDe(cls, camp, dids);
   if (JSON.stringify(neuves) !== JSON.stringify(camp.disciplines)) { pushUndo(); avisCampagneDisciplines(cls, campId, dids); save(); }
   if (!_AVIS_FS()) return avisTelecharger(campId);
   let h = await _avisHandle(campId);
@@ -25627,12 +25653,34 @@ function avisTelecharger(campId) {
 
 // ── Relire ── ce que les collègues ont écrit. `demander: false` : sans redemander la
 // permission (relecture silencieuse à l'ouverture de la modale).
+// ⚠️ Un même fichier sert parfois à deux feuilles : au second semestre, on choisit la feuille déjà partagée du premier.
+// Elle porte dès lors les avis du S2 ; relire la feuille du S1 les rangeait au S1, à la place des vrais. La feuille la
+// plus RÉCENTE garde le fichier, l'ancienne garde ses avis et ne se relit plus. Comparé par le fichier lui-même quand
+// cet ordinateur connaît les deux, sinon par le nom.
+async function _avisFichierRepris(cls, camp) {
+  const h = await _avisHandle(camp.id);
+  for (const cid of Object.keys(S.avis || {})) for (const c of _avisCampagnes(cid)) {
+    if (c === camp || c.source === 'bulletin' || !((c.ts || 0) > (camp.ts || 0))) continue;
+    const h2 = await _avisHandle(c.id);
+    let meme = false;
+    if (h && h2 && typeof h.isSameEntry === 'function') { try { meme = await h.isSameEntry(h2); } catch (_) {} }
+    else meme = !!camp.fichier && c.fichier === camp.fichier;
+    if (meme) return { camp: c, cid };
+  }
+  return null;
+}
+function _avisReprisDire(cls, camp, r) {
+  const cl = S.classes[r.cid] || cls;
+  appAlert(`Le fichier « ${camp.fichier} » sert maintenant à la feuille « ${_avisTitreFeuille(cl, r.camp)}${cl === cls ? '' : ' — ' + cl.nom} », préparée après celle-ci. Il n'est ni relu ni réécrit pour « ${_avisTitreFeuille(cls, camp)} » : les avis de l'une iraient dans l'autre.\n\nLes avis déjà rangés ici sont gardés. Si cette feuille a sa propre copie, désignez-la par 📂 Autre fichier…`);
+}
 async function avisRelire(campId, { demander = true, silencieux = false } = {}) {
   const cls = getCls();
   const camp = _avisMap(cls?.id)?.[campId];
   if (!camp || camp.source === 'bulletin') return;   // une feuille venue du bulletin ne se relit pas dans le Nuage
   const h = await _avisHandle(campId);
   if (!h) { if (!silencieux) toast('📂 Choisissez d\'abord la feuille (sa copie dans votre dossier Nextcloud).', 'warn'); return; }
+  const repris = await _avisFichierRepris(cls, camp);
+  if (repris) { if (!silencieux) _avisReprisDire(cls, camp, repris); return; }
   if (!await _avisPermission(h, 'read', demander)) { if (!silencieux && !_avisFichierMuet) toast('⚠️ Lecture refusée par le navigateur.', 'warn'); return; }
   let sheets;
   try { sheets = await _avisLireOctets(new Uint8Array(await (await h.getFile()).arrayBuffer())); }
@@ -26289,7 +26337,7 @@ function _fichePrintHTML(cls, sid, col, opts, photo) {
   let avisH = vide('Pas de feuille d\'avis pour ce moment.');
   if (av) avisH = avs.map(av => {
     const cols = _avisCols(av.camp), a = av.camp.avis?.[sid] || {};
-    const ds = av.camp.disciplines.filter(d => a[d.id]), sans = av.camp.disciplines.filter(d => !a[d.id]);
+    const ds = av.camp.disciplines.filter(d => a[d.id]), sans = av.camp.disciplines.filter(d => !a[d.id] && _discSuit(d.id, stu.id));
     return (avs.length > 1 ? `<p class="fp-feuille"><strong>${_escName(_avisFeuilleNom(av.camp))}</strong></p>` : '') + (ds.length ? ds.map(d => `<div class="fp-av"><strong>${_escName(d.nom)}</strong>${d.profs ? ` <span class="fp-mu">${_escName(d.profs)}</span>` : ''} — ${
       cols.filter(c => a[d.id][c.key]).map(c => `${cols.length > 1 ? `<em>${_escName(c.label)}</em> ` : ''}<span class="fp-pl">${_tonHTML(av.camp, sid, d.id, c.key, a[d.id][c.key], { papier: true })}</span>`).join(' · ')}</div>`).join('') : vide('Aucune réponse.'))
       + (_tonsVus() && ds.some(d => cols.some(c => _tonSegs(av.camp, sid, d.id, c.key, a[d.id][c.key] || '')?.length)) ? `<p class="fp-mu fp-small">${_tonLegendeHTML()} — trait plein : positif, tireté : négatif.</p>` : '')
