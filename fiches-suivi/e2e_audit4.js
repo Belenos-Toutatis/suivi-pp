@@ -34,11 +34,11 @@ const D = __dirname, ok = (c, m) => console.log((c ? "OK    " : "ÉCHEC ") + m),
     await new Promise(r => setTimeout(r, 500)); return [S.classeEleves[i].nom, S.eleves.some(e => e.nom === "BRIDGE Mike"), S.individuels.some(e => e.nom === "BRIDGE Mike")]; });
   ok(r[0] === "BRIDGE Mike" && r[1] && r[2], "renommer dans la classe : corrigé aussi dans le suivi collectif et le suivi individuel " + JSON.stringify(r) + " | " + (msgs.at(-1) || "").slice(0, 80));
   await p.keyboard.down("Control"); await p.keyboard.press("z"); await p.keyboard.up("Control"); await att(200);
-  // 6. absence longue sans remplaçant : les « A » des cours annulés sont effacés
+  // 6. absence longue sans remplaçant : les « A » des cours annulés ne comptent plus ; gardés, ils reviennent si l'absence est retirée (audit du 2026-12-23)
   r = await p.evaluate(async () => { const sems = semaines(S); let k = null;
     for (const d of ["2026-10-12", "2026-10-13", "2026-10-14"]) for (const q of creneauxDu(S, d)) { const c = creneau(S, sems, d, q); if (c.mat === "Mathématiques" && !k) k = [d, q, c.prof]; }
-    const j = jour(S, k[0], true); j.cl["3." + k[1]] = "A"; S.absencesProf.push({ prof: k[2], du: k[0], au: k[0], remplacant: "" }); await effacerCoursAnnules(); return [k, j.cl["3." + k[1]] === undefined]; });
-  ok(r[1] === true, "absence longue : le « A » d'un cours annulé est effacé " + JSON.stringify(r));
+    const j = jour(S, k[0], true), w = sems.find(w => w.jours.includes(k[0])), n = () => { viderCacheCalc(); return bilanSemaineClasse(w)[3].abs; }, n0 = n(); j.cl["3." + k[1]] = "A"; const n1 = n(); S.absencesProf.push({ prof: k[2], du: k[0], au: k[0], remplacant: "" }); await effacerCoursAnnules(); const n2 = n(); S.absencesProf.pop(); return [k, n1 === n0 + 1 && n2 === n0 && n() === n1, n0, n1, n2]; });
+  ok(r[1] === true, "absence longue : le « A » d'un cours annulé ne compte plus, et revient avec le cours " + JSON.stringify(r));
   await p.evaluate(() => { S.absencesProf.pop(); });
   // 7. changement d'enseignant daté : les bilans par matière montrent les deux
   r = await p.evaluate(() => { S.changementsProf.push({ mat: "Mathématiques", depuis: "2026-11-16", prof: "Mme NOUVELLE" }); const m = bilanMatiereClasse(-1).mats.find(m => m.mat === "Mathématiques"); const c = bilan(S, semaines(S)).find(x => x.mat === "Mathématiques"); S.changementsProf.pop(); return [m.prof, c && c.prof]; });

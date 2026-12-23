@@ -2217,7 +2217,9 @@ function creneau(st, sems, date, p) {
   const demi = demiJourneeOff(st, date, p), off = sansCours(st, date) || !!demi;     // jour ou demi-journée sans cours
   let mat = off ? "" : base.mat, salle = off ? "" : base.salle;
   const forced = !!(j && j.mat && p in j.mat) && !off;
-  if (forced) mat = j.mat[p];
+  /* une activité de toute la classe (sortie, conférence : pas une matière de la classe) n'a pas lieu dans la salle du cours, comme celle
+     d'une partie de la classe (coursPour) ; une autre matière à la place du cours garde la salle (audit du 2026-12-23) */
+  if (forced) { mat = j.mat[p]; if (mat && !st.matieres.some(m => m.nom === mat)) salle = ""; }
   if (j && j.salle && p in j.salle) salle = j.salle[p];
   const grp = !off && !forced && base.grp ? base.grp : [];
   let remplace = !!(j && j.prof && j.prof[p]) && (!!mat || grp.length > 0);     // enseignant remplaçant ce jour-là
@@ -4634,7 +4636,7 @@ function tracer(el) {
     peindreCroix(s, o, p, lvl); majKpis();
   } else if (trace.type === "absd") {
     const [s, p] = elevePeriode(el), k = s + "." + p;
-    if (trace.vus.has(k) || creneau(S, semaines(S), ficheDate, p).absent) return;
+    if (trace.vus.has(k) || coursColl(s, p).absent) return;
     // ne change que les cours qui ne sont pas déjà dans l'état voulu
     if (absCreneaux(S, ficheDate, s).includes(p) === trace.on) { trace.vus.set(k, false); return; }
     trace.vus.set(k, true); marquerAbsence(s, p, trace.on);
@@ -4646,18 +4648,28 @@ function tracer(el) {
     el.querySelector("input").checked = trace.on;
   }
 }
+/** Cours d'un élève de la fiche collective affichée : celui de son groupe, ou son activité. */
+const coursColl = (s, p) => { const nom = (S.eleves[s] || {}).nom; return coursPour(creneau(S, semaines(S), ficheDate, p), groupesDe(S, nom), nom); };
 /* ---------- un cours en particulier : enseignant absent, ou remplacé (autre enseignant, autre matière), pour toutes les fiches ---------- */
 /** Fenêtre « Cours de ce créneau » : cours normal, enseignant absent, ou remplacé par un enseignant et une matière au choix (noms nouveaux acceptés). */
 /** Activités proposées à la place d'un cours (v1.96.0) ; celles déjà tapées s'y ajoutent. */
 const ACTIVITES = ["Sortie scolaire", "Sortie au cinéma", "Formation aux gestes qui sauvent", "Conférence", "Spectacle", "Devoir commun", "Permanence", "Étude", "Vie de classe"];
+const nomsInscrits = l => (l.length > 3 ? nbMot(l.length, "élève") : l.join(", "));   /* inscrits à une activité, en court */
 async function editerCreneau(d, p, ind = null) {
   const sems = semaines(S), j0 = S.jours[d] || {}, cr = creneau(S, sems, d, p);
   const w = semaineDuJour(sems, d), dj = (parseD(d).getUTCDay() + 6) % 7, base = w && dj < nbJours(S) ? edtPour(S, d)[w.type][dj][p] : { mat: "" };
   const edtMat = base.grp && base.grp.length ? [...base.grp.map(x => x.mat), ...(base.mat ? [base.mat] : [])].join(" / ") : base.mat, edtProf = base.mat ? profDe(S, base.mat) : "";
   /* « Autre activité » (v1.96.0) : une sortie, une formation… à la place du cours, avec ou sans enseignant, sur un ou plusieurs
      créneaux du jour d'un coup. Même donnée qu'un remplacement (j.mat, j.prof) : une activité est un cours remplacé sans enseignant imposé. */
-  const part = j0.act && j0.act[p];   /* activité d'une partie de la classe (v1.96.1) */
+  /* activité d'une partie de la classe (v1.96.1). Ouverte depuis la fiche d'un élève qui n'y est PAS inscrit, la fenêtre part de lui (son
+     cours, lui seul coché) et signale l'activité des autres : elle montrait leur liste, et une autre activité tapée là remplaçait la leur
+     sans rien dire (audit du 2026-12-23). Un créneau ne porte qu'UNE activité de ce genre : on prévient avant de remplacer. */
+  const act0 = (j0.act && j0.act[p]) || null, part = act0 && (!ind || enActivite(d, p, ind.nom)) ? act0 : null;
   const etat = part ? "act" : cr.absent ? (coursAnnule(S, d, p) ? "annule" : "absent") : j0.prof && j0.prof[p] && !(j0.mat && p in j0.mat && !ordreMatieres(S).includes(j0.mat[p])) ? "rempl" : j0.mat && p in j0.mat ? (ordreMatieres(S).includes(j0.mat[p]) ? "rempl" : "act") : "normal";
+  const autres = act0 && !part ? `Déjà sur ce créneau : « ${esc(act0.mat)} » (${esc(nomsInscrits(act0.noms))}). La même activité : ${esc(ind.nom || "l’élève")} s’y ajoute ; une autre la remplacerait.` : part && cr.absent ? `Les autres élèves : ${cr.annule ? "cours annulé" : "enseignant absent"}.` : "";
+  /* créneaux où se trouve déjà l'activité ouverte (même nom, mêmes inscrits) : cochés d'office ; décochés, elle en est retirée */
+  const memeAct = (a, b) => !!a && !!b && cleNom(a.mat) === cleNom(b.mat) && a.noms.length === b.noms.length && a.noms.every(n => b.noms.some(x => cleNom(x) === cleNom(n)));
+  const actAvant = etat !== "act" ? [] : creneauxDu(S, d).filter(q => (part ? memeAct(j0.act[q], part) : q in j0.mat && j0.mat[q] === j0.mat[p]));
   const jourCr = creneauxDu(S, d).map(q => ({ q, m: creneau(S, sems, d, q).mat || (w && dj < nbJours(S) ? edtPour(S, d)[w.type][dj][q].mat : "") })).filter(x => x.m);
   const nomsAct = [...new Set([...S.classeEleves, ...S.eleves, ...S.individuels].map(e => (e.nom || "").trim()).filter(Boolean).map(n => n))].filter((n, i, l) => l.findIndex(x => cleNom(x) === cleNom(n)) === i).sort((a, b) => a.localeCompare(b, "fr"));
   /* d'office : les inscrits de l'activité ; ouverte depuis une fiche individuelle sans activité de la classe, cet élève seul */
@@ -4665,7 +4677,7 @@ async function editerCreneau(d, p, ind = null) {
   const acts = [...new Set([...ACTIVITES, ...Object.values(S.jours).flatMap(x => Object.values(x.mat || {}))].filter(x => x && !ordreMatieres(S).includes(x)))];
   const profs = [...new Set([...S.matieres.map(m => m.prof), ...Object.values(S.jours).flatMap(j => Object.values(j.prof || {}))].map(x => (x || "").trim()).filter(Boolean))].sort();
   const mats = [...new Set([...ordreMatieres(S), "Permanence", "Étude", "Sortie scolaire", ...Object.values(S.jours).flatMap(j => Object.values(j.mat || {}))].filter(Boolean))];
-  const avecEl = ind && !cr.absent && !coursPour(cr, groupesDe(S, ind.nom), ind.nom).absent, elAbs = avecEl && absIndiv(S, ind, d, p);
+  const avecEl = ind && (!cr.absent || enActivite(d, p, ind.nom)) && !coursPour(cr, groupesDe(S, ind.nom), ind.nom).absent, elAbs = avecEl && absIndiv(S, ind, d, p);
   const html = `${avecEl ? `<div class="crn"><label class="crn-o"><input type="checkbox" id="crn-el"${elAbs ? " checked" : ""}><span><b>${esc(ind.nom || "Élève")} : absent(e) à ce cours</b><small>ne compte ni dans la réussite ni dans la retenue ; noté sur toutes ses fiches (toute la journée : clic sur le jour)</small></span></label></div>` : ""}<div class="crn">
     <label class="crn-o"><input type="radio" name="crn" value="normal"${etat === "normal" ? " checked" : ""}><span><b>Cours normal</b><small>${edtMat ? `${esc(edtMat)}${edtProf ? " – " + esc(edtProf) : ""} (emploi du temps)` : "pas de cours à l’emploi du temps"}</small></span></label>
     <label class="crn-o"><input type="radio" name="crn" value="absent"${etat === "absent" ? " checked" : ""}><span><b>Enseignant absent</b><small>pas de cours : rien à noter sur ce créneau, sur toutes les fiches</small></span></label>
@@ -4676,10 +4688,11 @@ async function editerCreneau(d, p, ind = null) {
       <datalist id="crn-profs">${profs.map(x => `<option value="${esc(x)}">`).join("")}</datalist><datalist id="crn-mats">${mats.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
       <small class="muted">Choisissez dans la liste ou tapez un nouveau nom.</small></div>
     <label class="crn-o"><input type="radio" name="crn" value="act"${etat === "act" ? " checked" : ""}><span><b>Autre activité</b><small>une sortie, une formation, une conférence… à la place du cours, avec ou sans enseignant</small></span></label>
+    ${autres ? `<p id="crn-autres" class="small muted" style="margin:2px 0 6px 26px">${autres}</p>` : ""}
     <div class="crn-a"><label class="champ">Activité <input type="text" id="crn-act" list="crn-acts" value="${esc(part ? part.mat : etat === "act" ? j0.mat[p] : "")}" placeholder="ex. Sortie au cinéma" autocomplete="off"></label>
       <label class="champ">Enseignant <input type="text" id="crn-act-prof" list="crn-profs" value="${esc(part ? part.prof : etat === "act" ? (j0.prof && j0.prof[p]) || "" : "")}" placeholder="facultatif" autocomplete="off"></label>
       <datalist id="crn-acts">${acts.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
-      ${jourCr.length > 1 ? `<div class="crn-j"><span class="muted">Créneaux :</span> ${jourCr.map(x => `<label title="${esc(x.m)}"><input type="checkbox" data-actq="${x.q}"${x.q === p || (part ? !!(j0.act[x.q] && j0.act[x.q].mat === part.mat) : etat === "act" && j0.mat && p in j0.mat && j0.mat[x.q] === j0.mat[p]) ? " checked" : ""}> <b>${PERIODS[x.q]}</b> <small>${esc(nomCours(x.m))}</small></label>`).join("")} <button type="button" class="ghost" data-acttout>Toute la journée</button></div>` : ""}
+      ${jourCr.length > 1 ? `<div class="crn-j"><span class="muted">Créneaux :</span> ${jourCr.map(x => `<label title="${esc(x.m)}"><input type="checkbox" data-actq="${x.q}"${x.q === p || actAvant.includes(x.q) ? " checked" : ""}> <b>${PERIODS[x.q]}</b> <small>${esc(nomCours(x.m))}</small></label>`).join("")} <button type="button" class="ghost" data-acttout>Toute la journée</button></div>` : ""}
       <div class="crn-j"><span class="muted">Pour :</span> <label><input type="radio" name="crn-pour" value="classe"${pourEl ? "" : " checked"}> toute la classe</label> <label><input type="radio" name="crn-pour" value="eleves"${pourEl ? " checked" : ""}> certains élèves seulement</label></div>
       <div class="crn-l${pourEl ? "" : " off"}">${nomsAct.map(n => `<label><input type="checkbox" data-actel="${esc(n)}"${inscrits.has(cleNom(n)) ? " checked" : ""}> ${esc(n)}</label>`).join("")}</div></div></div>`;
   const v = await saisir(`${DAYS[dj]} ${fmtDM(d)} · ${PERIODS[p]}`, "Ce qui se passe sur ce créneau : les fiches individuelles, la fiche collective et la fiche de classe en tiennent compte.",
@@ -4696,10 +4709,18 @@ async function editerCreneau(d, p, ind = null) {
         maj(false);
         setTimeout(() => { const c = dlg.querySelector("#crn-el") || dlg.querySelector('input[name="crn"]:checked'); if (c && !dlg.querySelector(".crn-r").contains(document.activeElement) && !dlg.querySelector(".crn-a").contains(document.activeElement)) c.focus(); }, 0); },
       lire: dlg => ({ el: !!(dlg.querySelector("#crn-el") || {}).checked, etat: dlg.querySelector('input[name="crn"]:checked').value, prof: dlg.querySelector("#crn-prof").value.trim(), mat: dlg.querySelector("#crn-mat").value.trim(),
-        act: dlg.querySelector("#crn-act").value.trim().replace(/\s+/g, " ").slice(0, 60), actProf: dlg.querySelector("#crn-act-prof").value.trim(), actPs: [...new Set([p, ...[...dlg.querySelectorAll("[data-actq]:checked")].map(x => Number(x.dataset.actq))])],
+        act: dlg.querySelector("#crn-act").value.trim().replace(/\s+/g, " ").slice(0, 60), actProf: dlg.querySelector("#crn-act-prof").value.trim(), actPs: [...(dlg.querySelector(`[data-actq="${p}"]`) ? [] : [p]), ...[...dlg.querySelectorAll("[data-actq]:checked")].map(x => Number(x.dataset.actq))],
         pour: (dlg.querySelector('input[name="crn-pour"]:checked') || {}).value || "classe", actEl: [...dlg.querySelectorAll("[data-actel]:checked")].map(x => x.dataset.actel) }),
-      valider: v => v.etat === "rempl" && !v.prof && !(v.mat && v.mat !== edtMat) ? "Indiquez au moins l’enseignant ou la matière du remplacement." : v.etat === "act" && !v.act ? "Indiquez l’activité (ex. Sortie au cinéma)." : v.etat === "act" && v.pour === "eleves" && !v.actEl.length ? "Cochez les élèves qui ont cette activité (ou choisissez « toute la classe »)." : "" }, { ok: "Enregistrer" });
+      valider: v => v.etat === "rempl" && !v.prof && !(v.mat && v.mat !== edtMat) ? "Indiquez au moins l’enseignant ou la matière du remplacement." : v.etat === "act" && !v.act ? "Indiquez l’activité (ex. Sortie au cinéma)." : v.etat === "act" && v.pour === "eleves" && !v.actEl.length ? "Cochez les élèves qui ont cette activité (ou choisissez « toute la classe »)." : v.etat === "act" && !v.actPs.length ? "Cochez au moins un créneau (pour retirer l’activité de ce créneau : « Cours normal »)." : "" }, { ok: "Enregistrer" });
   if (!v) return;
+  /* activité d'autres élèves déjà notée sur un des créneaux : la même, on s'y ajoute ; une autre, elle serait remplacée — on demande avant */
+  const surPlace = q => { const a = (j0.act || {})[q]; return a && !actAvant.includes(q) ? a : null; };
+  const rejoint = q => { const a = surPlace(q); return a && v.pour === "eleves" && cleNom(a.mat) === cleNom(v.act) && (!v.actProf || cleNom(a.prof) === cleNom(v.actProf)) ? a : null; };
+  /* créneau décoché : l'activité en est retirée, le cours revient — sauf si l'on passe d'une partie à toute la classe (ou l'inverse) :
+     les créneaux non cochés gardent alors ce qu'ils avaient */
+  const retires = v.etat === "act" && (v.pour === "eleves") === !!part ? actAvant.filter(q => !v.actPs.includes(q)) : [];
+  const perdues = v.etat === "act" ? v.actPs.filter(q => surPlace(q) && !rejoint(q)) : [];
+  if (perdues.length && !(await demander("Activité déjà notée", `${perdues.map(q => `• ${PERIODS[q]} : « ${surPlace(q).mat} » (${surPlace(q).noms.join(", ")})`).join("\n")}\n\nUn créneau ne porte qu’une activité pour une partie de la classe : « ${v.act} » la remplacerait, et ces élèves ne l’auraient plus.`, { ok: "Remplacer", danger: true }))) return;
   const j = jour(S, d, true);
   if (v.etat === "absent" || v.etat === "annule") {
     if (!(await annulerCours(d, [p], v.etat === "annule"))) return;
@@ -4711,20 +4732,29 @@ async function editerCreneau(d, p, ind = null) {
     if (!v.prof && !(p in j.mat)) { toast("Indiquez au moins l’enseignant ou la matière du remplacement."); return; }
   } else if (v.etat === "act") {
     if (!j.act) j.act = {};
+    for (const q of retires) { if (part) delete j.act[q]; else { delete j.mat[q]; delete j.prof[q]; } }
     for (const q of v.actPs) {
       if (v.pour === "eleves") {   /* une partie de la classe : les autres gardent leur cours (une activité de toute la classe posée avant est retirée) */
-        j.act[q] = { mat: v.act, prof: v.actProf, noms: v.actEl.slice() };
+        const a = rejoint(q);
+        j.act[q] = a ? { ...a, noms: [...a.noms, ...v.actEl.filter(n => !a.noms.some(x => cleNom(x) === cleNom(n)))] } : { mat: v.act, prof: v.actProf, noms: v.actEl.slice() };
         if (j.mat && q in j.mat && !ordreMatieres(S).includes(j.mat[q])) { delete j.mat[q]; delete j.prof[q]; }
       } else { delete j.act[q]; delete j.profAbs[q]; j.mat[q] = v.act; if (v.actProf) j.prof[q] = v.actProf; else delete j.prof[q]; } }
     if (!Object.keys(j.act).length) delete j.act;
   } else { delete j.profAbs[p]; delete j.prof[p]; delete j.mat[p]; }
-  if (v.etat !== "act" && j.act) { delete j.act[p]; if (!Object.keys(j.act).length) delete j.act; }
+  /* enseignant absent, cours annulé : pour les AUTRES ; l'activité d'une partie de la classe a lieu quand même (« Cours normal » la retire) */
+  const gardee = (v.etat === "absent" || v.etat === "annule" || !part) && j.act && j.act[p];
+  if (v.etat !== "act" && j.act && !gardee) { delete j.act[p]; if (!Object.keys(j.act).length) delete j.act; }
   const cur = avecEl ? ABS_PRESETS.jour.filter(x => absIndiv(S, ind, d, x)) : [], change = avecEl && v.etat !== "absent" && v.etat !== "annule" && v.el !== elAbs;
   if (change && !(await fixerAbsIndiv(ind, d, v.el ? [...cur, p] : cur.filter(x => x !== p)))) { commit(); return; }
   commit();
   if (change && v.etat === etat) { toast(`${ind.nom} : ${v.el ? "absent(e)" : "présent(e)"} en ${PERIODS[p]}. Ctrl+Z pour annuler.`, 5000); return; }
-  if (v.etat === "act") { toast(`${v.actPs.sort((a, b) => ORDRE_P.indexOf(a) - ORDRE_P.indexOf(b)).map(q => PERIODS[q]).join(", ")} : ${v.act}${v.actProf ? " avec " + v.actProf : ""}${v.pour === "eleves" ? ` (${v.actEl.length === 1 ? v.actEl[0] : nbMot(v.actEl.length, "élève")} ; les autres ont cours)` : ""}. Ctrl+Z pour annuler.`, 5000); return; }
-  toast(v.etat === "absent" ? `${PERIODS[p]} : enseignant absent.` : v.etat === "annule" ? `${PERIODS[p]} : cours annulé.` : v.etat === "rempl" ? `${PERIODS[p]} : remplacé${v.prof ? " par " + v.prof : ""}${p in j.mat ? " (" + j.mat[p] + ")" : ""}.` : `${PERIODS[p]} : cours normal.`, 5000);
+  const lesP = l => l.slice().sort((a, b) => ORDRE_P.indexOf(a) - ORDRE_P.indexOf(b)).map(q => PERIODS[q]).join(", "), inscr = v.etat === "act" && v.pour === "eleves" ? j.act[v.actPs[0]].noms : [];
+  if (v.etat === "act") { toast(`${lesP(v.actPs)} : ${v.act}${v.actProf ? " avec " + v.actProf : ""}${v.pour === "eleves" ? ` (${inscr.length === 1 ? inscr[0] : nbMot(inscr.length, "élève")} ; les autres ont cours)` : ""}.${retires.length ? ` ${lesP(retires)} : cours normal.` : ""} Ctrl+Z pour annuler.`, 5000); return; }
+  const garde = gardee ? ` « ${gardee.mat} » (${nomsInscrits(gardee.noms)}) est gardée.` : "";
+  /* « Cours normal » pendant une absence longue (réglages) : le cours reste annulé, le message le dit au lieu d'annoncer l'inverse */
+  const cr2 = creneau(S, semaines(S), d, p), cE = ind ? coursPour(cr2, groupesDe(S, ind.nom), ind.nom) : cr2, longue = v.etat === "normal" && cE.absent && absenceLongue(S, cE.prof, d);
+  if (longue) { toast(`${PERIODS[p]} : pas de cours, ${longue.prof} est absent(e) du ${fmtDM(longue.du)} au ${fmtDM(longue.au)} (Réglages › Matières et enseignants). Pour ce jour seulement : « Remplacé » ou « Autre activité ».`, 8000); return; }
+  toast(v.etat === "absent" ? `${PERIODS[p]} : enseignant absent.${garde}` : v.etat === "annule" ? `${PERIODS[p]} : cours annulé.${garde}` : v.etat === "rempl" ? `${PERIODS[p]} : remplacé${v.prof ? " par " + v.prof : ""}${p in j.mat ? " (" + j.mat[p] + ")" : ""}.` : `${PERIODS[p]} : cours normal.`, 5000);
 }
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-crn]")) { e.preventDefault(); e.target.click(); } });   /* cours d’un créneau : aussi au clavier */
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-crn]"); if (!t || !S) return; const [d, p] = t.dataset.crn.split("|"); editerCreneau(d, Number(p), t.dataset.crni !== undefined ? S.individuels[t.dataset.crni] || null : null); });
@@ -4736,22 +4766,29 @@ async function effacerCoursAnnules() {
   for (const w of sems) for (const d of w.jours) { const j = S.jours[d]; if (!j) continue;
     for (const p of creneauxDu(S, d)) { const cr = creneau(S, sems, d, p); if (profAbsent(S, d, p) || !(cr.absent || cr.divise && (cr.baseAbsent || cr.grp.some(g => g.absent)))) continue;   /* créneau partagé : élève par élève */
       for (const k of Object.keys(j.x || {})) if (Number(k.split(".")[2]) === p && coursPour(cr, groupesDe(S, (S.eleves[k.split(".")[0]] || {}).nom), (S.eleves[k.split(".")[0]] || {}).nom).absent) x.push([j, k]);
-      for (const k of Object.keys(j.cl || {})) if (Number(k.split(".")[1]) === p && coursPour(cr, (S.classeEleves[k.split(".")[0]] || {}).groupes || [], (S.classeEleves[k.split(".")[0]] || {}).nom).absent) cl.push([j, k]);   // les « A » seuls aussi (comme annulerCours)
+      for (const k of Object.keys(j.cl || {})) if (Number(k.split(".")[1]) === p && coursPour(cr, (S.classeEleves[k.split(".")[0]] || {}).groupes || [], (S.classeEleves[k.split(".")[0]] || {}).nom).absent) cl.push([j, k]);
       for (const i of S.individuels) if (i.saisies[`${d}.${p}`] && coursPour(cr, groupesDe(S, i.nom), i.nom).absent) ind.push([i, `${d}.${p}`]); } }
   const clCodes = cl.filter(([j, k]) => j.cl[k].replace(CODE_ABSENT, ""));
-  if (!x.length && !clCodes.length && !ind.length) { cl.forEach(([j, k]) => delete j.cl[k]); return true; }   // seulement des absences d'élèves : effacées sans question
+  if (!x.length && !clCodes.length && !ind.length) return true;   // seulement des absences d'élèves : gardées (viderCodesCl)
   if (!(await demander("Absence longue", `Des saisies existent déjà sur des cours qui sont maintenant annulés :\n${[ind.length && `• ${ind.length} cours de suivis individuels`, x.length && `• ${x.length} croix sur les fiches collectives`, clCodes.length && `• des codes de ${clCodes.length} élève${clCodes.length > 1 ? "s" : ""} sur les fiches de classe`].filter(Boolean).join("\n")}\n\nLes effacer ?`, { ok: "Effacer et enregistrer l’absence", danger: true }))) return false;
-  x.forEach(([j, k]) => delete j.x[k]); cl.forEach(([j, k]) => delete j.cl[k]); ind.forEach(([i, k]) => delete i.saisies[k]);
+  x.forEach(([j, k]) => delete j.x[k]); cl.forEach(([j, k]) => viderCodesCl(j, k)); ind.forEach(([i, k]) => delete i.saisies[k]);
   return true;
 }
+/** L'élève est-il inscrit à l'activité d'une partie de la classe sur ce créneau ? */
+const enActivite = (d, p, nom) => { const a = ((S.jours[d] || {}).act || {})[p]; return !!a && !!cleNom(nom) && a.noms.some(n => cleNom(n) === cleNom(nom)); };
+/** Codes d'une case de la fiche de classe effacés parce que le cours n'a pas lieu ; l'ABSENCE de l'élève reste, comme sur ses deux autres
+    fiches : elle ne compte pas tant que le cours est annulé (caseClasseActive) et revient s'il est rétabli (audit du 2026-12-23). */
+const viderCodesCl = (j, k) => { if (j.cl[k].includes(CODE_ABSENT)) j.cl[k] = CODE_ABSENT; else delete j.cl[k]; };
 async function annulerCours(d, ps, annule = false) {   /* annule (v1.97.0) : cours annulé, l'enseignant n'est pas absent */
   const j = jour(S, d, true), dans = k => ps.includes(Number(k));
-  const x = Object.keys(j.x || {}).filter(k => dans(k.split(".")[2])), cl = Object.keys(j.cl || {}).filter(k => dans(k.split(".")[1]));
-  const ind = S.individuels.flatMap(i => ps.filter(p => i.saisies[`${d}.${p}`]).map(p => [i, p]));
+  /* un élève inscrit à l'activité d'une partie de la classe n'a pas ce cours : ses saisies portent sur l'activité, elles restent (audit du 2026-12-23) */
+  const enAct = (liste, s, p) => enActivite(d, Number(p), (liste[s] || {}).nom);
+  const x = Object.keys(j.x || {}).filter(k => { const [s, , p] = k.split("."); return dans(p) && !enAct(S.eleves, s, p); }), cl = Object.keys(j.cl || {}).filter(k => { const [s, p] = k.split("."); return dans(p) && !enAct(S.classeEleves, s, p); });
+  const ind = S.individuels.flatMap(i => ps.filter(p => i.saisies[`${d}.${p}`] && !enActivite(d, p, i.nom)).map(p => [i, p]));
   const lignes = [ind.length && `• les codes de ${nbMot(new Set(ind.map(([i]) => i)).size, "suivi individuel", "suivis individuels")} (${[...new Set(ind.map(([i]) => i.nom || "élève"))].join(", ")})`,   /* ordre individuelles → collectives → classe ; la boîte échappe elle-même le texte */
     x.length && `• ${x.length} croix sur la fiche collective`, cl.filter(k => j.cl[k].replace(CODE_ABSENT, "")).length && `• des codes de ${nbMot(cl.filter(k => j.cl[k].replace(CODE_ABSENT, "")).length, "élève")} sur la fiche de classe`].filter(Boolean);
   if (lignes.length && !(await demander(annule ? "Cours annulé" : "Enseignant absent", `Des saisies existent déjà sur ${ps.length > 1 ? "ces créneaux" : "ce créneau"} :\n${lignes.join("\n")}\n\nCours annulé : les effacer${annule ? "" : " et marquer l’enseignant absent"} ?`, { ok: annule ? "Effacer et annuler le cours" : "Effacer et marquer absent", danger: true }))) return false;
-  x.forEach(k => delete j.x[k]); cl.forEach(k => delete j.cl[k]); ind.forEach(([i, p]) => delete i.saisies[`${d}.${p}`]);
+  x.forEach(k => delete j.x[k]); cl.forEach(k => viderCodesCl(j, k)); ind.forEach(([i, p]) => delete i.saisies[`${d}.${p}`]);
   ps.forEach(p => { j.profAbs[p] = annule ? "annule" : true; });
   return true;
 }
@@ -4761,9 +4798,11 @@ async function annulerCours(d, ps, annule = false) {   /* annule (v1.97.0) : cou
    jour du suivi. cibles : [{ nom, d, p }]. */
 const codesIndiv = (i, d, p) => { const v = i.saisies[`${d}.${p}`]; return !!v && v.c.some(x => x !== null && x !== undefined); };
 function familleAbs({ nom, d, p }) {
-  const k = cleNom(nom), s = rangNom(S.eleves, nom), c = rangNom(S.classeEleves, nom);
+  const k = cleNom(nom), s = rangNom(S.eleves, nom), c = rangNom(S.classeEleves, nom), sems = semaines(S);
+  /* cours annulé (ou enseignant absent) : l'absence s'y note aussi, elle comptera si le cours est rétabli */
+  const annule = c >= 0 && !sansCours(S, d) && presentClasse(S.classeEleves[c], d) && coursPour(creneau(S, sems, d, p), S.classeEleves[c].groupes || [], nom);
   return { inds: k ? S.individuels.filter(i => cleNom(i.nom) === k && cyclesIndiv(i).some(cy => cy.jours.includes(d))) : [],
-    s: s >= 0 && eleveActif(S, s, d) ? s : -1, c: c >= 0 && caseClasseActive(semaines(S), d, p, S.classeEleves[c]) ? c : -1 };
+    s: s >= 0 && eleveActif(S, s, d) ? s : -1, c: c >= 0 && (caseClasseActive(sems, d, p, S.classeEleves[c]) || annule && annule.mat && annule.absent) ? c : -1 };
 }
 /** Ce qu'une absence effacerait : codes des suivis individuels, croix de la fiche collective, codes de la fiche de classe. */
 function aEffacerAbs(cibles, classe = true) {
@@ -4875,7 +4914,7 @@ document.addEventListener("pointerdown", e => {
     const td = e.target.closest && e.target.closest(CIBLES.absd);
     if (!td) return;
     const [s, p] = elevePeriode(td);
-    if (creneau(S, semaines(S), ficheDate, p).absent) return;        // enseignant absent : message au clic droit
+    if (coursColl(s, p).absent) return;        // enseignant absent : message au clic droit
     e.preventDefault();
     droitEnCours = true;
     trace = { type: "absd", on: !absCreneaux(S, ficheDate, s).includes(p), vus: new Map(), depart: td, enAttente: false, mode: "peindre",
@@ -5546,7 +5585,7 @@ document.addEventListener("contextmenu", async e => {
   if (dernierPointeur === "touch") return;          // au doigt, l'appui long sert à cocher en glissant
   if (droitEnCours || Date.now() - droitFini < 600) return;   // souris : déjà traité par le glisser au bouton droit (clavier : touche Menu, ci-dessous)
   const [s, p] = td.dataset.x ? (([a, , c]) => [a, c])(td.dataset.x.split(".").map(Number)) : td.dataset.abs.split(".").map(Number);
-  if (creneau(S, semaines(S), ficheDate, p).absent) { toast("L’enseignant est absent sur ce cours : cliquez le ✎ de l’en-tête et choisissez « Cours normal » pour le rétablir."); return; }
+  if (coursColl(s, p).absent) { toast("L’enseignant est absent sur ce cours : cliquez le ✎ de l’en-tête et choisissez « Cours normal » pour le rétablir."); return; }
   const cur = absCreneaux(S, ficheDate, s), absent = !cur.includes(p);
   const next = absent ? [...cur, p].sort((a, b) => a - b) : cur.filter(x => x !== p);
   if (!(await setAbsEleve(s, next))) { render(); return; }
@@ -5929,7 +5968,7 @@ function creneauxSemaine(sems, d) {
 function caseClasseActive(sems, d, p, e, cache) {
   if (sansCours(S, d) || !creneauxDu(S, d).includes(p) || !presentClasse(e, d)) return false;
   const k = d + "." + p, cr = cache && cache.has(k) ? cache.get(k) : creneau(S, sems, d, p); if (cache) cache.set(k, cr);
-  if (!cr.mat || cr.absent) return false; const c = coursPour(cr, e.groupes || [], e.nom); return !!c.mat && !c.absent;   /* créneau partagé : le cours de l'élève, et son enseignant présent */
+  if (!cr.mat) return false; const c = coursPour(cr, e.groupes || [], e.nom); return !!c.mat && !c.absent;   /* créneau partagé, activité : le cours de l'élève, et son enseignant présent */
 }
 /** Calculs mis en cache le temps d'un affichage (vidé à chaque rendu et à chaque modification). */
 let cacheCalc = new Map();
@@ -5962,8 +6001,9 @@ function classeSemaineHTML(wi, edit) {
   const noms = S.classeEleves.map((e, s) => `<th class="cs-nom${e.nom.length > 24 ? " tres-long" : e.nom.length > 17 ? " long" : ""}" title="${esc(e.nom)}"><span>${esc(e.nom)}</span></th>`).join("");
   const corps = lignesJour.map(({ d, off, ps }, k) => ps.map((p, i) => {
     const cr = creneau(S, sems, d, p), actif = !off && cr.mat && !cr.absent, cl = ((S.jours[d] || {}).cl) || {};
+    const ouvert = actif || !off && cr.mat && cr.actEl;   /* cours annulé, mais une partie de la classe a une activité : ses cases restent ouvertes */
     const jourTh = i === 0 ? `<th class="cs-jour" rowspan="${ps.length}"><span>${DAYS[k]}</span>${off ? `<small>${esc(motifSansCours(S, d))}</small>` : ""}</th>` : "";
-    const cases = S.classeEleves.map((e, s) => { if (!actif) return `<td class="ferme"></td>`;
+    const cases = S.classeEleves.map((e, s) => { if (!ouvert) return `<td class="ferme"></td>`;
       if (!presentClasse(e, d)) return `<td class="ferme hors" title="${esc(e.nom)}\n${e.fin && d > e.fin ? "Parti(e) de la classe le " + fmtDM(e.fin) : "Arrivé(e) dans la classe le " + fmtDM(e.debut)}."></td>`;
       const cE = coursPour(cr, e.groupes || [], e.nom);
       if (!cE.mat) return `<td class="ferme hors" title="${esc(e.nom)} · ${DAYS[k]} ${PERIODS[p]}\nPas concerné(e) : ${esc(cr.mat)}."></td>`;
@@ -5987,7 +6027,7 @@ function classeSemaineHTML(wi, edit) {
 const remarquesClasse = (w, s = -1) => { const sems = semaines(S);
   return w.jours.flatMap(d => Object.entries(((S.jours[d] || {}).clr) || {}).map(([k, v]) => { const [a, p] = k.split("."); return { d, k, s: Number(a), p: p === undefined ? null : Number(p), txt: v }; })
     .filter(r => r.txt && (s < 0 || r.s === s)))
-    .map(r => ({ ...r, cours: r.p === null ? "" : (c => `${PERIODS[r.p]} — ${c.mat || "pas de cours"}${c.prof ? ` (${c.prof})` : ""}`)(coursPour(creneau(S, sems, r.d, r.p), (S.classeEleves[r.s] || {}).groupes || [])) }))
+    .map(r => ({ ...r, cours: r.p === null ? "" : (c => `${PERIODS[r.p]} — ${c.mat || "pas de cours"}${c.prof ? ` (${c.prof})` : ""}`)(coursPour(creneau(S, sems, r.d, r.p), (S.classeEleves[r.s] || {}).groupes || [], (S.classeEleves[r.s] || {}).nom)) }))
     .sort((x, y) => x.d.localeCompare(y.d) || (x.p === null ? -1 : ORDRE_P.indexOf(x.p)) - (y.p === null ? -1 : ORDRE_P.indexOf(y.p)) || x.s - y.s); };
 /** « mardi 17/11, M3 — Mathématiques (M. BROCHET) » */
 const quandRem = r => `${DAYS[jourSemaine(r.d) - 1]} ${fmtDM(r.d)}${r.cours ? ", " + esc(r.cours) : ""}`;
@@ -6246,37 +6286,46 @@ const departDe = ind => { const k = cleNom(ind.nom), e = k ? S.classeEleves.find
 /** Dernier jour des fiches d'un suivi : sa fin propre, ou le départ de l'élève s'il vient avant. */
 const finIndiv = ind => { const d = departDe(ind); return d && (!ind.fin || d < ind.fin) ? d : ind.fin; };
 function cyclesIndiv(ind) {
-  const cycles = [], fin = finIndiv(ind); let cur = [];
+  const cycles = [], fin = finIndiv(ind); let cur = [], suite = [];
   for (const d of ficheDates()) {
     if (ind.debut && d < ind.debut) continue;
-    if (fin && d > fin) break;
+    if (fin && d > fin) { if (!cur.length) break; suite.push(d); if (jourSemaine(d) === remiseDe(ind)) break; continue; }
     cur.push(d);
     if (jourSemaine(d) === remiseDe(ind)) { cycles.push(cur); cur = []; }
   }
   if (cur.length) cycles.push(cur);
-  return cycles.map(j => ({ debut: j[0], fin: j[j.length - 1], jours: j }));
+  const r = cycles.map(j => ({ debut: j[0], fin: j[j.length - 1], jours: j }));
+  /* dernière fiche raccourcie (« Jusqu'au », départ de l'élève) : les jours qu'elle aurait eus. Son bilan et sa marque « envoyé » sont
+     rangés au dernier jour qu'elle avait : on les y retrouve, sans rien déplacer — la date corrigée, tout revient (audit du 2026-12-23) */
+  if (cur.length && suite.length) r[r.length - 1].suite = suite;
+  return r;
 }
+/** Jours où peuvent être rangés le bilan et la marque « envoyé » d'une fiche : ses jours, et ceux que lui a retirés la fin du suivi. */
+const joursRanges = c => (c.suite ? [...c.jours, ...c.suite] : c.jours);
+/** Écrit le bilan d'une fiche au dernier jour de celle-ci, et nulle part ailleurs (sinon un ancien exemplaire reviendrait). Vide : l'efface. */
+function ecrireBilan(ind, c, txt) { for (const d of joursRanges(c)) delete ind.bilans[d]; if (txt.trim()) ind.bilans[c.fin] = txt; }
 /** Fiche en cours (celle qui contient aujourd'hui, sinon la dernière commencée, sinon la première). */
 const cycleCourant = (cy, today = aujourdhui()) => cy.find(c => c.fin >= today && c.debut <= today) || cy.filter(c => c.debut <= today).pop() || cy[0];
 const periodeCycle = c => `du ${fmtLong(c.debut).replace(/ \d{4}$/, "")} au ${fmtLong(c.fin)}`;
-/** Après un changement du jour de remise : chaque bilan écrit passe sur la nouvelle fiche qui contient la plupart de ses jours. */
+/** Après un changement du jour de remise : chaque bilan écrit, et la marque « Bilan envoyé » (avec sa règle de retenue figée), passent sur
+    la nouvelle fiche qui contient la plupart de leurs jours. Deux fiches envoyées réunies en une : la marque de la dernière. */
 function recalerBilans(ind, anciens) {
-  const nouv = cyclesIndiv(ind), b = {}, reste = { ...ind.bilans };
-  for (const c of anciens) { const txt = bilanCycle(ind, c); if (!txt) continue;
-    for (const k of [c.fin, ...c.jours]) delete reste[k];
+  const nouv = cyclesIndiv(ind), b = {}, reste = { ...ind.bilans }, env = {}, resteEnv = { ...ind.envoyes };
+  for (const c of anciens) { const txt = bilanCycle(ind, c), e = envoiFiche(ind, c); if (!txt && !e) continue;
     const cible = nouv.map(n => [n, n.jours.filter(d => c.jours.includes(d)).length]).sort((x, y) => y[1] - x[1])[0];
     const cle = cible && cible[1] ? cible[0].fin : c.fin;
-    b[cle] = b[cle] ? b[cle] + "\n" + txt : txt; }
-  ind.bilans = { ...reste, ...b };
+    if (txt) { for (const k of joursRanges(c)) delete reste[k]; b[cle] = b[cle] ? b[cle] + "\n" + txt : txt; }
+    if (e) { for (const k of joursRanges(c)) delete resteEnv[k]; env[cle] = e; } }
+  ind.bilans = { ...reste, ...b }; ind.envoyes = { ...resteEnv, ...env };
   /* les pertes sont datées (ind.pertes) : chacune retombe d'elle-même dans la fiche qui contient son jour */
 }
-const bilanCycle = (ind, c) => ind.bilans[c.fin] ?? c.jours.map(d => ind.bilans[d]).find(Boolean) ?? "";
+const bilanCycle = (ind, c) => ind.bilans[c.fin] ?? joursRanges(c).map(d => ind.bilans[d]).find(Boolean) ?? "";
 /** Règle de retenue d'un suivi : la sienne, sinon celle des réglages. */
 /* « désactivé » à côté d’un critère de retenue réglé à 0 (v1.91.2) ; plafond à 0 : « sans plafond » */
 const retOff = (off, txt = "désactivé") => off ? ` <em class="ret-off">${txt}</em>` : "";
 /** Fiche dont le bilan a été envoyé (case « Bilan envoyé » de la page du suivi) : { le, regle }, ou null. Rangée au dernier jour de la fiche ;
     comme le bilan, une entrée posée sur un autre jour de la fiche est retrouvée (jour de remise changé depuis). */
-const envoiFiche = (ind, c) => (ind && ind.envoyes && c ? ind.envoyes[c.fin] ?? c.jours.map(d => ind.envoyes[d]).find(Boolean) : null) || null;
+const envoiFiche = (ind, c) => (ind && ind.envoyes && c ? ind.envoyes[c.fin] ?? joursRanges(c).map(d => ind.envoyes[d]).find(Boolean) : null) || null;
 /** Règle de retenue d'une FICHE (c) : celle figée à l'envoi de son bilan, sinon celle du suivi, sinon celle des réglages. Sans fiche : la règle actuelle. */
 const regleRetenueDe = (ind, c) => { const e = c ? envoiFiche(ind, c) : null; return (e && e.regle) || (ind && ind.retenue) || S.retenueIndiv || RETENUE_INDIV_DEFAUT; };
 const memeRegle = (a, b) => ["i", "heures", "nonRendue", "max", "reussite", "hReussite"].every(k => Number(a[k]) === Number(b[k]));
@@ -6360,6 +6409,16 @@ function ligneRetenue(ind, c) {
 /** Réussite d'une fiche pour chaque objectif : [TB+S, total, nb I, nb par code]. */
 /** Une saisie compte si le cours a bien lieu (comme sur la grille) : un jour sans cours, un cours annulé ou retiré de l'emploi du temps après coup ne comptent plus. */
 const coursIndivActif = (ind, d, p, sems = semaines(S), grs = groupesDe(S, ind.nom)) => { if (sansCours(S, d)) return false; const cr = coursPour(creneau(S, sems, d, p), grs, ind.nom); return !!cr.mat && !cr.absent && !absIndiv(S, ind, d, p); };
+/** Nombre de cours remplis d'une fiche : même règle que la réussite, partout (évolution, « Cours notés » du bilan pour la famille). */
+const coursNotes = (ind, c, sems = semaines(S), grs = groupesDe(S, ind.nom)) => c.jours.reduce((a, d) => a + ORDRE_P.filter(p => ind.saisies[`${d}.${p}`] && coursIndivActif(ind, d, p, sems, grs)).length, 0);
+/** Remarques des enseignants d'une fiche : [{ d, p, cr, r }]. Un cours qui n'a finalement pas lieu (jour devenu sans cours, cours annulé) n'en donne
+    pas, comme sur la grille ; celle d'un cours où l'élève était absent est gardée. */
+function remarquesIndiv(ind, c) {
+  const sems = semaines(S), grs = groupesDe(S, ind.nom), l = [];
+  for (const d of c.jours) for (const p of creneauxDu(S, d)) { const s = ind.saisies[`${d}.${p}`]; if (!s || !s.r.trim() || sansCours(S, d)) continue;
+    const cr = coursPour(creneau(S, sems, d, p), grs, ind.nom); if (cr.mat && !cr.absent) l.push({ d, p, cr, r: s.r.trim() }); }
+  return l;
+}
 function statsIndiv(ind, c) {
   const r = ind.objectifs.map(() => [0, 0, 0, [0, 0, 0, 0]]), sems = semaines(S), grs = groupesDe(S, ind.nom);
   for (const d of c.jours) for (const p of creneauxDu(S, d)) { const s = ind.saisies[`${d}.${p}`]; if (!s || !coursIndivActif(ind, d, p, sems, grs)) continue;
@@ -6444,7 +6503,7 @@ document.addEventListener("change", ev => { const t = ev.target; if (!S || !t.da
   const [k, fin] = t.dataset.envoye.split("|"), ind = S.individuels[Number(k)], c = ind && cyclesIndiv(ind).find(x => x.fin === fin); if (!c) return;
   if (!ind.envoyes) ind.envoyes = {};
   if (t.checked) { ind.envoyes[c.fin] = { le: aujourdhui(), regle: { ...regleRetenueDe(ind) } }; commit(); toast("Bilan envoyé : la fiche garde la règle de retenue d’aujourd’hui. Ctrl+Z pour annuler."); }
-  else { for (const d of c.jours) delete ind.envoyes[d]; commit(); toast("La fiche suit de nouveau la règle de retenue actuelle. Ctrl+Z pour annuler."); } });
+  else { for (const d of joursRanges(c)) delete ind.envoyes[d]; commit(); toast("La fiche suit de nouveau la règle de retenue actuelle. Ctrl+Z pour annuler."); } });
 /** Rappel pour le professeur principal : qui récupère la fiche, dans quel casier déposer la nouvelle. court : une ligne pour la carte du suivi. */
 function relaisIndivHTML(ind, c, court = false) {
   const r = relaisIndiv(ind, c), pp = String(S.referent || "").trim(), moi = x => !!(x && pp && x.prof.trim() === pp);
@@ -6497,14 +6556,12 @@ function indivHTML(ind, c, edit, famille = false, avecBilanImpose) {   /* avecBi
 /** Bilan envoyé à la famille par courriel (PDF) : synthèse lisible des objectifs, remarques des enseignants, bilan du professeur principal. */
 function bilanFamilleHTML(ind, c) {
   const cy = cyclesIndiv(ind), k = cy.findIndex(x => x.fin === c.fin), prec = k > 0 ? cy[k - 1] : null;
-  const st = statsIndiv(ind, c), sp = prec ? statsIndiv(ind, prec) : null, codes = S.codage.map(x => esc(x.code)), sems = semaines(S);
+  const st = statsIndiv(ind, c), sp = prec ? statsIndiv(ind, prec) : null, codes = S.codage.map(x => esc(x.code));
   const objs = ind.objectifs.map((o, n) => { const x = st[n], v = x[1] ? x[0] / x[1] : null, vp = sp && sp[n][1] ? sp[n][0] / sp[n][1] : null, ev = evolution(v, vp);
     return `<tr><td class="num">${NUM_OBJ[n]}</td><td class="l">${esc(o)}</td><td>${v === null ? "—" : `<span class="pn${NIV_CLASSE[niveauReussite(S, v, x[2])] || ""}">${pctTxt(v)}</span>`}</td>
       <td class="det">${x[1] ? x[3].map((nb, l) => nb ? `${nb} ${codes[l]}` : "").filter(Boolean).join(" · ") : "rien de noté"}</td><td class="ev">${ev ? `${ev} <small>(${pctTxt(vp)})</small>` : ""}</td></tr>`; }).join("");
-  const rem = [];
-  for (const d of c.jours) for (const p of creneauxDu(S, d)) { const s = ind.saisies[`${d}.${p}`]; if (!s || !s.r.trim()) continue; const cr = coursPour(creneau(S, sems, d, p), groupesDe(S, ind.nom), ind.nom);
-    rem.push(`<li><b>${DAYS[jourSemaine(d) - 1]} ${fmtDM(d)}, ${esc(cr.mat)}</b>${cr.prof ? ` (${esc(cr.prof)})` : ""} : ${esc(s.r)}</li>`); }
-  const nCours = c.jours.reduce((a, d) => a + ORDRE_P.filter(p => ind.saisies[`${d}.${p}`] && !absIndiv(S, ind, d, p)).length, 0), absT = absencesTxt(ind, c);
+  const rem = remarquesIndiv(ind, c).map(({ d, cr, r }) => `<li><b>${DAYS[jourSemaine(d) - 1]} ${fmtDM(d)}, ${esc(cr.mat)}</b>${cr.prof ? ` (${esc(cr.prof)})` : ""} : ${esc(r)}</li>`);
+  const nCours = coursNotes(ind, c), absT = absencesTxt(ind, c);
   return `<div class="bilan-famille">${enteteEtab()}<div class="f-head"><div class="f-title" role="heading" aria-level="2">Suivi individuel – bilan pour la famille</div></div>
     <table class="bf-ident"><tr><th>Élève</th><td>${esc(ind.nom)}${S.classe ? " – " + esc(S.classe) : ""}</td><th>Période</th><td>${periodeCycle(c)}</td></tr>
     <tr><th>Professeur principal</th><td>${esc(S.referent)}</td><th>Cours notés</th><td>${nCours}</td></tr></table>
@@ -6548,7 +6605,7 @@ function hoteBilan(m) {
   const ind = S && m.cle === hoteCle && S.individuels.find(i => i.id === m.ind), c = ind && cyclesIndiv(ind).find(x => x.fin === m.fin);
   if (!c || typeof m.texte !== "string" || !m.texte.trim()) return rep(false, "cette fiche n’existe plus");
   if (bilanCycle(ind, c) !== m.avant) return rep(false, "le bilan a changé entre-temps");
-  if (m.texte !== m.avant) { persistMaintenant(); ind.bilans[c.fin] = m.texte.trim().slice(0, 4000); commit(); }
+  if (m.texte !== m.avant) { persistMaintenant(); ecrireBilan(ind, c, m.texte.trim().slice(0, 4000)); commit(); }
   rep(true); toast("Bilan mis dans la fiche. Ctrl+Z rend l’ancien.", 5000);
 }
 const nomPdfIndiv = (ind, cs, type = cs.length > 1 ? "Fiches individuelles" : "Fiche individuelle") => nomPdf(cs.length === 1 ? cs[0].debut : plagePdf(cs[0].debut, cs[cs.length - 1].fin), type, elevesPdf([ind.nom]));
@@ -6566,13 +6623,11 @@ const COUL_NIV = { r: ["#fbe2e0", "#a3262a"], o: ["#fdecd9", "#8a4510"], v: ["#e
 /** Résumé de la fiche pour le courriel : objectifs (réussite, détail, évolution), remarques des enseignants, bilan du professeur principal. */
 function bilanCourriel(ind, c, html) {
   const cy = cyclesIndiv(ind), k = cy.findIndex(x => x.fin === c.fin), prec = k > 0 ? cy[k - 1] : null;
-  const st = statsIndiv(ind, c), sp = prec ? statsIndiv(ind, prec) : null, sems = semaines(S);
+  const st = statsIndiv(ind, c), sp = prec ? statsIndiv(ind, prec) : null;
   const evo = (v, vp) => { const e = evolution(v, vp); return !e ? "" : (e === "=" ? "stable" : /[↑↗]/.test(e) ? "en progrès" : "en baisse") + ` (fiche précédente : ${pctTxt(vp)})`; };
   const objs = ind.objectifs.map((o, n) => { const x = st[n], v = x[1] ? x[0] / x[1] : null, vp = sp && sp[n][1] ? sp[n][0] / sp[n][1] : null;
     return { o, v, niv: v === null ? "" : niveauReussite(S, v, x[2]), det: x[1] ? x[3].map((nb, l) => nb ? `${nb} ${S.codage[l].code}` : "").filter(Boolean).join(" · ") : "rien de noté", evo: evo(v, vp) }; });
-  const rem = [];
-  for (const d of c.jours) for (const p of creneauxDu(S, d)) { const s = ind.saisies[`${d}.${p}`]; if (!s || !s.r.trim()) continue; const cr = coursPour(creneau(S, sems, d, p), groupesDe(S, ind.nom), ind.nom);
-    rem.push({ quand: `${DAYS[jourSemaine(d) - 1]} ${fmtDM(d)}, ${cr.mat}${cr.prof ? ` (${cr.prof})` : ""}`, r: s.r.trim() }); }
+  const rem = remarquesIndiv(ind, c).map(({ d, cr, r }) => ({ quand: `${DAYS[jourSemaine(d) - 1]} ${fmtDM(d)}, ${cr.mat}${cr.prof ? ` (${cr.prof})` : ""}`, r }));
   const ret = ligneRetenue(ind, c), absT = absencesTxt(ind, c);
   const bilan = bilanCycle(ind, c).trim(), legende = `Réussite = part des cours notés « ${S.codage[0].sens} » ou « ${S.codage[1].sens} ».`;
   if (!html) return [`Objectifs (${legende.replace(/\.$/, "").replace(/^R/, "r")}) :`, ...objs.map((x, n) => `${n + 1}. ${x.o.replace(/[.\s]+$/, "")} : ${x.v === null ? "rien de noté" : `${pctTxt(x.v)} de réussite (${x.det})`}${x.evo ? `, ${x.evo}` : ""}`),
@@ -6609,7 +6664,7 @@ async function copierRiche(html, texte) {
 /** Fiches qui ont au moins un cours noté, avec la réussite par objectif et pour l'ensemble. */
 function serieIndiv(ind) {
   const sems = semaines(S), grs = groupesDe(S, ind.nom);
-  const serie = cyclesIndiv(ind).map(c => { const st = statsIndiv(ind, c), n = c.jours.reduce((a, d) => a + ORDRE_P.filter(p => ind.saisies[`${d}.${p}`] && coursIndivActif(ind, d, p, sems, grs)).length, 0);
+  const serie = cyclesIndiv(ind).map(c => { const st = statsIndiv(ind, c), n = coursNotes(ind, c, sems, grs);
     const ok = st.reduce((a, x) => a + x[0], 0), tot = st.reduce((a, x) => a + x[1], 0);
     return { c, n, st, v: st.map(x => x[1] ? x[0] / x[1] : null), nI: st.map(x => x[2]), g: tot ? ok / tot : null, gI: st.reduce((a, x) => a + x[2], 0) }; }).filter(f => f.n > 0);
   // fiche courte (ex. un seul jour avant les vacances) : moins de la moitié des cours d'une fiche habituelle ; elle ne compte pas pour la fin du suivi
@@ -6799,7 +6854,7 @@ function paralleleIndivHTML(imprime) {
       <td class="tend" title="Tendance\nMoyenne des 2 dernières fiches comparée aux 2 précédentes.">${t === null ? "" : `${flecheTendance(t)} ${ptsTxt(t)}`}</td><td><span class="avis-chip ${sv.avis.niv}" title="${sv.avis.titre}\n${sv.avis.sous ? esc(sv.avis.sous) + "\n" : ""}• règle : ${esc(sv.avis.regle)}">${sv.avis.titre}</span></td></tr>${objs}`; }).join("");
   const corps = `<div class="evol-defil">${courbeParallele(d)}</div>
     <div class="evol-defil"><table class="evol par"><thead><tr><th class="l">Réussite de chaque fiche</th>${d.cols.map(c => `<th title="Semaine ${c.w.num} (${c.w.type})\ndu ${fmtDM(c.w.lundi)} au ${fmtDM(c.w.jours.at(-1))}\n• la fiche dont le jour de remise tombe cette semaine">S${c.w.num}<br><small>${fmtDM(c.w.lundi)}</small></th>`).join("")}<th class="tend-h">Tendance</th><th class="avis-h">Avis</th></tr></thead><tbody>${lignes}</tbody></table></div>
-    <p class="petit muted">Réussite de chaque fiche = part des cours notés « ${esc(S.codage[0].sens)} » ou « ${esc(S.codage[1].sens)} », ${parObjectif ? ", tous objectifs réunis sur la ligne de l’élève, puis objectif par objectif en dessous (chaque élève a ses propres objectifs)" : ", tous objectifs réunis (chaque élève a ses propres objectifs)"}. Une fiche est rangée dans la semaine de son jour de remise.</p>`;
+    <p class="petit muted">Réussite de chaque fiche = part des cours notés « ${esc(S.codage[0].sens)} » ou « ${esc(S.codage[1].sens)} »${parObjectif ? ", tous objectifs réunis sur la ligne de l’élève, puis objectif par objectif en dessous (chaque élève a ses propres objectifs)" : ", tous objectifs réunis (chaque élève a ses propres objectifs)"}. Une fiche est rangée dans la semaine de son jour de remise.</p>`;
   if (imprime) return `<div class="evol-imp${d.cols.length > 10 ? " large" : ""}"><div class="f-head"><div class="f-title" role="heading" aria-level="2">Suivis individuels – tous les suivis en parallèle</div></div>
     <p><b>Classe :</b> ${esc(S.classe)} · <b>Semaines :</b> ${d.cols[0].w.num} à ${d.cols[d.cols.length - 1].w.num} · <b>Professeur principal :</b> ${esc(S.referent)}</p>${corps}</div>`;
   return `<div class="card indiv-parallele"><div class="row"><h2 style="margin:0">Tous les suivis en parallèle</h2><span class="chip">${d.suivis.length} élève${d.suivis.length > 1 ? "s" : ""}</span><span class="spacer"></span>
@@ -6887,7 +6942,7 @@ function bilanMatiereClasse(s0) {
   const sems = semaines(S), codes = S.codesClasse.filter(c => c.code), res = new Map(), cols = [], pr = profsPeriode(S);
   sems.forEach((w, wi) => { if (!w.jours.some(d => Object.keys(((S.jours[d] || {}).cl) || {}).length)) return; cols.push({ w, wi });
     for (const d of w.jours) { if (sansCours(S, d)) continue; const cl = ((S.jours[d] || {}).cl) || {};
-      for (const p of creneauxDu(S, d)) { const cr = creneau(S, sems, d, p); if (!cr.mat || cr.absent) continue;
+      for (const p of creneauxDu(S, d)) { const cr = creneau(S, sems, d, p); if (!cr.mat) continue;
         (s0 >= 0 ? [[S.classeEleves[s0], s0]] : S.classeEleves.map((e, s) => [e, s])).forEach(([e, s]) => { if (!presentClasse(e, d)) return; const c = coursPour(cr, e.groupes || [], e.nom); if (!c.mat || c.absent) return;
           pr.note(c.mat, d); if (!res.has(c.mat)) res.set(c.mat, { mat: c.mat, prof: "", cours: new Set(), coursSem: new Map(), parSem: new Map(), par: Object.fromEntries(codes.map(x => [x.code, 0])), neg: 0, pos: 0, qui: new Map() });
           const m = res.get(c.mat); m.prof = pr.de(c.mat) || c.prof; m.cours.add(`${d}.${p}`); if (!m.coursSem.has(wi)) m.coursSem.set(wi, new Set()); m.coursSem.get(wi).add(`${d}.${p}`);
@@ -7320,7 +7375,7 @@ document.addEventListener("input", e => {
   if (t.dataset.ir) { const [ii, d, p] = t.dataset.ir.split("."), ind = S.individuels[ii], k = `${d}.${p}`;
     const s = ind.saisies[k] || (ind.saisies[k] = { c: ind.objectifs.map(() => null), r: "" }); s.r = t.value;
     if (s.c.every(v => v === null || v === undefined) && !s.r.trim()) delete ind.saisies[k]; commit(false, true); }
-  else if (t.dataset.ib) { const [ii, l] = t.dataset.ib.split("."), ind = S.individuels[ii]; if (t.value.trim()) ind.bilans[l] = t.value; else delete ind.bilans[l]; commit(false, true); }
+  else if (t.dataset.ib) { const [ii, l] = t.dataset.ib.split("."), ind = S.individuels[ii], c = cyclesIndiv(ind).find(x => x.fin === l); ecrireBilan(ind, c || { fin: l, jours: [l] }, t.value); commit(false, true); }
 });
 /* remarque : le champ s'élargit vers la gauche quand il sortirait de la feuille (v1.93.1) */
 document.addEventListener("focusin", e => { const t = e.target, f = t.dataset && t.dataset.ir && t.closest(".sheet"); if (!f) return;
