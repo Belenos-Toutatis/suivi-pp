@@ -289,6 +289,7 @@ html[data-police-papier="andika"] { --font-print: var(--font-andika); }
   --topbar-h: 96px;
   --el-head-h: 0px;   /* hauteur de la barre d'une élection ouverte, mesurée (_elEnteteColle) — pas une couleur */
   --bul-sous-h: 0px;  /* hauteur des boutons sous la grille des bulletins, mesurée (_elEnteteColle) — pas une couleur */
+  --el-k: 1;          /* facteur des tailles projetées, choisi par _elTenir pour que tout tienne à l'écran — pas une couleur */
   --fiche-cote-w: 58vw;   /* largeur de la fiche ancrée à droite de la liste (écran large) */
   --radius-sm: 3px;
   --radius-md: 5px;
@@ -1094,7 +1095,7 @@ td.rel-cell.dec .rel-d { color: var(--danger-fg); font-weight: 700; }
 .el-head { position: sticky; top: var(--topbar-h); z-index: 20; background: var(--paper); box-shadow: 0 1px 0 var(--rule-line); }
 .rel-wrap.frozen.bul-wrap.bul-plat { max-height: none; overflow: visible; }
 .rel-wrap.frozen.bul-wrap.bul-plat thead th { top: calc(var(--topbar-h) + var(--el-head-h, 0px)); }
-.rel-wrap.frozen.bul-wrap.bul-plat input, .rel-wrap.frozen.bul-wrap.bul-plat button { scroll-margin-top: calc(var(--topbar-h) + var(--el-head-h, 0px) + 48px); }
+.rel-wrap.frozen.bul-wrap.bul-plat input, .rel-wrap.frozen.bul-wrap.bul-plat button { scroll-margin-top: calc(var(--topbar-h) + var(--el-head-h, 0px) + 84px); }
 .el-ass select { max-width: 220px; }
 .el-ass #el-pres-qui { max-width: min(320px, 100%); }
 .el-supnc { margin: 8px 0; display: flex; flex-direction: column; gap: 6px; text-align: left; background: var(--paper-warm); border: 1px solid var(--rule-line); border-radius: var(--radius-md); padding: 8px 12px; }
@@ -1431,6 +1432,15 @@ body.doc-dragging-on .dt tbody tr:hover { background: inherit; }
 details.el-block > summary { cursor: pointer; font-weight: 600; color: var(--ink-blue); margin-bottom: 6px; }
 .el-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 4px; border: 1px solid rgba(0,0,0,.15); }
 .el-res { margin-top: 10px; }
+.el-trop { color: var(--danger-fg); font-weight: 600; font-size: .85em; }
+.el-note { white-space: pre-line; }
+.el-trace { margin-top: 6px; }
+.el-trace > summary { cursor: pointer; color: var(--ink-blue); font-size: .9em; }
+.trace-table { width: auto; }
+table.dt.trace-table th, table.dt.trace-table td { padding: 4px 10px; text-align: center; }
+table.dt.trace-table th:last-child, table.dt.trace-table td:last-child { text-align: left; }
+.trace-table td:first-child { font-family: var(--font-mono); color: var(--pencil); }
+.trace-table tr.nul td { color: var(--pencil); }
 
 /* Grille de dépouillement : bulletins en lignes, candidats en colonnes */
 .bul-table th, .bul-table td { text-align: center; }
@@ -1453,7 +1463,10 @@ details.el-block > summary { cursor: pointer; font-weight: 600; color: var(--ink
 .el-prog { display: flex; align-items: center; gap: 12px; font-size: .95em; margin-bottom: 12px; }
 .el-prog-track { flex: 1; height: 8px; background: var(--paper-deep); border-radius: 4px; overflow: hidden; }
 .el-prog-bar { height: 100%; background: var(--ink-blue-soft); transition: width 250ms ease; }
-.el-row { display: grid; grid-template-columns: minmax(110px, 1.1fr) 3fr minmax(120px, 1.2fr); gap: 10px; align-items: center; margin: 8px 0; }
+/* ⚠️ L'axe est dans la MÊME grille à trois colonnes que les barres (audit du 2026-12-23) : il s'étalait sur toute la
+   largeur, et l'étiquette de la majorité n'était pas sous son trait. */
+.el-row, .el-axis { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(0, 3fr) minmax(120px, 1.2fr); gap: 10px; }
+.el-row { align-items: center; margin: 8px 0; }
 .el-name { line-height: 1.15; }
 .el-name-t { display: block; font-weight: 700; font-size: 1.05em; }
 .el-name-s { display: block; color: var(--pencil); font-size: .82em; }
@@ -1465,31 +1478,43 @@ details.el-block > summary { cursor: pointer; font-weight: 600; color: var(--ink
 .el-pct { display: block; font: 500 .72em var(--font-sans); color: var(--pencil); white-space: normal; }
 .el-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: var(--com-pos-bg); color: var(--com-pos-fg); border: 1px solid var(--com-pos); font: 700 .75em var(--font-sans); }
 .el-row.elu .el-name-t { color: var(--ok-fg); }
-.el-axis { position: relative; display: flex; justify-content: space-between; font: 500 .75em var(--font-mono); color: var(--pencil); margin: 2px 0 8px calc(1.1fr); padding-left: 0; }
-.el-axis-maj { position: absolute; top: 0; transform: translateX(-50%); color: var(--danger-fg); font-weight: 700; white-space: nowrap; }
+.el-axis { font: 500 .75em var(--font-mono); color: var(--pencil); margin: 2px 0 8px; }
+.el-axis-p { grid-column: 2; position: relative; display: flex; justify-content: space-between; margin: 0 1px; padding-bottom: 1.4em; }
+.el-right.big .el-axis-p { padding-bottom: 0; }
+.el-axis-maj { position: absolute; top: 1.4em; transform: translateX(-50%); color: var(--danger-fg); font-weight: 700; white-space: nowrap; }
+.el-right.big .el-axis-maj { top: 0; }
+@media (max-width: 700px) { .el-right.big .el-axis-p { padding-bottom: 1.4em; } .el-right.big .el-axis-maj { top: 1.4em; } }
 .el-side { display: flex; gap: 16px; flex-wrap: wrap; font-size: .9em; color: var(--pencil); border-top: 1px dashed var(--rule-line); padding-top: 8px; }
 .el-side strong { color: var(--ink-deep); font-family: var(--font-mono); }
 
+/* ⚠️ Toutes les tailles projetées passent par `--el-k` (audit du 2026-12-23) : à partir de six binômes, ou de trois
+   tours pour le résultat, l'écran débordait. `_elTenir` MESURE et choisit le plus grand facteur qui tient (1 = la taille
+   pleine). Toute taille ajoutée ici s'y multiplie aussi. */
 /* Le RÉSULTAT dans la fenêtre détachée (v1.52.1) : borné en vw ET en vh, comme la projection. */
-.elr { background: var(--paper-warm); border: 1px solid var(--rule-line); border-radius: var(--radius-lg); padding: 3vh 4vw; }
-.elr-titre { font-family: var(--font-serif); font-size: min(3.4vh, 2.4vw); color: var(--ink-blue); }
-.elr-h { font-size: min(4.5vh, 3.2vw); font-weight: 700; color: var(--ink-deep); margin: 2vh 0 1.5vh; }
-.elr-elus { display: flex; flex-wrap: wrap; gap: 2vw; margin-bottom: 2vh; }
-.elr-elu { background: var(--com-pos-bg); border: 3px solid var(--com-pos); border-radius: var(--radius-lg); padding: 2vh 2vw; min-width: min(30vw, 100%); }
-.elr-nom { font-size: min(5.5vh, 4vw); font-weight: 700; color: var(--com-pos-fg); line-height: 1.15; }
+.elr { background: var(--paper-warm); border: 1px solid var(--rule-line); border-radius: var(--radius-lg); padding: calc(var(--el-k, 1) * 3vh) 4vw; }
+.elr-titre { font-family: var(--font-serif); font-size: calc(var(--el-k, 1) * min(3.4vh, 2.4vw)); color: var(--ink-blue); }
+.elr-h { font-size: calc(var(--el-k, 1) * min(4.5vh, 3.2vw)); font-weight: 700; color: var(--ink-deep); margin: calc(var(--el-k, 1) * 2vh) 0 calc(var(--el-k, 1) * 1.5vh); }
+.elr-elus { display: flex; flex-wrap: wrap; gap: 2vw; margin-bottom: calc(var(--el-k, 1) * 2vh); }
+.elr-elu { flex: 0 1 auto; max-width: 100%; background: var(--com-pos-bg); border: 3px solid var(--com-pos); border-radius: var(--radius-lg); padding: calc(var(--el-k, 1) * 2vh) 2vw; min-width: min(30vw, 100%); }
+.elr-nom { font-size: calc(var(--el-k, 1) * min(5.5vh, 4vw)); font-weight: 700; color: var(--com-pos-fg); line-height: 1.15; }
 .elr-nom .el-swatch { width: .6em; height: .6em; margin-right: .3em; }
-.elr-sup { font-size: min(3.2vh, 2.3vw); color: var(--ink-deep); margin-top: .6vh; }
-.elr-qd { font-size: min(2.6vh, 1.9vw); color: var(--pencil); margin-top: .4vh; }
-.elr-tours { display: flex; flex-wrap: wrap; gap: 3vw; border-top: 1px dashed var(--rule-line); padding-top: 2vh; }
+.elr-sup { font-size: calc(var(--el-k, 1) * min(3.2vh, 2.3vw)); color: var(--ink-deep); margin-top: calc(var(--el-k, 1) * .6vh); }
+.elr-qd { font-size: calc(var(--el-k, 1) * min(2.6vh, 1.9vw)); color: var(--pencil); margin-top: calc(var(--el-k, 1) * .4vh); }
+.elr-tours { display: flex; flex-wrap: wrap; gap: 3vw; border-top: 1px dashed var(--rule-line); padding-top: calc(var(--el-k, 1) * 2vh); }
 .elr-tour { flex: 1 1 30vw; min-width: 0; }
-.elr-th { font-size: min(3vh, 2.2vw); font-weight: 700; color: var(--ink-blue); margin-bottom: 1vh; }
+.elr-large .elr-tours { gap: 2vw; }
+.elr-large .elr-tour { flex: 1 1 0; }   /* tous les tours sur une rangée, quand cela laisse un texte plus grand */
+.elr .tb-hint, .el-right.big .tb-hint { font-size: .8em; }
+.elr-th { font-size: calc(var(--el-k, 1) * min(3vh, 2.2vw)); font-weight: 700; color: var(--ink-blue); margin-bottom: calc(var(--el-k, 1) * 1vh); }
 .elr-th span { display: block; font-weight: 400; font-size: .7em; color: var(--pencil); }
-.elr-t { border-collapse: collapse; width: 100%; font-size: min(2.8vh, 2vw); }
-.elr-t td { padding: .5vh .6vw; border-bottom: 1px solid var(--rule-line-soft); }
+.elr-t { border-collapse: collapse; width: 100%; font-size: calc(var(--el-k, 1) * min(2.8vh, 2vw)); }
+.elr-t td { padding: calc(var(--el-k, 1) * .5vh) .6vw; border-bottom: 1px solid var(--rule-line-soft); }
 .elr-t td.r { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
 .elr-t tr.elr-ok td:first-child { font-weight: 700; color: var(--ok-fg); }
-.elr-t .el-tag { font-size: .75em; }
-.elr-dep { font-size: min(2.4vh, 1.7vw); color: var(--ink-deep); margin: 1vh 0 0; }
+.elr-t .el-tag { font-size: .75em; white-space: nowrap; }
+.elr-large .elr-t td { padding-left: .2vw; padding-right: .2vw; }
+.elr-large .elr-t .el-tag { padding-left: .4em; padding-right: .4em; }
+.elr-dep { font-size: calc(var(--el-k, 1) * min(2.4vh, 1.7vw)); color: var(--ink-deep); margin: calc(var(--el-k, 1) * 1vh) 0 0; }
 
 /* Mode projection : le graphique seul, en grand, borné en vw ET en vh — sur un
    vidéoprojecteur large c'est la largeur qui contraint. ⚠️ La grille à deux colonnes
@@ -1499,12 +1524,13 @@ details.el-block > summary { cursor: pointer; font-weight: 600; color: var(--ink
    entier) ; le POURCENTAGE, lui, revient à la ligne : tronqué, il perd son dénominateur —
    « 72 % des 18 dépou… » — et un pourcentage nu est un chiffre faux (audit 320 px). */
 .el-name-t, .el-name-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.el-right.big .el-chart { position: static; padding: 3vh 4vw; }
-.el-right.big .el-title { font-size: min(4.5vh, 3.2vw); }
-.el-right.big .el-prog { font-size: min(3vh, 2.2vw); }
-.el-right.big .el-row { margin: min(2.2vh, 1.6vw) 0; grid-template-columns: minmax(22vw, 1.2fr) 3fr minmax(26vw, 1.3fr); gap: 2vw; }
-.el-right.big .el-name-t { font-size: min(4vh, 2.8vw); }
-.el-right.big .el-name-s { font-size: min(2.6vh, 1.8vw); }
+.el-right.big .el-chart { position: static; padding: calc(var(--el-k, 1) * 3vh) 4vw; }
+.el-right.big .el-title { font-size: calc(var(--el-k, 1) * min(4.5vh, 3.2vw)); }
+.el-right.big .el-prog { font-size: calc(var(--el-k, 1) * min(3vh, 2.2vw)); }
+.el-right.big .el-row { margin: calc(var(--el-k, 1) * min(2.2vh, 1.6vw)) 0; }
+.el-right.big .el-row, .el-right.big .el-axis { grid-template-columns: minmax(22vw, 1.2fr) minmax(0, 3fr) minmax(26vw, 1.3fr); gap: 2vw; }
+.el-right.big .el-name-t { font-size: calc(var(--el-k, 1) * min(4vh, 2.8vw)); }
+.el-right.big .el-name-s { font-size: calc(var(--el-k, 1) * min(2.6vh, 1.8vw)); }
 /* ⚠️ En PROJECTION, un nom ne se tronque pas. « Aaliyah LAMB… » affiché devant la classe
    désigne un élève à moitié, sur le seul écran de l'app qui soit public et sans reprise
    possible. Le texte passe donc avant la mise en page : on laisse le nom revenir à la
@@ -1514,14 +1540,16 @@ details.el-block > summary { cursor: pointer; font-weight: 600; color: var(--ink
 .el-right.big .el-name-t, .el-right.big .el-name-s {
   white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
 }
-.el-right.big .el-track { height: min(7vh, 5vw); }
-.el-right.big .el-num { font-size: min(4.2vh, 3vw); }
-.el-right.big .el-pct { font-size: min(2.4vh, 1.7vw); }
-.el-right.big .el-tag { font-size: min(2.6vh, 1.9vw); }
-.el-right.big .el-side { font-size: min(3vh, 2.1vw); }
-.el-right.big .el-axis { font-size: min(2.4vh, 1.7vw); }
+.el-right.big .el-track { height: calc(var(--el-k, 1) * min(7vh, 5vw)); }
+.el-right.big .el-num { font-size: calc(var(--el-k, 1) * min(4.2vh, 3vw)); }
+.el-right.big .el-pct { font-size: calc(var(--el-k, 1) * min(2.4vh, 1.7vw)); }
+.el-right.big .el-tag { font-size: calc(var(--el-k, 1) * min(2.6vh, 1.9vw)); }
+.el-right.big .el-side { font-size: calc(var(--el-k, 1) * min(3vh, 2.1vw)); }
+.el-right.big .el-axis { font-size: calc(var(--el-k, 1) * min(2.4vh, 1.7vw)); }
 body.el-projecting #topbar, body.el-projecting #rgpd-banner, body.el-projecting .sh { display: none; }
-body.el-projecting #main { padding-top: 8px; }
+body.el-projecting #main { padding-top: 8px; padding-bottom: 0; }
+/* La barre ne colle plus : elle se calait sous un bandeau masqué, au milieu du graphique (audit du 2026-12-23). */
+body.el-projecting .el-head { position: static; box-shadow: none; }
 /* Pas de filet rouge de marge sur l'écran projeté (v1.52.2, demande de l'utilisateur) — ni ici,
    ni dans la fenêtre détachée. La ligne de MAJORITÉ, elle, reste : c'est une donnée. */
 body.el-projecting::before { display: none; }
@@ -1557,6 +1585,12 @@ body.el-projecting::before { display: none; }
 /* L'espace de la signature ne descend jamais sous 9 mm, quelle que soit la taille du texte. */
 .pv-sign-n { font-size: .91em; margin: .2em 0 max(2.4em, 9mm); }
 .pv-sign-l { border-top: 1px solid #000; }
+/* Un titre ne reste pas seul en bas de page, un cadre de signature ne se coupe pas. */
+.pv h3 { break-after: avoid; page-break-after: avoid; }
+.pv-bloc, .pv-sign { break-inside: avoid; page-break-inside: avoid; }
+.pv-serre .pv-tours { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.4em; }
+.pv-serre .pv-tour { break-inside: avoid; page-break-inside: avoid; }
+.pv-note { white-space: pre-line; break-inside: avoid; }
 .pv-foot { font-size: .78em; color: #333; margin-top: 1.2em; }
 @media print {
   body.printing-pv #main, body.printing-pv #topbar { display: none !important; }
@@ -4981,6 +5015,7 @@ function _sanitizeImbrique() {
   for (const m of Object.values(S.elections)) for (const [k, el] of Object.entries(m)) {
     el.id = k;
     chaine(el, 'titre');
+    if (el.note !== undefined && typeof el.note !== 'string') el.note = typeof el.note === 'number' ? String(el.note) : '';
     for (const f of ['nbTitulaires', 'nbSupplants', 'nomsParBulletin', 'inscrits']) nb(el, f);
     if (!ent(el.nbTitulaires, 1, 9)) el.nbTitulaires = 2;
     if (el.nbSupplants !== undefined && !ent(el.nbSupplants, 0, 9)) delete el.nbSupplants;
@@ -5003,6 +5038,8 @@ function _sanitizeImbrique() {
       if (!ent(t.siegesAPourvoir, 0, 9)) t.siegesAPourvoir = el.nbTitulaires;
       if (t.votantsAnnonces !== null && t.votantsAnnonces !== undefined && !ent(t.votantsAnnonces, 0, 999)) t.votantsAnnonces = null;
       t.candidats = Array.isArray(t.candidats) ? t.candidats.filter(x => typeof x === 'string') : [];   // des ids, pas des objets
+      // Les retraits faits dans ce tour ({ id, place }) : absents presque toujours.
+      if (t.retires !== undefined) { t.retires = (Array.isArray(t.retires) ? t.retires : []).filter(x => _isPlainObj(x) && typeof x.id === 'string').map(x => ({ id: x.id, i: ent(x.i, 0, 99) ? x.i : 99 })); if (!t.retires.length) delete t.retires; }
       tab(t, 'bulletins').forEach((b, j) => {
         nb(b, 'n');
         if (!ent(b.n, 1, 9999)) b.n = j + 1;
@@ -19971,7 +20008,13 @@ const _EL_COLORS = ['#1f6fad', '#c0392b', '#1a7442', '#8e44ad', '#a85312', '#007
 
 function _elMap(classId) { if (!_isPlainObj(S.elections[classId])) S.elections[classId] = {}; return S.elections[classId]; }
 function _elList(classId) {
-  return Object.values(_isPlainObj(S.elections[classId]) ? S.elections[classId] : {}).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  // À date égale, la dernière CRÉÉE d'abord (audit du 2026-12-23) : une élection recommencée dans l'heure laissait la
+  // première désigner les délégués. L'instant est dans l'id (`uid('el')` → « el_<ms>_<n> ») ; id sans instant (fichier
+  // fait ailleurs) : l'ordre d'écriture dans le fichier.
+  const L = Object.values(_isPlainObj(S.elections[classId]) ? S.elections[classId] : {});
+  const cree = new Map(L.map((e, i) => { const m = /^el_(\d{10,})_(\d+)$/.exec(String(e.id)); return [e, [m ? +m[1] : 0, m ? +m[2] : 0, i]]; }));
+  const recent = (a, b) => { const x = cree.get(a), y = cree.get(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
+  return L.sort((a, b) => String(b.date).localeCompare(String(a.date)) || recent(a, b));
 }
 function _elInscrits(classId, ymd) {
   const cls = S.classes[classId];
@@ -20146,6 +20189,30 @@ function _elCandNomSup(c) { return c && c.sidSuppleant !== null ? (c.nomSupplean
 // candidats, les tableaux de voix et le graphique d'un tour ne le montrent pas ; il est dit sous
 // « Élus » et dans le bloc du suppléant. Sinon le PV ferait croire à une candidature en binôme.
 function _elCandNomSupBulletin(c) { return c && c.supNc ? '' : _elCandNomSup(c); }
+// Le prénom de chaque candidat pour une colonne ÉTROITE (grille des bulletins) — { [candId]: « Emma » }. Deux mêmes
+// prénoms (casse et accents compris) : assez de lettres du nom pour les distinguer (« Emma M. », « Emma D. »), le nom
+// entier au besoin, un rang pour deux parfaits homonymes (audit du 2026-12-23 : « EMMA | EMMA », et « Maria Alejandra »
+// coupé en « Maria »). Le prénom vient de la fiche ; élève disparu : du nom figé, jusqu'au premier mot en capitales.
+function _elPrenoms(cands) {
+  const norm = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const L = cands.map(c => {
+    const nom = _elCandNom(c), s = S.eleves[c.sidTitulaire], m = nom.split(' ');
+    let k = 1;
+    while (k < m.length - 1 && m[k] !== m[k].toUpperCase()) k++;
+    const p = s && s.prenom && nom.startsWith(s.prenom + ' ') ? s.prenom : m.slice(0, k).join(' ');
+    return { id: c.id, p, n: nom.slice(p.length).trim() };
+  });
+  const out = {};
+  for (const x of L) {
+    const memes = L.filter(y => norm(y.p) === norm(x.p));
+    if (memes.length === 1) { out[x.id] = x.p; continue; }
+    const seul = k => memes.every(y => y === x || norm(y.n.slice(0, k)) !== norm(x.n.slice(0, k)));
+    let k = 1;
+    while (k < x.n.length && !seul(k)) k++;
+    out[x.id] = `${x.p} ${k < x.n.length ? x.n.slice(0, k).trim() + '.' : x.n}`.trim() + (seul(Math.max(k, 99)) ? '' : ` (${memes.filter(y => norm(y.n) === norm(x.n)).indexOf(x) + 1})`);
+  }
+  return out;
+}
 // ── Accord en genre (v1.52.13, l'utilisateur : « accorde, en fonction du genre du candidat, tout ce
 // que tu écris dans les élections ») ──
 // La civilité de l'élève ('M' | 'F' | null) ; celle d'un candidat est FIGÉE sur la candidature
@@ -20352,8 +20419,45 @@ function electionRemoveEcrit(el, candId) {
 function electionRemoveCandidat(el, candId) {
   if (!el || el.clos || !_elCand(el, candId) || el.tours.some(t => t.clos || t.bulletins.length)) return false;
   el.candidats = el.candidats.filter(x => x.id !== candId);
-  el.tours.forEach(t => { t.candidats = t.candidats.filter(x => x !== candId); });
+  el.tours.forEach(t => { t.candidats = t.candidats.filter(x => x !== candId); if (t.retires && !(t.retires = t.retires.filter(x => x.id !== candId)).length) delete t.retires; });
   return true;
+}
+// 🚫 / ↺ : retirer une candidature en cours d'élection, ou la rétablir (audit du 2026-12-23). Dans le tour ouvert, tant
+// que RIEN n'est lu, le candidat retiré n'a plus de colonne — il gardait la sienne et des voix pouvaient lui revenir —,
+// et `tour.retires = [{ id, i }]` retient sa place pour le rétablir. Des bulletins déjà lus : il garde sa colonne et ses
+// voix, « (retirée) » écrit à côté. Refus : élection close, candidat déjà élu. PUR sauf l'écriture.
+function electionRetirer(el, candId) {
+  const c = el && _elCand(el, candId);
+  if (!c || el.clos || (el.elus?.titulaires || []).includes(candId)) return false;
+  c.retire = !c.retire;
+  const t = el.tours[el.tours.length - 1];
+  if (!t || t.clos) return true;
+  if (c.retire) {
+    const i = t.candidats.indexOf(candId);
+    if (i < 0 || !t.bulletins.every(b => b.lu === false)) return true;
+    t.candidats.splice(i, 1);
+    (t.retires = t.retires || []).push({ id: candId, i });
+    // Plus personne à départager : pas de bulletin à lire, le tour se clôt sur un siège vacant.
+    if (!t.candidats.length) { t.bulletins = []; t.votantsAnnonces = null; }
+  } else {
+    const k = (t.retires || []).findIndex(x => x.id === candId);
+    if (k < 0) return true;
+    const [x] = t.retires.splice(k, 1);
+    if (!t.retires.length) delete t.retires;
+    if (!t.candidats.includes(candId)) t.candidats.splice(Math.min(x.i, t.candidats.length), 0, candId);
+  }
+  return true;
+}
+function electionRetirerUI(candId) {
+  _elMut(e => electionRetirer(e, candId));
+  const el = _elCurrent(), c = el && _elCand(el, candId), t = el && el.tours[el.tours.length - 1];
+  if (c && !c.retire && !t.clos && !t.candidats.includes(candId)) toast(`↺ Candidature rétablie, mais ${_elCandNom(c)} ne figure pas dans le tour en cours.`, 5000);
+}
+// « (retirée) » à côté des voix d'un candidat retiré : « ensuite » quand son retrait est postérieur à ce tour.
+function _elRetireHTML(el, tourIdx, c) {
+  if (!c || !c.retire) return '';
+  const apres = el.tours.some((t, i) => i > tourIdx && (t.retires || []).some(x => x.id === c.id));
+  return ` <span class="tb-hint">(${_acc(_civCand(c), 'retiré', 'retirée', 'retiré(e)')}${apres ? ' ensuite' : ''})</span>`;
 }
 function electionAddEcritUI() {
   const sid = document.getElementById('el-ecrit')?.value;
@@ -20363,8 +20467,8 @@ function electionAddEcritUI() {
   if (!c) return toast('⚠️ Impossible d\'ajouter ce nom (déjà candidat, ou tour clos).', 'warn');
   const g = _civCand(c);
   toast(`✍️ ${c.nomTitulaire} : une colonne de plus — ${_acc(g, 'cochez-le', 'cochez-la', 'cochez son nom')} sur le bulletin. ${_acc(g, 'Élu, il doit', 'Élue, elle doit', 'Élu(e), il ou elle doit')} accepter le mandat.`);
-  const last = document.querySelector(`.bul-table tbody tr:last-child .bul-c input[data-c="${CSS.escape(c.id)}"]`);
-  if (last) last.focus();
+  const n = _elBulletinCourant(_elCurrent());
+  if (n) _elBulFocus(n, c.id);
 }
 
 // Les ASSESSEURS (v1.52.11, l'utilisateur : « que les assesseurs ne soient pas dans les modalités,
@@ -20695,6 +20799,11 @@ function _elSupCloture(el, tourIdx, r, s) {
   if (s.suite || el.binome !== false || !_elNbSup(el)) return null;
   return _elSuppleantsHors(el, tourIdx, [...(el.elus?.titulaires || []), ...r.elus]);
 }
+// Plus de bulletins que d'inscrits (audit du 2026-12-23) : dit, jamais bloqué — au compte de l'urne, à la clôture et
+// dans les résultats. Une faute de frappe (28 pour 23) allait sans un mot jusqu'au procès-verbal signé.
+function _elTropVotants(el, n) {
+  return Number.isInteger(el.inscrits) && el.inscrits > 0 && n > el.inscrits ? `${_pl(n, 'bulletin')} pour ${_pl(el.inscrits, 'inscrit')} : plus de votants que d'inscrits` : '';
+}
 // Clôture d'un tour : reporte les élus, ouvre un second tour s'il reste des sièges,
 // clôt l'élection sinon. Retourne { bloque, warnings }. Sans pushUndo ni save.
 function electionCloreTour(el, tourIdx) {
@@ -20725,8 +20834,10 @@ function electionCloreTour(el, tourIdx) {
     return { bloque: true, accepter: c.id, suppleant: true, warnings: [`${_elCandNom(c)} n'était pas ${_acc(g, 'candidat', 'candidate', 'candidat(e)')} : demandez-lui ${_acc(g, 's\'il', 'si elle', 's\'il ou elle')} accepte d'être ${_acc(g, 'suppléant', 'suppléante', 'suppléant(e)')}.`] };
   }
   if (Number.isInteger(t.votantsAnnonces) && t.votantsAnnonces !== t.bulletins.length) {
-    warnings.push(`${t.votantsAnnonces} bulletins annoncés dans l'urne, ${t.bulletins.length} dépouillés : écart de ${Math.abs(t.votantsAnnonces - t.bulletins.length)} à expliquer sur le PV.`);
+    warnings.push(`${t.votantsAnnonces} bulletins annoncés dans l'urne, ${t.bulletins.length} dépouillés : écart de ${Math.abs(t.votantsAnnonces - t.bulletins.length)} à expliquer dans les observations du procès-verbal.`);
   }
+  const trop = _elTropVotants(el, t.bulletins.length);
+  if (trop) warnings.push(`${trop} — à expliquer dans les observations du procès-verbal (ou corrigez le nombre d'inscrits avant de l'imprimer).`);
   t.clos = true;
   for (const id of r.elus) {
     if (!el.elus.titulaires.includes(id)) el.elus.titulaires.push(id);
@@ -20768,12 +20879,25 @@ function electionCloreTour(el, tourIdx) {
   }
   return { bloque: false, warnings };
 }
+// Le tour CLOS qu'on peut encore corriger alors que le suivant est ouvert : tant que RIEN n'est lu dans celui-ci
+// (des lignes « à lire » préparées ne comptent pas). Audit du 2026-12-23 : clore ouvre aussitôt le tour suivant, et
+// un siège clos par erreur n'avait plus d'autre issue que Ctrl+Z — perdu après F5. → le tour, ou null.
+function _elTourRouvrable(el) {
+  const n = el.tours.length, last = el.tours[n - 1];
+  return !el.clos && n > 1 && !last.clos && el.tours[n - 2].clos && last.bulletins.every(b => b.lu === false) ? el.tours[n - 2] : null;
+}
 // Rouvrir : le dernier tour redevient saisissable, l'élection n'est plus close.
 function electionRouvrir(el) {
   const last = el.tours[el.tours.length - 1];
   if (!last) return;
-  if (el.tours.length > 1 && !last.bulletins.length && last.clos === false) { el.tours.pop(); el.tours[el.tours.length - 1].clos = false; }
-  else last.clos = false;
+  if (_elTourRouvrable(el)) {
+    // Le tour suivant, encore vierge, part avec ce qui y avait été fait : les lignes « à lire », les retraits décidés
+    // entre les deux tours, un nom écrit qui n'existait que là (audit du 2026-12-23).
+    const ote = el.tours.pop();
+    for (const x of ote.retires || []) { const c = _elCand(el, x.id); if (c) c.retire = false; }
+    el.candidats = el.candidats.filter(c => !c.ecrit || el.tours.some(t => t.candidats.includes(c.id)));
+    el.tours[el.tours.length - 1].clos = false;
+  } else last.clos = false;
   // Un départage à la main ne vaut que pour l'égalité qu'il a tranchée (audit 2 du 2026-10-14) : le
   // tour rouvert perd ses décisions (titulaires et suppléants hors binôme). Sans cela, une NOUVELLE
   // égalité après correction était tranchée en silence par l'ancien choix. Reclore redemande.
@@ -20814,7 +20938,10 @@ function _elLive(el, tourIdx) {
   const reste = borne !== null ? borne - depouilles : 0;
   const absolue = t.n === 1 && el.majoriteAbsolueT1 !== false;
   const enCourse = t.candidats.filter(id => !_elHorsCourse(el, id));
-  const certain = (id, voix) => borne !== null && voix * 2 > borne && !_elHorsCourse(el, id)
+  // Un élu NON CANDIDAT (nom écrit) n'est élu que s'il accepte (circulaire n° 2004-114 § 6.1) : tant qu'il n'a pas
+  // répondu, rien — « ✓ élue » projeté, puis elle refuse (audit du 2026-12-23).
+  const accord = id => { const c = _elCand(el, id); return !c || !c.ecrit || c.accepte === true; };
+  const certain = (id, voix) => borne !== null && accord(id) && voix * 2 > borne && !_elHorsCourse(el, id)
     && enCourse.filter(o => o !== id && (d.voix[o] || 0) + reste >= voix).length < (t.siegesAPourvoir || 1);
   const ordre = el.affichage?.ordre || 'tirage';
   let cands = t.candidats.map(id => {
@@ -20983,6 +21110,16 @@ let _elView = null;         // id de l'élection ouverte
 let _elProject = false;     // mode projection plein écran (grille masquée)
 
 function _elOpen(id) { _elView = id; _elProject = false; renderDelegues(); }
+// 📽 Projeter / ↩ Revenir. ⚠️ Le graphique s'affiche depuis le HAUT (audit du 2026-12-23) : projeté depuis une grille
+// déroulée, la page gardait son défilement et le titre et le premier candidat restaient sous la barre. Au retour, on
+// retrouve la grille où on l'avait laissée.
+let _elProjY = 0;
+function elProjeterUI() {
+  if (!_elProject) _elProjY = window.scrollY || 0;
+  _elProject = !_elProject;
+  renderDelegues();
+  try { window.scrollTo(0, _elProject ? 0 : _elProjY); document.getElementById('el-proj-btn')?.focus({ preventScroll: true }); } catch (_) { }
+}
 // L'élection ouverte survit à un RECHARGEMENT de la page (audit du 2026-11-22, arbitré) : en plein dépouillement,
 // devant la classe, F5 ramenait à la liste des élections — rien de perdu, mais un clic de trop au mauvais moment.
 // Mémoire de SÉANCE (`sessionStorage`, propre à l'onglet du navigateur) : ni dans les données, ni d'un jour à
@@ -21008,6 +21145,84 @@ function _elMut(fn, rerender = true) {
   if (_undoSiRien(fn(el))) { renderDelegues(); return; }   // un refus redessine (le menu revient à sa valeur)
   save();
   if (rerender) renderDelegues();
+}
+
+// ── Copie de secours du dépouillement (audit du 2026-12-23) ──
+// `save()` écrit bien `localStorage` à chaque bulletin, mais le navigateur ne le pose sur le DISQUE qu'en différé :
+// Chrome tué net (coupure de courant, plantage) en plein dépouillement, 1 bulletin retrouvé sur 20. L'élection ouverte
+// est donc doublée dans IndexedDB, écriture forcée sur le disque (`durability: 'strict'`), à chaque changement.
+// ⚠️ Un filet, pas une seconde source : jamais dans `S`, jamais dans la synchronisation, et JAMAIS reprise en silence —
+// au démarrage, si la copie est plus récente que les données chargées ET porte plus de bulletins lus, on le PROPOSE.
+// Effacée une fois l'élection close (différé d'une minute : la clôture elle-même doit avoir atteint le disque).
+const EL_SECOURS_KEY = 'electionSecours';
+let _elSecoursPret = false;       // le démarrage a été examiné : pas d'écriture avant, elle effacerait la copie à proposer
+let _elSecoursVu = null;          // { id, sig } — dernier état connu de l'élection ouverte
+let _elSecoursDb = null, _elSecoursFin = 0;
+const _elNbLus = el => (el && Array.isArray(el.tours) ? el.tours : []).reduce((n, t) => n + (Array.isArray(t.bulletins) ? t.bulletins : []).filter(b => b && b.lu !== false).length, 0);
+async function _elSecoursEcrire(val) {   // null = effacer
+  try {
+    if (!_elSecoursDb) { _elSecoursDb = await idbOpen(); _elSecoursDb.onclose = _elSecoursDb.onversionchange = () => { _elSecoursDb = null; }; }
+    const st = _elSecoursDb.transaction(IDB_STORE, 'readwrite', { durability: 'strict' }).objectStore(IDB_STORE);
+    if (val) st.put(val, EL_SECOURS_KEY); else st.delete(EL_SECOURS_KEY);
+  } catch (_) { _elSecoursDb = null; }   // confort : sans IndexedDB, l'app marche comme avant
+}
+// Appelée à chaque rendu de l'onglet (donc aussi après Ctrl+Z) : n'écrit que si l'élection ouverte a changé.
+function _elSecoursNoter() {
+  const el = _elCurrent();
+  if (!_elSecoursPret || !el) return;
+  const sig = JSON.stringify([el.candidats, el.tours, !!el.clos]);
+  if (!_elSecoursVu || _elSecoursVu.id !== el.id) { _elSecoursVu = { id: el.id, sig }; return; }   // simplement ouverte
+  if (_elSecoursVu.sig === sig) return;
+  _elSecoursVu.sig = sig;
+  clearTimeout(_elSecoursFin);
+  if (!_elNbLus(el)) return void _elSecoursEcrire(null);
+  _elSecoursEcrire({ classId: el.classId, elId: el.id, at: S.savedAt || Date.now(), election: JSON.parse(JSON.stringify(el)) });
+  if (el.clos) _elSecoursFin = setTimeout(() => _elSecoursEcrire(null), 60000);
+}
+// Que faire de la copie face aux données chargées (`savedAt` : leur horodatage) ? PUR (lit S).
+// → null (rien à proposer), ou { cop, lus, trouves, manque } — `manque` : l'élection elle-même n'a pas été enregistrée.
+function _elSecoursAReprendre(cop, savedAt) {
+  if (!_isPlainObj(cop) || !_isPlainObj(cop.election) || typeof cop.elId !== 'string' || typeof cop.classId !== 'string') return null;
+  const own = (o, k) => _isPlainObj(o) && Object.prototype.hasOwnProperty.call(o, k);
+  if (!own(S.classes, cop.classId) || !((+cop.at || 0) > (+savedAt || 0))) return null;   // données aussi récentes que la copie : elles font foi
+  const act = own(S.elections[cop.classId], cop.elId) ? S.elections[cop.classId][cop.elId] : null;
+  if (act && (act.clos || cop.election.tours.length < act.tours.length)) return null;
+  const lus = _elNbLus(cop.election), trouves = _elNbLus(act);
+  return lus > trouves ? { cop, lus, trouves, manque: !act } : null;
+}
+function _elSecoursReprendre(r) {
+  const { classId, elId, election } = r.cop;
+  pushUndo();
+  _elMap(classId)[elId] = JSON.parse(JSON.stringify(election));
+  _sanitizeImbrique();
+  S.cur = classId; _elView = elId; _elProject = false;
+  save(); refreshSelector(); switchTab('delegues');
+  toast(`↩ ${_pl(r.lus, 'bulletin')} repris — vérifiez avec la pile avant de continuer.`, 6000);
+}
+// Au démarrage (`init`), une fois : `savedAt` est celui des données telles que chargées.
+async function _elSecoursVerifier(savedAt) {
+  const cop = await _idbGet(EL_SECOURS_KEY);
+  const r = _elSecoursAReprendre(cop, savedAt);
+  _elSecoursPret = !r;
+  if (!r) {
+    const act = cop && _isPlainObj(S.elections[cop.classId]) ? S.elections[cop.classId][cop.elId] : null;
+    if (cop && (!act || act.clos)) _elSecoursEcrire(null);   // plus d'objet : élection close, supprimée, données effacées
+    return;
+  }
+  const montrer = () => {
+    if (document.querySelector('.mo.on')) return setTimeout(montrer, 800);   // une autre fenêtre attend déjà une réponse
+    const t = r.cop.election.tours[r.cop.election.tours.length - 1];
+    _appDialogShow({ title: '🗳 Dépouillement interrompu', type: 'question',
+      message: `L'application s'est arrêtée brusquement pendant « <strong>${_escName(r.cop.election.titre)}</strong> » (${_escName(_elTourLabel(r.cop.election, t))}).<br><br>La copie de secours porte <strong>${_pl(r.lus, 'bulletin')} ${r.lus > 1 ? 'lus' : 'lu'}</strong> ; ${r.manque ? 'les données enregistrées n\'ont pas cette élection' : `les données enregistrées n'en ont que <strong>${+r.trouves}</strong>`}.<br><br>Reprendre la copie ? Annulable par Ctrl+Z.`,
+      buttons: [{ label: 'Garder les données enregistrées', value: 'non' }, { label: '↩ Reprendre la copie', primary: true, value: 'oui' }] })
+      .then(v => {
+        _elSecoursPret = true;
+        // Les données ont pu changer entre-temps (dossier de synchronisation relu) : on revérifie.
+        if (v === 'oui') { const r2 = _elSecoursAReprendre(r.cop, savedAt); if (r2) _elSecoursReprendre(r2); else toast('Les données enregistrées sont déjà à jour.'); }
+        else if (v === 'non') _elSecoursEcrire(null);   // Échap : la copie reste, et la question reviendra
+      });
+  };
+  setTimeout(montrer, 500);
 }
 
 // ── Heures de vie de classe : la section en tête de l'onglet ──
@@ -21093,7 +21308,7 @@ function _renderDeleguesCore() {
   const cls = getCls();
   _brouillonsLire(box);
   document.body.classList.toggle('el-projecting', !!_elProject);
-  _elViewRetenir();
+  _elViewRetenir(); _elSecoursNoter();
   if (!cls) { box.innerHTML = _needClassHTML('tenir la vie de classe'); return; }
   const el = _elCurrent();
   if (el) return _elRenderOne(box, el, cls);
@@ -21233,26 +21448,30 @@ function _elRenderOne(box, el, cls) {
   const tourIdx = el.tours.length - 1;
   const t = el.tours[tourIdx];
   const live = _elLive(el, tourIdx);
-  const head = `<div class="tb no-print el-head">
+  const rouvrable = _elTourRouvrable(el);
+  const btnFenetre = `<button class="btn btn-g btn-sm" onclick="elProjectionFenetre()" title="Le graphique dans une fenêtre à part : faites-la glisser sur le second écran (vidéoprojecteur), puis ⛶ Plein écran. Vous gardez la saisie ici ; la fenêtre suit chaque bulletin.">🖥 Fenêtre détachée</button>`;
+  // Projeté, il ne reste que de quoi revenir : le titre est déjà sur le graphique, et chaque ligne compte.
+  const head = _elProject && !el.clos ? `<div class="tb no-print el-head"><button class="btn btn-g btn-sm" id="el-proj-btn" onclick="elProjeterUI()">↩ Revenir à la saisie</button>${btnFenetre}</div>` : `<div class="tb no-print el-head">
       <button class="btn btn-g btn-sm" onclick="_elView=null;renderDelegues()">← Élections</button>
       <strong style="font-family:var(--font-serif);font-size:1.15em">${_escName(el.titre)}</strong>${el.supDe ? ` <button class="btn btn-g btn-sm" onclick="_elOpen('${_escJsAttr(el.supDe.elId)}')" title="L'élection où ${_escAttr(el.supDe.nom)} a été ${_escAttr(_acc(_elSupDeCiv(el), 'élu sans avoir été candidat', 'élue sans avoir été candidate', 'élu(e) sans avoir été candidat(e)'))}">↩ Élection d'origine</button>` : ''}
       <span class="tb-hint">${_escName(_fmtDateFr(el.date))} · ${el.inscrits} inscrits · ${el.binome !== false ? 'binômes' : 'candidats seuls'} · ${el.nomsParBulletin} nom${el.nomsParBulletin > 1 ? 's' : ''} par bulletin · ${el.majoriteAbsolueT1 !== false ? 'majorité absolue au 1er tour' : 'majorité relative'}</span>
       ${_elTextesHTML(_elType(el))}
-      <span style="margin-left:auto;display:flex;gap:6px">
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
         ${el.clos ? `<button class="btn btn-p btn-sm" onclick="electionPrintPV()" title="Le procès-verbal, une page portrait, avec les lignes de signature">🖨 Procès-verbal</button><button class="btn btn-g btn-sm" onclick="elProjectionFenetre()" title="Le résultat, en grand, dans une fenêtre à part : faites-la glisser sur le second écran, puis ⛶ Plein écran">🖥 Fenêtre détachée</button><button class="btn btn-g btn-sm" onclick="electionRouvrirUI()">↺ Rouvrir</button>`
-                  : `<button class="btn btn-g btn-sm" onclick="_elProject=!_elProject;renderDelegues()" title="Masquer la grille : seul le graphique reste, en grand, pour le vidéoprojecteur">${_elProject ? '↩ Revenir à la saisie' : '📽 Projeter'}</button><button class="btn btn-g btn-sm" onclick="elProjectionFenetre()" title="Le graphique dans une fenêtre à part : faites-la glisser sur le second écran (vidéoprojecteur), puis ⛶ Plein écran. Vous gardez la saisie ici ; la fenêtre suit chaque bulletin.">🖥 Fenêtre détachée</button><button class="btn btn-g btn-sm" onclick="openElectionSettings()">⚙ Modalités</button>`}
+                  : `${rouvrable ? `<button class="btn btn-g btn-sm" onclick="electionRouvrirUI()" title="Corriger le ${_escAttr(_elTourLabel(el, rouvrable))}, clos par erreur : possible tant que rien n'est lu dans le ${_escAttr(_elTourLabel(el, t))}">↺ Rouvrir le tour précédent</button>` : ''}<button class="btn btn-g btn-sm" id="el-proj-btn" onclick="elProjeterUI()" title="Masquer la grille : seul le graphique reste, en grand, pour le vidéoprojecteur">📽 Projeter</button>${btnFenetre}<button class="btn btn-g btn-sm" onclick="openElectionSettings()">⚙ Modalités</button>`}
       </span></div>`;
   const cand = _elRenderCandidats(el, t);
   const dep = _elRenderDepouillement(el, tourIdx, live);
   const chart = _elRenderChart(el, live);
-  const res = _elRenderResultats(el);
+  const res = _elRenderResultats(el, _elProject);
   // La grille des bulletins est un cadre figé (v1.45.3, remontée de l'utilisateur : la ligne
   // des candidats partait au défilement) : chaque bulletin coché redessine tout, on garde sa place.
   const keep = _wrapScrollKeep(box);
   const ass = _elAssesseursHTML(el);
-  box.innerHTML = head + (el.clos ? res + cand + ass : `<div class="el-split${_elProject ? ' proj' : ''}">${_elProject ? '' : `<div class="el-left">${cand}${ass}${dep}</div>`}<div class="el-right${_elProject ? ' big' : ''}">${chart}</div></div>${res}`);
+  box.innerHTML = head + (el.clos ? res + _elNoteHTML(el) + cand + ass : `<div class="el-split${_elProject ? ' proj' : ''}">${_elProject ? '' : `<div class="el-left">${cand}${ass}${dep}${_elNoteHTML(el)}</div>`}<div class="el-right${_elProject ? ' big' : ''}">${chart}</div></div>${res}`);
   keep();
   _elEnteteColle(box);
+  if (_elProject) _elTenir(window, box, 'page', el);
   box.querySelectorAll('.el-supnc[data-k]').forEach(x => _elSupNcMaj(x.getAttribute('data-k')));
 }
 
@@ -21303,6 +21522,8 @@ function elProjectionFenetre() {
   pr.textContent = 'body::before{display:none!important} body{margin:0;padding:12px 16px;background:var(--paper)} #el-win-bar{display:flex;gap:10px;align-items:center;margin-bottom:8px} :root:fullscreen #el-win-bar{display:none} #el-win .el-chart{position:static} .el-win-vide{font-size:min(4vh,3vw);color:var(--pencil);text-align:center;margin-top:30vh}';
   d.head.appendChild(pr);
   for (const a of ['data-theme', 'data-police', 'data-police-papier']) { const v = document.documentElement.getAttribute(a); if (v !== null) d.documentElement.setAttribute(a, v); }
+  // Plein écran, fenêtre redimensionnée, polices enfin chargées : la taille du texte se recalcule.
+  try { w.addEventListener('resize', _elWinMaj); d.fonts?.ready?.then(() => { delete _elEchelle.fen; _elWinMaj(); }); } catch (_) { }
   d.getElementById('el-win-fs').addEventListener('click', () => { const r = d.documentElement; (r.requestFullscreen ? r.requestFullscreen() : Promise.reject()).catch(() => toast('⚠️ Plein écran refusé : F11 fait la même chose.', 'warn')); });
   // Ctrl+Z / Ctrl+Y marchent aussi depuis la fenêtre projetée (un bulletin mal lu se corrige d'où l'on est).
   d.addEventListener('keydown', e => {
@@ -21327,7 +21548,31 @@ function _elWinMaj() {
   // où l'on clôt, et le graphique revient si l'on rouvre.
   box.innerHTML = el ? (el.clos ? _elWinResultatHTML(el) : `<div class="el-right big">${_elRenderChart(el, _elLive(el, el.tours.length - 1))}</div>`)
     : '<div class="el-win-vide">Ouvrez une élection dans Suivi PP : son graphique s\'affichera ici.</div>';
+  _elTenir(_elWin, box, 'fen', el);
 }
+// L'écran projeté TIENT dans l'écran (audit du 2026-12-23) : devant la classe, personne ne fait défiler — six binômes
+// coupaient les blancs et les nuls, huit cachaient deux candidats, le résultat de quatre tours perdait ses tableaux. On
+// mesure, et on garde le plus grand facteur `--el-k` qui tient (plancher 0,45 : au-delà, mieux vaut défiler que ne
+// plus lire). Pendant un même tour à la même taille d'écran, le facteur ne remonte pas : le graphique ne « respire »
+// pas d'un bulletin à l'autre. `lieu` : 'page' (📽) ou 'fen' (fenêtre détachée).
+const _elEchelle = {};
+function _elTenir(win, box, lieu, el) {
+  const q = win && el && box && box.querySelector ? box.querySelector(lieu === 'page' ? '.el-right.big .el-chart' : '.el-right.big .el-chart, .elr') : null;
+  if (!q || !win.innerHeight || !q.style || !q.style.setProperty) return;
+  const cle = [el.id, el.tours.length, !!el.clos, win.innerWidth, win.innerHeight].join('/');
+  const essai = k => { q.style.setProperty('--el-k', String(k)); return q.getBoundingClientRect().bottom + (win.scrollY || 0) <= win.innerHeight - 14
+    && ![...q.querySelectorAll('.elr-tour')].some(t => t.scrollWidth > t.clientWidth + 1); };   // un tableau plus large que sa colonne recouvrait la voisine
+  const cherche = depart => { let k = depart; while (!essai(k) && k > .45) k = Math.round((k - .05) * 100) / 100; return k; };
+  let k = cherche(_elEchelle[lieu] && _elEchelle[lieu].cle === cle ? _elEchelle[lieu].k : 1);
+  // Le résultat de plusieurs tours : tous sur une rangée si le texte y gagne.
+  if (q.classList.contains('elr') && el.tours.length > 2) {
+    q.classList.add('elr-large');
+    const k2 = cherche(1);
+    if (k2 > k) k = k2; else { q.classList.remove('elr-large'); essai(k); }
+  }
+  _elEchelle[lieu] = { cle, k };
+}
+window.addEventListener('resize', () => { if (_elProject) _elTenir(window, document.getElementById('delegues-body'), 'page', _elCurrent()); });
 window.addEventListener('pagehide', () => { try { if (_elWin && !_elWin.closed) _elWin.close(); } catch (_) {} });
 // Le RÉSULTAT projeté d'une élection close (v1.52.1, l'utilisateur : « la fenêtre détachée pour
 // le résultat final, sans les remplacements ») : les élus en grand (titulaire et suppléant, le
@@ -21351,7 +21596,7 @@ function _elWinResultatHTML(el) {
   const tours = closed.map(({ t, i }) => {
     const d = _elDepouillement(el, i), elusT = new Set(_elResultatTour(el, i).elus);
     const lignes = t.candidats.map(id => _elCand(el, id)).filter(Boolean).sort((a, b) => (d.voix[b.id] || 0) - (d.voix[a.id] || 0)).map(c =>
-      `<tr${elusT.has(c.id) ? ' class="elr-ok"' : ''}><td><span class="el-swatch" style="background:${_safeColor(c.color)}"></span>${_escName(_elCandNom(c))}${_elRefusHTML(c)}</td><td class="r">${d.voix[c.id] || 0} voix</td><td>${elusT.has(c.id) ? `<span class="el-tag">✓ ${_acc(_civCand(c), 'élu', 'élue', 'élu(e)')}</span>` : ''}</td></tr>`).join('');
+      `<tr${elusT.has(c.id) ? ' class="elr-ok"' : ''}><td><span class="el-swatch" style="background:${_safeColor(c.color)}"></span>${_escName(_elCandNom(c))}${_elRefusHTML(c)}${_elRetireHTML(el, i, c)}</td><td class="r">${d.voix[c.id] || 0} voix</td><td>${elusT.has(c.id) ? `<span class="el-tag">✓ ${_acc(_civCand(c), 'élu', 'élue', 'élu(e)')}</span>` : ''}</td></tr>`).join('');
     return `<div class="elr-tour"><div class="elr-th">${_maj(_elTourLabel(el, t))} <span>${_pl(d.votants, 'votant')} · ${_pl(d.blancs, 'blanc')} · ${_pl(d.nuls, 'nul')} · ${_pl(d.exprimes, 'exprimé')} · ${t.n === 1 && el.majoriteAbsolueT1 !== false ? `majorité absolue : ${d.majoriteAbsolue}` : 'majorité relative'}</span></div><table class="elr-t">${lignes}</table>${_elDepartagesHTML(el, i, 'elr-dep')}</div>`;
   }).join('');
   // Le titre accorde avec les élus ; le scrutin d'un SUPPLÉANT le dit (remontée de l'utilisateur : « en
@@ -21365,6 +21610,24 @@ function _elWinResultatHTML(el) {
     <div class="elr-elus">${elus.length ? elus.map(carte).join('') : '<div class="elr-sup">Aucun élu</div>'}</div>
     ${supHors.length ? `<div class="elr-sup">${supHors.length > 1 ? _accPl(supHors.map(c => _civCand(c)), 'Suppléants', 'Suppléantes') : _acc(_civCand(supHors[0]), 'Suppléant', 'Suppléante', 'Suppléant(e)')} : ${supHors.map(c => _escName(_elCandNom(c))).join(' · ')}</div>` : ''}
     <div class="elr-tours">${tours}</div></div>`;
+}
+
+// ── Observations portées au procès-verbal (audit du 2026-12-23) ──
+// « Écart … à expliquer sur le PV » : le PV savait imprimer `el.note`, mais rien ne permettait de l'écrire. Saisissable
+// aussi une fois l'élection CLOSE — c'est à la clôture qu'un écart se découvre —, jusqu'à ce que le PV signé soit joint.
+const EL_NOTE_MAX = 1000;
+function electionSetNote(el, texte) {
+  const v = String(texte ?? '').replace(/\r\n?/g, '\n').trim().slice(0, EL_NOTE_MAX);
+  if (!el || el.pv || v === (el.note || '')) return false;
+  el.note = v;
+  return true;
+}
+function _elNoteHTML(el) {
+  const fige = !!el.pv, ouvert = el.clos || el.note ? ' open' : '';
+  if (fige && !el.note) return '';
+  return `<details class="el-block"${ouvert}><summary>📝 Observations portées au procès-verbal</summary>
+    ${fige ? `<div class="el-note">${_escName(el.note)}</div><div class="tb-hint">Le procès-verbal signé est joint : les observations ne se modifient plus.</div>`
+      : `<textarea id="el-note" class="ta-auto ta-court" rows="3" maxlength="${EL_NOTE_MAX}" style="width:100%" aria-label="Observations portées au procès-verbal" placeholder="Un écart entre l'urne et le dépouillement, un incident, un bulletin annulé et pourquoi…" oninput="_autoTaille(this)" onchange="_elMut(e=>electionSetNote(e,this.value),false)">${_escName(el.note || '')}</textarea>`}</details>`;
 }
 
 // ── Candidatures ──
@@ -21388,7 +21651,7 @@ function _elRenderCandidats(el, t) {
         ${canEdit ? `<button class="btn btn-g btn-sm" onclick="_elMut(e=>{const i=e.candidats.indexOf(_elCand(e,'${_escJsAttr(c.id)}'));if(i>0){[e.candidats[i-1].ordre,e.candidats[i].ordre]=[e.candidats[i].ordre,e.candidats[i-1].ordre];e.candidats.sort((a,b)=>a.ordre-b.ordre)}})" title="Monter">↑</button>
         <button class="btn btn-d btn-sm" onclick="_elMut(e=>electionRemoveCandidat(e,'${_escJsAttr(c.id)}'))" title="Retirer la candidature">✕</button>`
         : c.ecrit && !el.clos && !el.tours.some(t2 => t2.bulletins.some(b => (b.voix || []).includes(c.id))) ? `<button class="btn btn-d btn-sm" onclick="_elMut(e=>electionRemoveEcrit(e,'${_escJsAttr(c.id)}'))" title="Aucun bulletin ne porte ce nom : retirer la colonne ajoutée par erreur">✕ Retirer</button>`
-        : (!el.clos && !(el.elus?.titulaires || []).includes(c.id) ? `<button class="btn btn-g btn-sm" onclick="_elMut(e=>{_elCand(e,'${_escJsAttr(c.id)}').retire=!_elCand(e,'${_escJsAttr(c.id)}').retire})" title="${c.retire ? 'Rétablir' : 'Candidature retirée entre les deux tours : ne figure pas au second'}">${c.retire ? '↺' : '🚫'}</button>` : '')}
+        : (!el.clos && !(el.elus?.titulaires || []).includes(c.id) ? `<button class="btn btn-g btn-sm" onclick="electionRetirerUI('${_escJsAttr(c.id)}')" title="${c.retire ? 'Rétablir cette candidature' : t.bulletins.some(b => b.lu !== false) ? 'Candidature retirée : des bulletins sont déjà lus, sa colonne reste, marquée comme retirée' : 'Candidature retirée : ne figure pas dans ce tour'}">${c.retire ? '↺' : '🚫'}</button>` : '')}
       </td></tr>`).join('');
   const add = canEdit ? `<div class="tb" style="margin-top:6px">
       <select id="el-add-t" style="min-width:160px"><option value="">— titulaire —</option>${eligibles.map(opt).join('')}</select>
@@ -21412,18 +21675,21 @@ function electionAddCandidatUI() {
 // ── Dépouillement : bulletins en lignes, candidats en colonnes, on coche ──
 function _elRenderDepouillement(el, tourIdx, live) {
   const t = el.tours[tourIdx];
-  const cands = t.candidats.map(id => _elCand(el, id)).filter(Boolean);
+  const cands = t.candidats.map(id => _elCand(el, id)).filter(Boolean), courts = _elPrenoms(cands);
+  // Tous retirés : le tour n'a plus personne à départager, il se clôt tel quel (siège vacant).
+  if (!cands.length && (el.tours.length > 1 || (t.retires || []).length)) return `<div class="el-block">${_emptyStateHTML('🗳', 'Plus aucun candidat', 'Toutes les candidatures de ce tour sont retirées : rétablissez-en une (↺, dans les candidatures), ou clôturez le tour, le siège restera vacant.')}<div class="tb"><button class="btn btn-s btn-sm" style="margin-left:auto" onclick="electionCloreUI()">✓ Clore le ${_elTourLabel(el, t)}</button></div></div>`;
   if (!cands.length) return `<div class="el-block">${_emptyStateHTML('🗳', 'Pas de candidat', 'Ajoutez les candidatures avant d\'ouvrir le dépouillement.')}</div>`;
+  const lu = t.bulletins.some(b => b.lu !== false);
   const rappel = !t.bulletins.length ? `<div class="al al-w">🔀 <strong>Mêlez les bulletins avant de les lire.</strong> Lus dans l'ordre de dépôt, des élèves se souvenant de l'ordre de passage rendraient les votes attribuables. Les assesseurs comptent d'abord les bulletins de l'urne : saisissez ce nombre ci-dessous, il fixe l'axe du graphique.</div>` : '';
   const rows = t.bulletins.map(b => {
     const st = _elStatut(b, el);
     return `<tr class="bul ${st}">
       <td class="bul-n">${+b.n}</td>
       ${cands.map(c => `<td class="bul-c"><input type="checkbox" data-n="${+b.n}" data-c="${_escAttr(c.id)}"${b.voix.includes(c.id) ? ' checked' : ''} onchange="electionToggleVoix(${+b.n},'${_escJsAttr(c.id)}',this.checked)" onkeydown="electionBulKey(event)" title="${_escAttr(_elCandNom(c))}"></td>`).join('')}
-      <td class="bul-st"><span class="bul-badge ${st}">${st === 'alire' ? 'à lire' : st}</span>${st === 'alire' ? `<button class="btn btn-g btn-sm" onclick="_elMut(e=>electionSetBulletin(e,${tourIdx},${+b.n},{lu:true}))" title="Bulletin vierge : le compter blanc (Entrée fait pareil)">Blanc</button>` : ''}
-        <label class="tb-hint" title="Inscription inappropriée, marque distinctive… un bulletin qui porte des noms valides mais doit être annulé"><input type="checkbox"${b.nul ? ' checked' : ''} onchange="_elMut(e=>electionSetBulletin(e,${tourIdx},${+b.n},{nul:this.checked}))"> nul</label>
-        ${b.nul ? `<input type="text" value="${_escAttr(b.motifNul)}" placeholder="motif" maxlength="60" style="width:110px;font-size:.8em;padding:2px 5px" onchange="_elMut(e=>electionSetBulletin(e,${tourIdx},${+b.n},{motifNul:this.value}),false)">` : ''}</td>
-      <td><button class="btn btn-g btn-sm" onclick="_elMut(e=>electionRemoveBulletin(e,${tourIdx},${+b.n}))" title="Supprimer ce bulletin (mal lu)">✕</button></td>
+      <td class="bul-st"><span class="bul-badge ${st}">${st === 'alire' ? 'à lire' : st}</span>${st === 'alire' ? `<button class="btn btn-g btn-sm" onclick="electionBlancUI(${+b.n})" title="Bulletin vierge : le compter blanc (Entrée fait pareil)">Blanc</button>` : ''}
+        <label class="tb-hint" title="Inscription inappropriée, marque distinctive… un bulletin qui porte des noms valides mais doit être annulé"><input type="checkbox"${b.nul ? ' checked' : ''} onchange="electionNulUI(${+b.n},this.checked)"> nul</label>
+        ${b.nul ? `<input type="text" value="${_escAttr(b.motifNul)}" placeholder="motif" maxlength="60" style="width:110px;font-size:.8em;padding:2px 5px" onchange="_elMut(e=>electionSetBulletin(e,${tourIdx},${+b.n},{motifNul:this.value}),false)" onkeydown="electionMotifKey(event,${+b.n})">` : ''}</td>
+      <td><button class="btn btn-g btn-sm" onclick="electionBulRetirerUI(${+b.n})" title="Supprimer ce bulletin (mal lu)">✕</button></td>
     </tr>`;
   }).join('');
   return `<div class="el-block">
@@ -21431,15 +21697,37 @@ function _elRenderDepouillement(el, tourIdx, live) {
       <strong>🗳 Dépouillement — ${_elTourLabel(el, t)}</strong> <span class="tb-hint">${t.siege ? `${t.n === 1 ? 'majorité absolue' : 'majorité relative'} · ${t.siege}${t.siege === 1 ? 'er' : 'e'} des ${el.nbTitulaires} sièges, un après l'autre` : `${t.siegesAPourvoir} siège${t.siegesAPourvoir > 1 ? 's' : ''} à pourvoir`}</span>
       <label class="tb-hint" style="display:flex;align-items:center;gap:5px;margin-left:auto">Bulletins dans l'urne
         <input type="number" min="0" max="99" value="${Number.isInteger(t.votantsAnnonces) ? t.votantsAnnonces : ''}" style="width:64px" onchange="electionUrneUI(${tourIdx}, this.value)" title="Comptés par les assesseurs AVANT ouverture — c'est l'axe du graphique et le contrôle contre le bourrage"></label>
+      ${_elTropVotants(el, t.votantsAnnonces) ? `<span class="el-trop">⚠️ plus que les ${el.inscrits} inscrits</span>` : ''}
     </div>${rappel}
-    <div class="rel-wrap frozen bul-wrap"><table class="dt bul-table"><thead><tr><th class="bul-n" title="Numéro d'ordre — pour l'audit, jamais projeté">#</th>${cands.map(c => `<th title="${_escAttr(_elCandNom(c) + (_elCandNomSup(c) ? ' / ' + _elCandNomSup(c) : ''))}"><span class="el-swatch" style="background:${_safeColor(c.color)}"></span>${_escName(_elCandNom(c).split(' ')[0])}</th>`).join('')}<th>Statut</th><th></th></tr></thead>
-    <tbody>${rows}</tbody></table></div>
+    <div class="rel-wrap frozen bul-wrap"><table class="dt bul-table"><thead><tr><th class="bul-n" title="Numéro d'ordre — pour l'audit, jamais projeté">#</th>${cands.map(c => `<th title="${_escAttr(_elCandNom(c) + (_elCandNomSup(c) ? ' / ' + _elCandNomSup(c) : ''))}"><span class="el-swatch" style="background:${_safeColor(c.color)}"></span>${_escName(courts[c.id])}${c.retire ? _elRetireHTML(el, tourIdx, c) : ''}</th>`).join('')}<th>Statut</th><th></th></tr></thead>
+    <tbody onfocusin="_elLigneVue(event)">${rows}</tbody></table></div>
     <div class="tb" style="margin-top:6px">
       <button class="btn btn-p btn-sm" id="el-bul-add" onclick="electionNewBulletinUI()" title="Une ligne de plus, à lire (Entrée depuis la dernière ligne fait pareil, tant que le compte de l'urne n'est pas atteint)">+ Bulletin</button>
       ${_elEcritHTML(el)}
-      <span class="tb-hint">Le compte de l'urne prépare les lignes « à lire ». Cochez les noms lus, Entrée valide le bulletin (vide = blanc) ; plus de ${el.nomsParBulletin} noms = nul. Chaque bulletin s'annule seul par Ctrl+Z.</span>
-      <button class="btn btn-s btn-sm" style="margin-left:auto" onclick="electionCloreUI()" ${t.bulletins.some(b => b.lu !== false) ? '' : 'disabled'}>✓ Clore le ${_elTourLabel(el, t)}</button>
+      <span class="tb-hint">Le compte de l'urne prépare les lignes « à lire ». Cochez les noms lus, Entrée valide le bulletin (vide = blanc) ; plus ${(el.nomsParBulletin || 2) > 1 ? `de ${el.nomsParBulletin || 2} noms` : 'd\'un nom'} = nul. Chaque bulletin s'annule seul par Ctrl+Z.</span>
+      ${lu ? '' : '<span class="tb-hint" style="margin-left:auto">Clôture possible dès le premier bulletin lu.</span>'}<button class="btn btn-s btn-sm"${lu ? ' style="margin-left:auto"' : ''} onclick="electionCloreUI()" ${lu ? '' : 'disabled title="Aucun bulletin lu : rien à clore pour l\'instant"'}>✓ Clore le ${_elTourLabel(el, t)}</button>
     </div></div>`;
+}
+// ── Où en est la lecture ──
+// La ligne où l'on a eu le focus en dernier (`_elLigne`, de session). Le bulletin « en cours » : celle-là si elle n'est
+// pas finie (à lire, ou des noms encore possibles), sinon la première ligne à lire, sinon la dernière. ⚠️ Jamais la
+// dernière d'office (audit du 2026-12-23) : le compte de l'urne prépare toutes les lignes d'avance, et un nom écrit au
+// 4e bulletin envoyait cocher le 24e.
+let _elLigne = null;   // { cle, n }
+function _elLigneCle(el) { return el ? `${el.id}/${el.tours.length}` : ''; }
+function _elLigneVue(e) { const n = +(e.target?.dataset?.n || 0); if (n) _elLigne = { cle: _elLigneCle(_elCurrent()), n }; }
+function _elBulletinCourant(el) {
+  const t = el && el.tours[el.tours.length - 1];
+  if (!t || !t.bulletins.length) return 0;
+  const b = _elLigne && _elLigne.cle === _elLigneCle(el) ? t.bulletins.find(x => x.n === _elLigne.n) : null;
+  if (b && (b.lu === false || (_elStatut(b, el) === 'valide' && b.voix.length < (el.nomsParBulletin || 2)))) return b.n;
+  return (t.bulletins.find(x => x.lu === false) || t.bulletins[t.bulletins.length - 1]).n;
+}
+// Le focus sur une ligne de la grille : la case du candidat demandé, sinon la première.
+function _elBulFocus(n, candId) {
+  const l = [...document.querySelectorAll(`.bul-c input[data-n="${+n}"]`)];
+  const c = l.find(x => x.dataset.c === candId) || l[0];
+  if (c) c.focus();
 }
 // Le choix d'un élève NON candidat dont le nom est écrit sur un bulletin (feuille blanche).
 function _elEcritHTML(el) {
@@ -21463,6 +21751,8 @@ function electionUrneUI(tourIdx, v) {
   if (r && r.ajoutes) toast(`🗳 ${_pl(r.ajoutes, 'bulletin')} à lire ${r.ajoutes > 1 ? 'préparés' : 'préparé'} — Entrée sur une ligne vide la compte blanche.`);
   const el = _elCurrent(), t = el && el.tours[tourIdx];
   if (t && v !== '' && t.bulletins.filter(b => b.lu !== false).length > (parseInt(v, 10) || 0)) toast('⚠️ Plus de bulletins déjà lus que le compte de l\'urne : l\'écart sera signalé à la clôture.', 'warn');
+  const trop = el && v !== '' ? _elTropVotants(el, parseInt(v, 10) || 0) : '';
+  if (trop) toast(`⚠️ ${trop}. Recomptez l'urne, ou vérifiez le nombre d'inscrits (⚙ Modalités).`, 7000);
   const first = document.querySelector('.bul-table tbody tr.alire .bul-c input');
   if (first) first.focus();
 }
@@ -21472,10 +21762,37 @@ function electionToggleVoix(n, candId, on) {
     const b = t.bulletins.find(x => x.n === n);
     if (!b) return;
     const v = on ? [...b.voix, candId] : b.voix.filter(x => x !== candId);
-    electionSetBulletin(e, e.tours.length - 1, n, { voix: v });
+    // La dernière case décochée remet la ligne « à lire » (audit du 2026-12-23) : cochée par erreur puis décochée, elle
+    // comptait un BLANC de trop, projeté. Un vrai blanc se dit par Entrée ou le bouton « Blanc ».
+    electionSetBulletin(e, e.tours.length - 1, n, { voix: v, lu: v.length > 0 || !!b.nul });
   });
   const again = document.querySelector(`.bul-c input[data-n="${n}"][data-c="${CSS.escape(candId)}"]`);
   if (again) again.focus();
+}
+// « nul », « Blanc », ✕ : la grille est redessinée, et le focus tombait sur la page — Entrée et les flèches ne
+// répondaient plus jusqu'au clic suivant (audit du 2026-12-23). Il revient sur la première case de la même ligne.
+function electionNulUI(n, on) {
+  _elMut(e => {
+    const ti = e.tours.length - 1, b = e.tours[ti].bulletins.find(x => x.n === n);
+    return b ? electionSetBulletin(e, ti, n, { nul: on, lu: on || b.voix.length > 0 }) : false;   // « nul » retiré d'une ligne vide : à lire, pas blanc
+  });
+  _elBulFocus(n);
+}
+function electionBlancUI(n) {
+  _elMut(e => electionSetBulletin(e, e.tours.length - 1, n, { lu: true }));
+  _elBulFocus(n);
+}
+function electionBulRetirerUI(n) {
+  _elMut(e => electionRemoveBulletin(e, e.tours.length - 1, n));
+  const el = _elCurrent(), t = el && el.tours[el.tours.length - 1];
+  if (t && t.bulletins.length) _elBulFocus(Math.min(n, t.bulletins.length));
+}
+// Entrée dans le motif d'un bulletin nul : le motif s'enregistre (`change`, en quittant le champ), et l'on passe au suivant.
+function electionMotifKey(e, n) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  try { e.target.blur(); } catch (_) { }
+  _elBulValider(n);
 }
 function electionNewBulletinUI() {
   // Une ligne préparée attend encore : c'est elle qu'on lit (pas un bulletin de plus).
@@ -21503,37 +21820,38 @@ function electionBulKey(e) {
   if (e.key === 'ArrowLeft') return go(i - 1);
   if (e.key === 'ArrowDown') return go(i + cols);
   if (e.key === 'ArrowUp') return go(i - cols);
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    // Entrée VALIDE le bulletin : une ligne à lire laissée vide devient un blanc (v1.52.5). La
-    // grille se redessine : la case suivante se retrouve par ses données, jamais par référence.
-    const el = _elCurrent(), ti = el ? el.tours.length - 1 : -1, t = el && el.tours[ti];
-    if (!t) return;
-    const b = t.bulletins.find(x => x.n === n);
-    if (b && b.lu === false) _elMut(x => electionSetBulletin(x, ti, n, { lu: true }));
-    // La ligne suivante se lit dans les DONNÉES (la grille vient peut-être d'être redessinée).
-    const suivant = t.bulletins[t.bulletins.findIndex(x => x.n === n) + 1];
-    const focus = k => { const c = document.querySelector(`.bul-c input[data-n="${k}"]`); if (c) c.focus(); };
-    if (suivant) return focus(suivant.n);
-    const urne = t.votantsAnnonces;
-    if (typeof urne === 'number' && t.bulletins.length >= urne) {
-      toast(`🗳 ${_pl(urne, 'bulletin')} dans l'urne : ${urne > 1 ? 'tous sont là' : 'il est là'}. Un bulletin oublié ? « + Bulletin ».`);
-      return focus(n);
-    }
-    electionNewBulletinUI();
+  if (e.key === 'Enter') { e.preventDefault(); _elBulValider(n); }
+}
+function _elBulValider(n) {
+  // Entrée VALIDE le bulletin : une ligne à lire laissée vide devient un blanc (v1.52.5). La
+  // grille se redessine : la case suivante se retrouve par ses données, jamais par référence.
+  const el = _elCurrent(), ti = el ? el.tours.length - 1 : -1, t = el && el.tours[ti];
+  if (!t) return;
+  const b = t.bulletins.find(x => x.n === n);
+  if (b && b.lu === false) _elMut(x => electionSetBulletin(x, ti, n, { lu: true }));
+  // La ligne suivante se lit dans les DONNÉES (la grille vient peut-être d'être redessinée).
+  const suivant = t.bulletins[t.bulletins.findIndex(x => x.n === n) + 1];
+  if (suivant) return _elBulFocus(suivant.n);
+  const urne = t.votantsAnnonces;
+  if (typeof urne === 'number' && t.bulletins.length >= urne) {
+    toast(`🗳 ${_pl(urne, 'bulletin')} dans l'urne : ${urne > 1 ? 'tous sont là' : 'il est là'}. Un bulletin oublié ? « + Bulletin ».`);
+    return _elBulFocus(n);
   }
+  electionNewBulletinUI();
 }
 
 // ── Graphique — lisible du fond de la salle ──
 function _elRenderChart(el, live) {
-  const cands = live.candidats.filter(c => !c.retire);
+  // Un candidat retiré disparaît du graphique — sauf s'il a déjà des voix : elles comptent dans les exprimés, et les
+  // barres ne tomberaient plus juste devant la classe (audit du 2026-12-23).
+  const cands = live.candidats.filter(c => !c.retire || c.voix);
   const pct = el.affichage?.pourcentages !== false;
   const seuil = live.seuilProjete;
   const bars = cands.map(c => {
     const w = Math.min(100, 100 * c.voix / live.axeMax);
     const ink = _contrastTextColor(c.color);
     return `<div class="el-row${c.dejaElu ? ' elu' : ''}">
-      <div class="el-name" title="${_escAttr(c.nom + (c.nomSup ? ' / ' + c.nomSup : ''))}"><span class="el-name-t">${_escName(c.nom)}</span>${c.nomSup ? `<span class="el-name-s">${_escName(c.nomSup)}</span>` : ''}</div>
+      <div class="el-name" title="${_escAttr(c.nom + (c.nomSup ? ' / ' + c.nomSup : ''))}"><span class="el-name-t">${_escName(c.nom)}${c.retire ? _elRetireHTML(el, el.tours.length - 1, _elCand(el, c.id)) : ''}</span>${c.nomSup ? `<span class="el-name-s">${_escName(c.nomSup)}</span>` : ''}</div>
       <div class="el-track">
         ${seuil !== null && el.affichage?.ligneMajorite !== false ? `<div class="el-maj" style="left:${Math.min(100, 100 * seuil / live.axeMax)}%"></div>` : ''}
         <div class="el-bar" style="width:${w}%;background:${c.color};color:${ink}"><span class="el-voix">${c.voix}</span></div>
@@ -21543,12 +21861,12 @@ function _elRenderChart(el, live) {
   }).join('');
   const prog = live.votantsAnnonces ? `<div class="el-prog"><span>Dépouillés <strong>${live.depouilles} / ${live.votantsAnnonces}</strong></span><div class="el-prog-track"><div class="el-prog-bar" style="width:${Math.min(100, 100 * live.depouilles / live.votantsAnnonces)}%"></div></div></div>`
     : `<div class="el-prog"><span>Dépouillés <strong>${live.depouilles}</strong> <span class="tb-hint">— saisissez le nombre de bulletins de l'urne pour fixer l'axe</span></span></div>`;
-  const axis = live.votantsAnnonces ? `<div class="el-axis"><span>0</span>${seuil !== null && el.affichage?.ligneMajorite !== false ? `<span class="el-axis-maj" style="left:${Math.min(100, 100 * seuil / live.axeMax)}%">majorité absolue : ${seuil}</span>` : ''}<span>${live.axeMax}</span></div>` : '';
+  const axis = live.votantsAnnonces ? `<div class="el-axis"><div class="el-axis-p"><span>0</span>${seuil !== null && el.affichage?.ligneMajorite !== false ? `<span class="el-axis-maj" style="left:${Math.min(100, 100 * seuil / live.axeMax)}%">majorité absolue : ${seuil}</span>` : ''}<span>${live.axeMax}</span></div></div>` : '';
   return `<div class="el-chart">
     <div class="el-title">${_escName(el.titre)} <span class="el-tour">— ${live.tourLabel || 'tour ' + live.tourN}</span></div>
     ${prog}
     <div class="el-bars">${bars || '<div class="tb-hint">Aucun candidat.</div>'}</div>${axis}
-    <div class="el-side"><span>Blancs <strong>${live.blancs}</strong></span><span>Nuls <strong>${live.nuls}</strong></span><span>Exprimés <strong>${live.exprimes}</strong></span>${live.seuilCourant ? `<span class="tb-hint">majorité sur les exprimés dépouillés : ${live.seuilCourant}</span>` : ''}</div>
+    <div class="el-side"><span>Blancs <strong>${live.blancs}</strong></span><span>Nuls <strong>${live.nuls}</strong></span><span>Exprimés <strong>${live.exprimes}</strong></span>${live.seuilCourant ? `<span>Majorité sur les exprimés dépouillés <strong>${live.seuilCourant}</strong></span>` : ''}</div>
   </div>`;
 }
 
@@ -21583,6 +21901,7 @@ function _elCloreEtapes(el, att) {
   if (sup && sup.accepter) return _elAccepterUI(el, _elCand(el, sup.accepter), tourIdx, true);
   const t = el.tours[tourIdx];
   const d = _elDepouillement(el, tourIdx);
+  const trop = _elTropVotants(el, d.votants);
   const elus = r.elus.map(id => _elCandNom(_elCand(el, id))).join(', ') || 'personne';
   // Accordé au genre des élus (audit du 2026-10-14), et la majorité du tour telle qu'elle est.
   const civs = r.elus.map(id => _civCand(_elCand(el, id)));
@@ -21593,7 +21912,7 @@ function _elCloreEtapes(el, att) {
   const sups = sup && sup.elus.length ? `\n${sup.elus.length > 1 ? _accPl(sup.elus.map(id => _civCand(_elCand(el, id))), 'Suppléants', 'Suppléantes') : _acc(_civCand(_elCand(el, sup.elus[0])), 'Suppléant', 'Suppléante', 'Suppléant(e)')} : ${sup.elus.map(id => _elCandNom(_elCand(el, id))).join(', ')}.` : '';
   _uiConfirm({
     title: `✓ Clore le ${_elTourLabel(el, t)}`,
-    message: `${d.votants} bulletins dépouillés (${d.blancs} blanc${d.blancs > 1 ? 's' : ''}, ${d.nuls} nul${d.nuls > 1 ? 's' : ''}, ${d.exprimes} exprimés — ${r.absolue ? `majorité absolue à ${d.majoriteAbsolue}` : 'majorité relative'}).\n\n${eluMot} : ${elus}.${sups}${suite}\n\nClore verrouille la saisie de ce tour.`,
+    message: `${d.votants} bulletins dépouillés (${d.blancs} blanc${d.blancs > 1 ? 's' : ''}, ${d.nuls} nul${d.nuls > 1 ? 's' : ''}, ${d.exprimes} exprimés — ${r.absolue ? `majorité absolue à ${d.majoriteAbsolue}` : 'majorité relative'}).\n\n${eluMot} : ${elus}.${sups}${suite}${trop ? `\n\n⚠️ ${trop}. Vous pouvez clore, et l'expliquer dans les observations du procès-verbal.` : ''}\n\nClore verrouille la saisie de ce tour.`,
     okLabel: '✓ Clore', onOk: () => {
       let w, rep = '';
       _elMut(e => { if (att) e.departageManuel = { ...(e.departageManuel || {}), ...att };
@@ -21617,13 +21936,14 @@ function _elDepartageUI(el, eg, cle, sup) {
   const choix = eg.candIds.map(id => `<label style="display:block;margin:4px 0"><input type="${multi ? 'checkbox' : 'radio'}" name="el-dep" value="${_escAttr(id)}" onchange="_elDepCoche(${n})"> ${_escName(_elCandNom(_elCand(el, id)))}</label>`).join('');
   const quoi = sup ? `${multi ? `${n} places` : 'la place'} de suppléant` : `${n} siège${multi ? 's' : ''}`;
   document.getElementById('appDialog-msg').innerHTML = '';
-  _appDialogShow({ title: '⚖ Égalité à départager', type: 'question',
-    message: `${noms} sont à égalité pour ${quoi}.<br>Règle réglée : <em>${el.departage === 'plusAge' ? 'le plus âgé' : el.departage === 'manuel' ? 'à la main' : 'le plus jeune'}</em>${el.departage !== 'manuel' ? ' — inapplicable ici : il manque une date de naissance, ou deux candidats partagent la même. Tranchez vous-même.' : '.'}<br><br>${multi ? `Cochez ${n} candidats.<br>` : ''}${choix}`,
-    buttons: [{ label: 'Annuler', value: false }, { label: multi ? `✓ Élire les ${n} candidats cochés` : '✓ Élire le candidat coché', primary: true, value: true, id: 'el-dep-ok', disabled: true }] })
-    .then(ok => {
-      if (!ok) return;
-      _elDepartageEnregistrer(cle, [...document.querySelectorAll('input[name="el-dep"]:checked')].map(x => x.value), n);
-    });
+  const choisi = _appDialogShow({ title: '⚖ Égalité à départager', type: 'question',
+    message: `${noms} sont à égalité pour ${quoi}.<br>Règle réglée : <em>${el.departage === 'plusAge' ? 'le plus âgé' : el.departage === 'manuel' ? 'à la main' : 'le plus jeune'}</em>${el.departage !== 'manuel' ? ' — inapplicable ici : il manque une date de naissance, ou deux candidats partagent la même. Tranchez vous-même.' : '.'}<br><br>${multi ? `Cochez ${n} candidats` : 'Cochez un candidat'} pour pouvoir continuer.<br>${choix}`,
+    buttons: [{ label: 'Annuler', value: false }, { label: multi ? `✓ Élire les ${n} candidats cochés` : '✓ Élire le candidat coché', primary: true, value: true, id: 'el-dep-ok', disabled: true }] });
+  _elDepCoche(n);   // le bouton dit pourquoi il attend
+  choisi.then(ok => {
+    if (!ok) return;
+    _elDepartageEnregistrer(cle, [...document.querySelectorAll('input[name="el-dep"]:checked')].map(x => x.value), n);
+  });
 }
 // Pas plus de cases cochées que de places ; le bouton s'active au bon compte.
 function _elDepCoche(n) {
@@ -21631,7 +21951,7 @@ function _elDepCoche(n) {
   const k = cases.filter(x => x.checked).length;
   if (n > 1) cases.forEach(x => { x.disabled = !x.checked && k >= n; });
   const ok = document.getElementById('el-dep-ok');
-  if (ok) ok.disabled = k !== n;
+  if (ok) { ok.disabled = k !== n; ok.title = k !== n ? `Cochez d'abord ${n > 1 ? `${n} candidats` : 'un candidat'}` : ''; }
 }
 function _elDepartageEnregistrer(cle, ids, n) {
   if (!Array.isArray(ids) || ids.length !== n) return toast(`⚠️ Cochez ${n > 1 ? `${n} candidats` : 'un candidat'}.`, 'warn');
@@ -21658,19 +21978,42 @@ function _elAccepterUI(el, nc, tourIdx, sup) {
     });
 }
 function electionRouvrirUI() {
+  const el = _elCurrent();
+  if (!el) return;
+  const prec = _elTourRouvrable(el);
+  if (prec) {
+    const t = el.tours[el.tours.length - 1];
+    return _uiConfirm({ title: `↺ Rouvrir le ${_elTourLabel(el, prec)}`,
+      message: `Le ${_elTourLabel(el, prec)} redevient saisissable, avec ses ${_pl(prec.bulletins.length, 'bulletin')}. Le ${_elTourLabel(el, t)}, où rien n'est lu, est retiré${Number.isInteger(t.votantsAnnonces) ? ' (le compte de son urne sera à ressaisir)' : ''}${(t.retires || []).length ? ' ; les candidatures retirées entre les deux tours sont rétablies' : ''} : il se rouvrira à la clôture.\n\nAnnulable par Ctrl+Z.`,
+      okLabel: '↺ Rouvrir', okClass: 'btn-w', onOk: () => { _elMut(e => electionRouvrir(e)); toast(`↺ ${_maj(_elTourLabel(el, prec))} rouvert.`); } });
+  }
   _uiConfirm({ title: '↺ Rouvrir l\'élection', message: 'Le dernier tour redevient saisissable et le procès-verbal n\'est plus imprimable tant que l\'élection n\'est pas close à nouveau.\n\nUn PV déjà signé ne doit plus correspondre à un dépouillement modifié : ne rouvrez que pour corriger AVANT signature.',
     okLabel: '↺ Rouvrir', okClass: 'btn-w', onOk: () => _elMut(e => electionRouvrir(e)) });
 }
-function _elRenderResultats(el) {
+// La TRACE d'un tour clos, bulletin par bulletin, en lecture seule (audit du 2026-12-23) : « si un total est contesté,
+// on remonte au bulletin » — la grille disparaissait à la clôture. Repliée ; ouverte, elle le reste d'un rendu à
+// l'autre (`_elTraces`, de session). ⚠️ Elle porte les numéros des bulletins : jamais sur l'écran projeté.
+const _elTraces = new Set();
+function _elTraceHTML(el, tourIdx) {
+  const t = el.tours[tourIdx], cle = `${el.id}/${tourIdx}`;
+  if (!t || !t.bulletins.length) return '';
+  const cands = t.candidats.map(id => _elCand(el, id)).filter(Boolean), courts = _elPrenoms(cands);
+  return `<details class="el-trace"${_elTraces.has(cle) ? ' open' : ''} ontoggle="_elTraces[this.open?'add':'delete']('${_escJsAttr(cle)}')"><summary>🔎 ${t.bulletins.length > 1 ? `Les ${t.bulletins.length} bulletins` : 'Le bulletin'}, un par un (lecture seule)</summary>
+    <div class="rel-wrap"><table class="dt trace-table"><thead><tr><th>#</th>${cands.map(c => `<th title="${_escAttr(_elCandNom(c))}"><span class="el-swatch" style="background:${_safeColor(c.color)}"></span>${_escName(courts[c.id])}</th>`).join('')}<th>Statut</th></tr></thead><tbody>${t.bulletins.map(b => {
+      const st = _elStatut(b, el);
+      return `<tr class="${st}"><td>${+b.n}</td>${cands.map(c => `<td>${b.voix.includes(c.id) ? '✓' : ''}</td>`).join('')}<td><span class="bul-badge ${st}">${st === 'alire' ? 'à lire' : st}</span>${st === 'nul' && b.motifNul ? _escName(b.motifNul) : ''}</td></tr>`;
+    }).join('')}</tbody></table></div></details>`;
+}
+function _elRenderResultats(el, projete) {
   const closed = el.tours.filter(t => t.clos);
   if (!closed.length) return '';
   const tables = closed.map((t, i) => {
     const d = _elDepouillement(el, i);
     const r = _elResultatTour(el, i);
-    return `<div class="el-res"><strong>${_maj(_elTourLabel(el, t))}</strong> <span class="tb-hint">— ${_pl(d.votants, 'votant')} · ${_pl(d.blancs, 'blanc')} · ${_pl(d.nuls, 'nul')} · ${_pl(d.exprimes, 'exprimé')} · ${r.absolue ? `majorité absolue ${d.majoriteAbsolue}` : 'majorité relative'}${Number.isInteger(t.votantsAnnonces) && t.votantsAnnonces !== d.votants ? ` · <span style="color:var(--danger-fg)">${t.votantsAnnonces} annoncés dans l'urne</span>` : ''}</span>
+    return `<div class="el-res"><strong>${_maj(_elTourLabel(el, t))}</strong> <span class="tb-hint">— ${_pl(d.votants, 'votant')} · ${_pl(d.blancs, 'blanc')} · ${_pl(d.nuls, 'nul')} · ${_pl(d.exprimes, 'exprimé')} · ${r.absolue ? `majorité absolue ${d.majoriteAbsolue}` : 'majorité relative'}${Number.isInteger(t.votantsAnnonces) && t.votantsAnnonces !== d.votants ? ` · <span style="color:var(--danger-fg)">${t.votantsAnnonces} annoncés dans l'urne</span>` : ''}${_elTropVotants(el, d.votants) ? ` · <span style="color:var(--danger-fg)">plus que les ${el.inscrits} inscrits</span>` : ''}</span>
       <table class="dt" style="max-width:520px;margin-top:4px"><thead><tr><th>Candidat</th><th style="text-align:right">Voix</th><th></th></tr></thead><tbody>
-      ${t.candidats.map(id => _elCand(el, id)).filter(Boolean).sort((a, b) => (d.voix[b.id] || 0) - (d.voix[a.id] || 0)).map(c => `<tr><td><span class="el-swatch" style="background:${_safeColor(c.color)}"></span> ${_escName(_elCandNom(c))}${_elCandNomSupBulletin(c) ? ` <span class="tb-hint">/ ${_escName(_elCandNomSupBulletin(c))}</span>` : ''}${_elRefusHTML(c)}</td><td style="text-align:right;font-family:var(--font-mono)">${d.voix[c.id] || 0}</td><td>${r.elus.includes(c.id) ? `<span class="badge ok">${_acc(_civCand(c), 'élu', 'élue', 'élu(e)')}</span>` : ''}</td></tr>`).join('')}
-      </tbody></table>${_elDepartagesHTML(el, i, 'tb-hint')}</div>`;
+      ${t.candidats.map(id => _elCand(el, id)).filter(Boolean).sort((a, b) => (d.voix[b.id] || 0) - (d.voix[a.id] || 0)).map(c => `<tr><td><span class="el-swatch" style="background:${_safeColor(c.color)}"></span> ${_escName(_elCandNom(c))}${_elCandNomSupBulletin(c) ? ` <span class="tb-hint">/ ${_escName(_elCandNomSupBulletin(c))}</span>` : ''}${_elRefusHTML(c)}${_elRetireHTML(el, i, c)}</td><td style="text-align:right;font-family:var(--font-mono)">${d.voix[c.id] || 0}</td><td>${r.elus.includes(c.id) ? `<span class="badge ok">${_acc(_civCand(c), 'élu', 'élue', 'élu(e)')}</span>` : ''}</td></tr>`).join('')}
+      </tbody></table>${_elDepartagesHTML(el, i, 'tb-hint')}${projete ? '' : _elTraceHTML(el, i)}</div>`;
   }).join('');
   const elus = (el.elus?.titulaires || []).map(id => _elCand(el, id)).filter(Boolean);
   const gR = elus.map(c => _civCand(c));
@@ -21939,12 +22282,12 @@ function electionPrintPV() {
   const cls = S.classes[el.classId];
   const tours = el.tours.filter(t => t.clos).map((t, i) => {
     const d = _elDepouillement(el, i), r = _elResultatTour(el, i);
-    return `<h3>${t.siege ? `Siège ${t.siege} — tour ${t.n}` : `Tour ${t.n}${t.n === 2 ? ` — ${t.siegesAPourvoir} siège${t.siegesAPourvoir > 1 ? 's' : ''} restant${t.siegesAPourvoir > 1 ? 's' : ''}` : ''}`}</h3>
+    return `<div class="pv-tour"><h3>${t.siege ? `Siège ${t.siege} — tour ${t.n}` : `Tour ${t.n}${t.n === 2 ? ` — ${t.siegesAPourvoir} siège${t.siegesAPourvoir > 1 ? 's' : ''} restant${t.siegesAPourvoir > 1 ? 's' : ''}` : ''}`}</h3>
       <table class="pv-t"><tr><td>Inscrits</td><td>${el.inscrits}</td><td>Votants</td><td>${d.votants}${Number.isInteger(t.votantsAnnonces) && t.votantsAnnonces !== d.votants ? ` (${t.votantsAnnonces} bulletins comptés dans l'urne)` : ''}</td></tr>
       <tr><td>Blancs</td><td>${d.blancs}</td><td>Nuls</td><td>${d.nuls}</td></tr>
       <tr><td>Suffrages exprimés</td><td>${d.exprimes}</td><td>Majorité ${r.absolue ? 'absolue' : 'relative'}</td><td>${r.absolue ? d.majoriteAbsolue + ' voix' : '—'}</td></tr></table>
       <table class="pv-t"><tr><th>Candidat${el.binome !== false ? ' (titulaire / suppléant)' : ''}</th><th>Voix</th><th></th></tr>
-      ${t.candidats.map(id => _elCand(el, id)).filter(Boolean).sort((a, b) => (d.voix[b.id] || 0) - (d.voix[a.id] || 0)).map(c => `<tr><td>${_escName(_elCandNom(c))}${_elCandNomSupBulletin(c) ? ` / ${_escName(_elCandNomSupBulletin(c))}` : ''}</td><td>${d.voix[c.id] || 0}</td><td>${r.elus.includes(c.id) ? _acc(_civCand(c), 'élu', 'élue', 'élu(e)') : ''}</td></tr>`).join('')}</table>${_elDepartagesHTML(el, i, 'pv-mod')}`;
+      ${t.candidats.map(id => _elCand(el, id)).filter(Boolean).sort((a, b) => (d.voix[b.id] || 0) - (d.voix[a.id] || 0)).map(c => `<tr><td>${_escName(_elCandNom(c))}${_elCandNomSupBulletin(c) ? ` / ${_escName(_elCandNomSupBulletin(c))}` : ''}${_elRetireHTML(el, i, c)}</td><td>${d.voix[c.id] || 0}</td><td>${r.elus.includes(c.id) ? _acc(_civCand(c), 'élu', 'élue', 'élu(e)') : ''}</td></tr>`).join('')}</table>${_elDepartagesHTML(el, i, 'pv-mod')}</div>`;
   }).join('');
   const elus = (el.elus.titulaires || []).map(id => _elCand(el, id)).filter(Boolean);
   const sups = el.binome !== false ? elus.map(c => _elCandNomSup(c)) : (el.elus.suppleants || []).map(id => _elCandNom(_elCand(el, id)));
@@ -21961,11 +22304,11 @@ function electionPrintPV() {
     ${el.supDe ? `<p class="pv-mod">Scrutin tenu pour élire le suppléant de <strong>${_escName(el.supDe.nom)}</strong>, ${_acc(_elSupDeCiv(el), 'élu', 'élue', 'élu(e)')}${parentSup ? ` le ${_escName(_fmtDateFr(parentSup.date))}` : ''} sans avoir été ${_acc(_elSupDeCiv(el), 'candidat', 'candidate', 'candidat(e)')} (aucun texte ne désigne alors son suppléant).</p>` : ''}
     <p class="pv-mod"><strong>Modalités :</strong> ${el.supDe ? '1 siège à pourvoir : le suppléant' : `${el.nbTitulaires} titulaire${el.nbTitulaires > 1 ? 's' : ''}${_elNbSup(el) ? ` et ${_elNbSup(el)} suppléant${_elNbSup(el) > 1 ? 's' : ''}` : ', sans suppléant'}`} · ${el.binome !== false ? 'candidatures en binôme (le suppléant est élu avec son titulaire)' : (_elNbSup(el) ? 'suppléants élus séparément' : 'candidatures individuelles')} · au plus ${el.nomsParBulletin} nom${el.nomsParBulletin > 1 ? 's' : ''} par bulletin, bulletin vierge = blanc, trop de noms ou inscription inappropriée = nul · ${el.majoriteAbsolueT1 !== false ? 'majorité absolue des suffrages exprimés au premier tour, relative au second' : 'majorité relative'} · départage ${el.departage === 'plusAge' ? 'par le candidat le plus âgé' : el.departage === 'manuel' ? 'à la main' : 'par le candidat le plus jeune'}${_elSecondTour(el).mode !== 'tous' ? ` · au second tour, ${_elSecondTourTexte(el)}` : ''}${_elParSiege(el) ? ' · un siège après l\'autre : un scrutin à deux tours par délégué' : (el.nomsParBulletin || 1) === 1 && el.nbTitulaires > 1 ? ' · les sièges pourvus dans une même élection' : ''} · nom d'un élève non candidat : ${el.nonCandidat === 'nul' ? 'le bulletin est nul' : 'la voix compte, élu s\'il accepte son élection'}. Tous les élèves de la division sont électeurs et éligibles.</p>
     <h3>Candidats</h3><p>${el.candidats.map(c => `${_escName(_elCandNom(c))}${_elCandNomSupBulletin(c) ? ` / ${_escName(_elCandNomSupBulletin(c))}` : ''}${c.retire ? ` (${_acc(_civCand(c), 'retiré', 'retirée', 'retiré(e)')})` : ''}${c.ecrit ? ` (${_acc(_civCand(c), 'non candidat', 'non candidate', 'non candidat(e)')}, nom écrit sur un bulletin${c.accepte === true ? ' ; a accepté son élection' : c.accepte === false ? ' ; a refusé son élection' : ''})` : ''}`).join(' · ')}</p>
-    ${tours}
+    <div class="pv-tours">${tours}</div>
     <h3>${titreElus}</h3>
     <table class="pv-t"><tr><th>${el.supDe ? _accPl(elus.map(c => _civCand(c)), 'Suppléant élu', 'Suppléante élue') : `${_escName(_elType(el).elu)}s${_elNbSup(el) ? ' titulaires' : ''}`}</th>${_elNbSup(el) ? `<th>${_escName(_elType(el).elu)}s suppléants</th>` : ''}</tr>${elus.map((c, i) => `<tr><td>${_escName(_elCandNom(c))}</td>${_elNbSup(el) ? `<td>${_escName(sups[i] || '')}</td>` : ''}</tr>`).join('') || '<tr><td colspan="2">Aucun élu</td></tr>'}</table>
     ${(el.elus?.titulaires || []).map(id => _elCand(el, id)).filter(c => c && c.ecrit && el.binome !== false).map(c => `<p><strong>${_escName(_elCandNom(c))}</strong>, ${_acc(_civCand(c), 'élu sans avoir été candidat', 'élue sans avoir été candidate', 'élu(e) sans avoir été candidat(e)')} : ${_escName(_elSupNcTexte(el, c))}${c.sidSuppleant ? ` — ${_escName(_elCandNomSup(c))}` : ''}.</p>`).join('')}
-    ${el.note ? `<p><strong>Observations :</strong> ${_escName(el.note)}</p>` : ''}
+    ${el.note ? `<p class="pv-note"><strong>Observations :</strong> ${_escName(el.note)}</p>` : ''}
     ${_elRemplacements(el).length ? `<h3>Remplacements en cours d'année (postérieurs au scrutin)</h3><table class="pv-t">${_elRemplacements(el).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => `<tr><td>${_escName(_fmtDateFr(r.date))}</td><td>${_escName(r.nomParti)} (${r.qui === 'titulaire' ? 'titulaire' : _elRemplPromu(el, r) ? `titulaire, ${_acc(_elRemplCiv(el, r), 'ex-suppléant', 'ex-suppléante', 'ex-suppléant(e)')}` : _acc(_elRemplCiv(el, r), 'suppléant', 'suppléante', 'suppléant(e)')}) — ${_escName(_elMotif(r.motif).label)}</td><td>${r.remplacantCandId ? `${_escName(r.nomRemplacant)} devient titulaire` : (r.qui === 'titulaire' || _elRemplPromu(el, r) ? 'siège vacant' : '')}</td></tr>`).join('')}</table>` : ''}
     <div class="pv-sign">
       <div><div class="pv-sign-t">${_acc(_civOf((el.assesseurs || [])[0]), 'Assesseur', 'Assesseure', 'Assesseur')}</div><div class="pv-sign-n">${_escName(ass[0] || '')}</div><div class="pv-sign-l"></div></div>
@@ -21978,7 +22321,13 @@ function electionPrintPV() {
   // UNE page : la taille du texte est calculée sur la page A4 portrait (police chargée d'abord).
   _printFontLoad().then(() => {
     const pv = pa.querySelector('.pv');
-    const fit = _pvFitPt(pv ? pv.innerHTML : '');
+    let fit = _pvFitPt(pv ? pv.innerHTML : '');
+    // Plusieurs tours et un texte qui deviendrait petit — ou deux pages : les tours se rangent DEUX PAR RANGÉE (audit du
+    // 2026-12-23 : quatre tours à cinq binômes laissaient les cadres de signature seuls sur la seconde page).
+    if (pv && fit && el.tours.length > 1 && (!fit.fits || fit.size < 9)) {
+      const f2 = _pvFitPt(pv.innerHTML, 'pv-serre');
+      if (f2 && (f2.fits && !fit.fits || f2.fits === fit.fits && (f2.size > fit.size || f2.pages < fit.pages))) { fit = f2; pv.classList.add('pv-serre'); }
+    }
     if (pv && fit) pv.style.fontSize = fit.size + 'pt';
     if (fit && !fit.fits) toast(`⚠️ Le procès-verbal déborde sur ≈ ${fit.pages} pages, même en ${String(fit.size).replace('.', ',')} pt.`, 'warn');
     document.body.classList.add('printing-pv');
@@ -21999,22 +22348,22 @@ function _pvElusSignHTML(el, elus, sups, supsCiv) {
   // « groupe bien le titulaire avec son suppléant ») — ils ont été élus ensemble, ils signent
   // ensemble. Un élu non candidat sans suppléant a son cadre seul, et le dit.
   if (el.binome !== false && !el.supDe && elus.length) {
-    return `<h3>Les élus — acceptation du mandat</h3><div class="pv-binomes">${elus.map((c, i) => `<div class="pv-binome"><div class="pv-sign">${
-      kase(_elNbSup(el) ? 'Titulaire' : _acc(_civCand(c), 'Élu', 'Élue', 'Élu(e)'), _elCandNom(c))}${sups[i] ? kase(_acc(supsCiv[i], 'Suppléant', 'Suppléante', 'Suppléant(e)'), sups[i]) : '<div><div class="pv-sign-t">Suppléant</div><div class="pv-sign-n">aucun</div></div>'}</div></div>`).join('')}</div>`;
+    return `<div class="pv-bloc"><h3>Les élus — acceptation du mandat</h3><div class="pv-binomes">${elus.map((c, i) => `<div class="pv-binome"><div class="pv-sign">${
+      kase(_elNbSup(el) ? 'Titulaire' : _acc(_civCand(c), 'Élu', 'Élue', 'Élu(e)'), _elCandNom(c))}${sups[i] ? kase(_acc(supsCiv[i], 'Suppléant', 'Suppléante', 'Suppléant(e)'), sups[i]) : '<div><div class="pv-sign-t">Suppléant</div><div class="pv-sign-n">aucun</div></div>'}</div></div>`).join('')}</div></div>`;
   }
   const noms = [];
   elus.forEach((c, i) => { const g = _civCand(c); noms.push({ t: el.supDe ? _acc(g, 'Suppléant élu', 'Suppléante élue', 'Suppléant(e) élu(e)') : (_elNbSup(el) ? 'Titulaire' : _acc(g, 'Élu', 'Élue', 'Élu(e)')), n: _elCandNom(c) }); if (el.binome !== false && sups[i]) noms.push({ t: _acc(supsCiv[i], 'Suppléant', 'Suppléante', 'Suppléant(e)'), n: sups[i] }); });
   if (el.binome === false) sups.forEach((n, i) => { if (n) noms.push({ t: _acc(supsCiv[i], 'Suppléant', 'Suppléante', 'Suppléant(e)'), n }); });
   if (!noms.length) return '';
-  return `<h3>Les élus — acceptation du mandat</h3><div class="pv-sign pv-elus">${noms.map(x => `<div><div class="pv-sign-t">${_escName(x.t)}</div><div class="pv-sign-n">${_escName(x.n)}</div><div class="pv-sign-l"></div></div>`).join('')}</div>`;
+  return `<div class="pv-bloc"><h3>Les élus — acceptation du mandat</h3><div class="pv-sign pv-elus">${noms.map(x => `<div><div class="pv-sign-t">${_escName(x.t)}</div><div class="pv-sign-n">${_escName(x.n)}</div><div class="pv-sign-l"></div></div>`).join('')}</div></div>`;
 }
 // La plus grande taille de texte (pt) pour que le PV tienne sur UNE page A4 portrait : mesuré
 // hors champ, à la largeur imprimable, avec les règles `.pv` (hors @media print).
-function _pvFitPt(inner) {
+function _pvFitPt(inner, classe) {
   if (typeof document === 'undefined' || !document.body || !document.createElement) return null;
   const { w, h } = _printPageMm('A4', 'portrait');
   const box = document.createElement('div');
-  box.className = 'pv pv-mesure';
+  box.className = 'pv pv-mesure' + (classe ? ' ' + classe : '');
   box.style.cssText = `position:absolute;left:-20000px;top:0;width:${w}mm;max-width:none;visibility:hidden`;
   box.innerHTML = inner;
   document.body.appendChild(box);
@@ -30830,6 +31179,7 @@ function init() {
   try { tab = localStorage.getItem(LS_TAB) || 'eleves'; } catch (_) {}
   if (!document.getElementById('tab-' + tab)) tab = 'eleves';
   _elViewReprendre();   // l'élection qui était ouverte avant un rechargement
+  _elSecoursVerifier(S.savedAt).catch(() => { _elSecoursPret = true; });   // un dépouillement coupé net : proposer la copie
   switchTab(tab);
 
   updateAutoSyncUI();
