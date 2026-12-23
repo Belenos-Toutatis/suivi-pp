@@ -215,7 +215,7 @@ test('_docPrintBilanHTML : échappé, un choix multiple prévenu, rien sur un do
   assert.ok(!/<b>|<i>/.test(h));
   assert.match(h, /&lt;b&gt;Option&lt;\/b&gt;/);
   assert.match(h, /Rendus<\/th><td>2 \/ 3/);
-  assert.match(h, /PP — Avis PP/);
+  assert.match(h, />Avis PP/); assert.doesNotMatch(h, /PP — Avis PP/);   // le libellé le dit déjà
   assert.match(h, /choix multiple/);
   assert.match(h, /Bilan sur 3 élèves imprimés/);
   // d3 : ni retour suivi, ni champ → aucun bloc, pas un tableau vide.

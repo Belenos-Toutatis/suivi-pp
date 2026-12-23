@@ -2547,7 +2547,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
       <button class="btn btn-g btn-sm" onclick="openClassesModal()" title="Créer, renommer, réordonner ou supprimer une classe">🏫 Classes…</button>
       <button class="btn btn-g btn-sm" onclick="openTagsModal()" title="Les options suivies (LATIN, BILINGUE, DNL…) et le nom que MBN ou Pronote leur donne">🏷 Options…</button>
       <button class="btn btn-g btn-sm ia-only" onclick="openSynthIAClasse()" title="Une synthèse par élève, pour toute la classe en une seule demande à un assistant : un JSON dont les noms sont remplacés par des repères, relu avant de partir">🤖 Synthèses par une IA…</button>
-      <button class="btn btn-g btn-sm" onclick="openRemarques()" title="La remarque générale du bulletin de chaque élève, avec sa mention et les avertissements proposés : à la main, ou rédigée puis retouchée par une IA">🎓 Remarques du bulletin…</button>
+      <button class="btn btn-g btn-sm" id="btn-remarques" onclick="openRemarques()" title="La remarque générale du bulletin de chaque élève, avec sa mention et les avertissements proposés : à la main, ou rédigée puis retouchée par une IA">🎓 Remarques du bulletin…</button>
       <button class="btn btn-g btn-sm" onclick="openMbnConseil()" title="Écrire les bilans du conseil, comme appréciations générales, dans le conseil de classe de Mon Bureau Numérique — par un favori que vous lancez dans votre session MBN">🏫 Vers MBN…</button>
       <button class="btn btn-g btn-sm" onclick="openPeriodePrint()" title="La liste telle qu'elle est à l'écran, ou la synthèse d'un moment (conseil, mi-période, point du mois) en tableau ou en fiches — Ctrl+P fait pareil">🖨 Imprimer…</button>
       <input type="search" id="eleve-search" placeholder="🔍 nom, prénom, option…" oninput="setEleveFilter(this.value)" style="margin-left:auto;min-width:180px">
@@ -3122,7 +3122,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <h2>🏫 Classes</h2>
     <div id="mclasses-list"></div>
     <div class="tb" style="margin-top:14px;border-radius:var(--radius-md)">
-      <input id="mclasses-nom" placeholder="Nom (ex. 5C, ou 5ème C)" maxlength="40" style="flex:1;min-width:150px"
+      <input id="mclasses-nom" data-autofocus placeholder="Nom (ex. 5C, ou 5ème C)" maxlength="40" style="flex:1;min-width:150px"
              onkeydown="if(event.key==='Enter'){event.preventDefault();createClassFromModal()}">
       <input id="mclasses-annee" placeholder="Année" maxlength="12" style="width:100px">
       <button class="btn btn-s btn-sm" onclick="createClassFromModal()">+ Créer</button>
@@ -4846,6 +4846,10 @@ function _emptyStateHTML(icon, title, hintHTML) {
   return `<div class="empty-state"><span class="es-icon">${icon}</span><strong>${title}</strong>${hintHTML ? '<br>' + hintHTML : ''}</div>`;
 }
 function _needClassHTML(pour) {
+  if (!Object.keys(S.classes).length) return _emptyStateHTML('🏫', 'Aucune classe',
+    `Importez vos élèves (la colonne <em>Classe</em> crée la classe) ou créez-la à la main${pour ? ', pour ' + pour : ''}.`
+    + '<div style="margin-top:10px"><button class="btn btn-p" onclick="openImportStudents()">📥 Importer des élèves</button> '
+    + '<button class="btn btn-g" onclick="openClassesModal()">🏫 Créer une classe à la main</button></div>');
   return _emptyStateHTML('🏫', 'Aucune classe sélectionnée',
     `Choisissez une classe dans le <strong>sélecteur du bandeau du haut</strong>${pour ? ' pour ' + pour : ''}.`);
 }
@@ -13793,7 +13797,7 @@ function _rgTeteRender() {
   const nb = {};
   for (const sid of l) { const t = _rgTravail(st, sid); for (const id of [t.pos, ...t.neg]) if (id) nb[id] = (nb[id] || 0) + 1; }
   const comptes = _mentions().filter(x => nb[x.id]).map(x => `<span class="rg-c ${x.sens}">${_escName(x.label)} : ${nb[x.id]}</span>`).join('');
-  box.innerHTML = `<span><strong>${ecrites}</strong> remarque${ecrites > 1 ? 's' : ''} enregistrée${ecrites > 1 ? 's' : ''} sur ${l.length} élèves${n ? ` · <strong>${n}</strong> à enregistrer` : ''}</span>${comptes}`;
+  box.innerHTML = `<span><strong>${ecrites}</strong> remarque${ecrites > 1 ? 's' : ''} enregistrée${ecrites > 1 ? 's' : ''} sur ${_pl(l.length, 'élève')}${n ? ` · <strong>${n}</strong> à enregistrer` : ''}</span>${comptes}`;
   if (ok) { ok.disabled = !n; ok.textContent = n > 1 ? `✓ Tout enregistrer (${n})` : '✓ Enregistrer'; }
 }
 function _rgListeRender() {
@@ -14014,7 +14018,7 @@ function _ficheMentionsHTML(cls, stu, col) {
   const mode = { type: col.type, date: col.date }, m = _mentionDe(cls, stu.id, mode);
   return `<div class="rg-fiche" id="fi-ment"><div class="rg-r"><span class="rg-lb" title="Écrit à la fin de la remarque générale">Au bulletin</span>${_mentionBoutonsHTML(stu.id, 'pos', m.pos ? [m.pos] : [], 'ficheMentionUI')}</div>
     <div class="rg-r"><span class="rg-lb" title="N'apparaît pas au bulletin : à annoncer au conseil de classe">Hors bulletin</span>${_mentionBoutonsHTML(stu.id, 'neg', m.neg, 'ficheMentionUI')}</div>${_ficheFinHTML(cls, stu.id, col)}
-    <div class="pf-row"><button type="button" class="pf-ins" onclick="openRemarques('${_escJsAttr(stu.id)}','${_escJsAttr(col.key)}')" title="La remarque générale du bulletin : la rédiger, la faire proposer par une IA, la retoucher">🎓 Rédiger ou retoucher la remarque…</button></div></div>`;
+    <div class="pf-row"><button type="button" class="pf-ins" onclick="openRemarques('${_escJsAttr(stu.id)}','${_escJsAttr(col.key)}')" title="La remarque générale du bulletin : la rédiger${_iaOn() ? ', la faire proposer par une IA' : ''}, la retoucher">🎓 Rédiger ou retoucher la remarque…</button></div></div>`;
 }
 // La fin attendue (mention, passage) n'est pas dans la remarque : proposer de l'ajouter — jamais d'office, le texte est celui du PP.
 function _ficheFinHTML(cls, sid, col) {
@@ -14106,7 +14110,7 @@ function _mentionsTableHTML(sens) {
     <div class="tb" style="max-width:1000px;margin-bottom:16px"><input type="text" id="ment-new-${sens}" placeholder="${pos ? 'Autre mention positive…' : 'Autre avertissement ou blâme…'}" maxlength="60" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter'){event.preventDefault();mentionDefAddUI('${sens}')}"> <button class="btn btn-s btn-sm" onclick="mentionDefAddUI('${sens}')">+ Ajouter</button></div>`;
 }
 function _conseilReglagesHTML() {
-  return `<div class="pref-help" style="margin-bottom:12px">Ce qui existe dans votre établissement : seules les lignes cochées sont proposées, à vous comme à l'IA. Le nom, la phrase et le critère se modifient.</div>
+  return `<div class="pref-help" style="margin-bottom:12px">Ce qui existe dans votre établissement : seules les lignes cochées sont proposées${_iaOn() ? ', à vous comme à l\'IA' : ''}. Le nom, la phrase et le critère se modifient.</div>
     <h4 class="rg-h">Au bulletin : les mentions positives</h4>${_mentionsTableHTML('pos')}
     <h4 class="rg-h">Hors bulletin : avertissements et blâmes</h4><div class="pref-help" style="margin-bottom:6px">Jamais écrits dans la remarque : ils figurent dans la fiche de l'élève et sur la feuille du conseil (👥 Élèves ▸ 🖨 Imprimer…).</div>${_mentionsTableHTML('neg')}
     <div class="tb" style="margin-bottom:18px"><button class="btn btn-g btn-sm" onclick="mentionsRazUI()"${_prefs().mentions ? '' : ' disabled'}>↺ Remettre la liste d'office</button></div>
@@ -17501,6 +17505,8 @@ function _applyPolices() {
   } catch (_) {}
   _suivisApparenceMaj();   // 📋 Suivis : la fiche suit les polices de Données
   // Fonctions d'IA désactivées : `html[data-ia="off"] .ia-only` cache les boutons du HTML statique.
+  const br = document.getElementById('btn-remarques');
+  if (br) br.title = `La remarque générale du bulletin de chaque élève, avec sa mention et les avertissements proposés${_iaOn() ? ' : à la main, ou rédigée puis retouchée par une IA' : ''}`;
   try { if (_iaOn()) document.documentElement.removeAttribute('data-ia'); else document.documentElement.setAttribute('data-ia', 'off'); } catch (_) {}
   return { ecran, papier };
 }
@@ -17881,7 +17887,10 @@ function _carnetLastDelta(classId, sid, dates) {
   const d = ymd ? _relDelta(classId, ymd, sid) : null;
   return d ? d.delta : null;
 }
-function renderCarnets() {
+// `seul` : le seul élève dont une case vient de changer. Sa ligne, les compteurs des dates et la légende sont mis à jour
+// EN PLACE (rend `true`) : reconstruire la grille pendant le `change` d'une case détachait la case suivante avant qu'elle
+// ait le focus (Tab, flèches, clic), et tout ce qu'on tapait ensuite était perdu.
+function renderCarnets(seul) {
   const el = document.getElementById('carnets-body');
   if (!el) return;
   const cls = getCls();
@@ -17951,7 +17960,7 @@ function renderCarnets() {
       ${mbnAny && pCur ? `<th class="rel-period rel-somme cur" title="${_escAttr(sommeTip)}">${_triTeteHTML('carnet', 'somme', `Total ${_escName(pCur.label)}<br><small>carnet + MBN</small>`, 'Trier par total de la période, carnet et MBN, le plus d\'abord')}</th>` : ''}
     </tr>`;
 
-  const body = rows.map(s => {
+  const ligne = s => {
     const inactive = !_isStudentActive(s, today);
     const cells = dates.map(d => {
       const rel = S.releves[cls.id][d];
@@ -17978,12 +17987,35 @@ function renderCarnets() {
       ${periodsShown.map(p => { const t = _relPeriodTotal(cls.id, s.id, p.n - 1); return `<td class="rel-period${p.n - 1 === curIdx ? ' cur' : ''}">${t === null ? '<span class="tb-hint">—</span>' : t}</td>${mbnAny ? mbnTd(s, p) : ''}`; }).join('')}
       ${mbnAny && pCur ? sommeTd(s) : ''}
     </tr>`;
-  }).join('');
+  };
+  if (seul) return _carnetLigneMaj(el, seul, rows.find(s => s.id === seul), head, ligne);
+  const body = rows.map(ligne).join('');
 
   const keep = _wrapScrollKeep(el);
   el.innerHTML = toolbar + `<div class="rel-wrap frozen"><table class="dt rel-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   keep();
   _trombiPhotosPoser(el);
+}
+// Rend `false` si la grille affichée n'est pas celle qu'on croit : l'appelant refait alors tout.
+function _carnetLigneMaj(el, sid, s, headHTML, ligne) {
+  const tr = [...(el.querySelectorAll('.rel-inp') || [])].find(x => x.dataset.sid === sid)?.closest('tr');
+  if (!tr || !s) return false;
+  const t = document.createElement('template');
+  t.innerHTML = `<table><thead>${headHTML}</thead><tbody>${ligne(s)}</tbody></table>`;
+  const neuf = t.content.querySelector('tbody tr');
+  if (!neuf || neuf.cells.length !== tr.cells.length) return false;
+  [...neuf.cells].forEach((n, i) => {
+    const v = tr.cells[i], a = v.querySelector('.rel-inp'), b = n.querySelector('.rel-inp');
+    if (v.classList.contains('rel-name')) return;   // la photo posée et le lien n'ont pas bougé
+    v.className = n.className; v.title = n.title;
+    if (a && b) { if (a !== document.activeElement) a.value = b.value; v.querySelector('.rel-d').textContent = n.querySelector('.rel-d').textContent; }
+    else if (v.innerHTML !== n.innerHTML) v.innerHTML = n.innerHTML;
+  });
+  const ici = el.querySelectorAll('.rel-filled');
+  t.content.querySelectorAll('.rel-filled').forEach((n, i) => { const v = ici[i]; if (v) { v.className = n.className; v.title = n.title; v.textContent = n.textContent; } });
+  const leg = el.querySelector('.ob-leg');
+  if (leg) leg.outerHTML = _obsLegendeHTML(_obsMaxCumul(getCls().id));
+  return true;
 }
 
 // ── Saisie ──
@@ -18013,14 +18045,9 @@ function relCellChange(inp) {
     return;
   }
   save();
-  // Re-rendu complet (une trentaine de lignes, c'est instantané) en gardant le focus là où il est.
-  const act = document.activeElement;
-  const keep = act && act.classList?.contains('rel-inp') ? { ymd: act.dataset.ymd, sid: act.dataset.sid } : null;
-  renderCarnets();
-  if (keep) {
-    const again = document.querySelector(`.rel-inp[data-ymd="${CSS.escape(keep.ymd)}"][data-sid="${CSS.escape(keep.sid)}"]`);
-    if (again) { try { again.focus({ preventScroll: true }); } catch (_) { again.focus(); } }
-  }
+  // La ligne seulement : l'ordre d'un tri par Δ ou par total ne bouge donc pas sous les doigts, il se refait au
+  // prochain affichage de l'onglet.
+  if (!renderCarnets(sid)) renderCarnets();
 }
 // ── Impression ── la grille affichée (même tri, mêmes élèves), sur UNE page : la taille
 // de texte est calculée (_printFitMeasure) pour le papier et l'orientation choisis. Les
@@ -18219,7 +18246,7 @@ function _relSugPick(ymd, sid, val) {
   const inp = document.querySelector(`.rel-inp[data-ymd="${CSS.escape(ymd)}"][data-sid="${CSS.escape(sid)}"]`);
   if (!inp) return;
   inp.value = val;
-  relCellChange(inp);                      // re-rendu complet, focus rendu à la même cellule
+  relCellChange(inp);
   const col = [...document.querySelectorAll(`.rel-inp[data-ymd="${CSS.escape(ymd)}"]`)];
   const i = col.findIndex(x => x.dataset.sid === sid);
   const next = col[i + 1];
@@ -18240,10 +18267,8 @@ function relCellKey(e) {
   const dir = (k === 'ArrowUp' || (k === 'Enter' && e.shiftKey)) ? -1 : 1;
   const suivant = col[i + dir];
   const cible = suivant ? { ymd: suivant.dataset.ymd, sid: suivant.dataset.sid } : null;
-  // ⚠️ `blur()` déclenche le onchange, qui RE-REND toute la grille quand la valeur a
-  // changé : l'élément `suivant` capturé au-dessus est alors détaché, et lui donner le
-  // focus ne faisait rien — après Entrée, plus aucune cellule n'était sélectionnée. On
-  // retrouve donc la cellule suivante PAR SES DONNÉES, dans la grille telle qu'elle est.
+  // `blur()` déclenche le onchange, qui peut refaire la grille (`_carnetLigneMaj` refusée) : la cellule suivante se
+  // retrouve PAR SES DONNÉES, dans la grille telle qu'elle est.
   if (k === 'Enter') inp.blur();          // déclenche le onchange AVANT de bouger
   const next = cible ? document.querySelector(`.rel-inp[data-ymd="${CSS.escape(cible.ymd)}"][data-sid="${CSS.escape(cible.sid)}"]`) : null;
   if (next) { next.focus(); next.select(); }
@@ -19220,10 +19245,13 @@ function _renderDocDetail(el, doc) {
 function _docMut(docId, fn, rerender = true) {
   const doc = S.documents[docId];
   if (!doc) return;
+  // Au clavier (flèches dans une liste, Espace sur une case), le focus revient au même endroit après le redessin.
+  const a = rerender ? document.activeElement : null, sig = a && a !== document.body ? _focusSignature(a) : null;
+  const fin = () => { if (rerender) { renderDocuments(); if (sig) _focusRetrouver(sig); } };
   pushUndo();
-  if (_undoSiRien(fn(doc))) { if (rerender) renderDocuments(); return; }
+  if (_undoSiRien(fn(doc))) return fin();
   save();
-  if (rerender) renderDocuments();
+  fin();
 }
 function docSetRenduUI(docId, sid, on) { _docMut(docId, d => docSetRendu(d, sid, on)); }
 // ⚠️ Un champ date livre l'année telle que tapée : on complète (« 21/05/26 »), et une date illisible
@@ -19439,8 +19467,10 @@ function _ramRep(docId, sid, champId, fn) {
   if (cb) cb.checked = _retour(doc, sid).rendu;
   // Rendu chirurgical du seul groupe touché : reconstruire la grille la ferait sauter
   // sous le doigt en pleine passe.
+  const sig = box?.contains?.(document.activeElement) ? _focusSignature(document.activeElement) : null;
   if (box && ch) box.innerHTML = ((doc.champs || []).filter(c => c.par !== 'prof').length > 1
     ? `<span class="ram-ch-l">${_escName(ch.label)}</span>` : '') + _ramChipsHTML(doc, sid, ch);
+  if (sig) _focusRetrouver(sig);
   _ramRefreshCounters();
 }
 function ramRepSet(docId, sid, champId, optionId) {
@@ -19756,6 +19786,14 @@ function _docFillForm(d) {
     `<label class="tagpick" style="background:var(--paper-warm)"><input type="checkbox" data-cid="${_escAttr(c.id)}"${(d.classIds || []).includes(c.id) ? ' checked' : ''}> ${_escName(c.nom)}</label>`).join('');
   _docRenderChamps();
 }
+// L'aperçu de la ligne seulement : refaire toutes les lignes pendant le `change` perdait le champ qu'on venait de cliquer.
+function _docChampOptions(inp, i) {
+  const c = _docEdit.champs[i];
+  c.options = _champParseOptions(inp.value, c.options);
+  inp.value = _optionsText(c);
+  const p = inp.closest('.champ-row')?.querySelector('.champ-prev');
+  if (p) p.innerHTML = c.options.map(o => _docChipHTML(o, true)).join('');
+}
 function _docRenderChamps() {
   const box = document.getElementById('mdoc-champs');
   const champs = _docEdit.champs;
@@ -19768,7 +19806,7 @@ function _docRenderChamps() {
         <option value="famille"${c.par !== 'prof' ? ' selected' : ''}>par la famille</option><option value="prof"${c.par === 'prof' ? ' selected' : ''}>par le PP</option></select>
       <label class="tb-hint" title="Un champ facultatif n'entre pas dans le compteur des réponses manquantes"><input type="checkbox"${c.obligatoire !== false ? ' checked' : ''} onchange="_docEdit.champs[${i}].obligatoire=this.checked"> oblig.</label>
       <button class="btn btn-g btn-sm" onclick="_docEdit.champs.splice(${i},1);_docRenderChamps()" title="Retirer ce champ">✕</button>
-      <input type="text" class="champ-opts" value="${_escAttr(_optionsText(c))}" placeholder="Options, séparées par des virgules : OUI, NON, ULYSS" onchange="_docEdit.champs[${i}].options=_champParseOptions(this.value,_docEdit.champs[${i}].options);_docRenderChamps()">
+      <input type="text" class="champ-opts" value="${_escAttr(_optionsText(c))}" placeholder="Options, séparées par des virgules : OUI, NON, ULYSS" onchange="_docChampOptions(this,${i})">
       <span class="champ-prev">${(c.options || []).map(o => _docChipHTML(o, true)).join('')}</span>
     </div>`).join('')
     : '<div class="tb-hint">Aucun champ : on ne suit que le retour du papier (fiche de renseignement, autorisation…).</div>';
@@ -20898,16 +20936,43 @@ function _elMut(fn, rerender = true) {
 }
 
 // ── Heures de vie de classe : la section en tête de l'onglet ──
+// ── Formulaires de l'onglet : ce qui est tapé survit à un redessin (audit du 2026-12-23) ──
+// `renderDelegues` refait tout l'onglet, donc aussi le formulaire en cours : changer d'onglet et revenir, ou ouvrir l'autre
+// formulaire, effaçait un compte rendu entier. Chaque formulaire porte `data-brouillon` (sa clé) ; ses champs modifiés sont
+// lus avant le redessin et reposés après. Enregistrer ou Annuler oublie le brouillon. Session seulement.
+const _brouillons = {};
+function _brouillonsLire(box) {
+  for (const f of box.querySelectorAll?.('[data-brouillon]') || []) {
+    const v = {}; let touche = false;
+    for (const c of f.querySelectorAll('input[id],select[id],textarea[id]')) {
+      v[c.id] = c.value;
+      const depart = c.tagName === 'SELECT' ? ([...c.options].find(o => o.defaultSelected) || c.options[0])?.value : c.defaultValue;
+      if (c.value !== depart) touche = true;
+    }
+    if (touche) _brouillons[f.dataset.brouillon] = v; else delete _brouillons[f.dataset.brouillon];
+  }
+}
+function _brouillonsPoser(box) {
+  for (const f of box.querySelectorAll?.('[data-brouillon]') || []) {
+    const v = _brouillons[f.dataset.brouillon];
+    if (v) for (const c of f.querySelectorAll('input[id],select[id],textarea[id]')) if (c.id in v) c.value = v[c.id];
+  }
+}
+function _brouillonOublier(cle) {
+  delete _brouillons[cle];
+  for (const f of document.querySelectorAll('[data-brouillon]')) if (f.dataset.brouillon === cle) f.removeAttribute('data-brouillon');
+}
+const _hvcCle = () => `hvc:${S.cur}:${_hvcEdit}`, _delCle = k => `del:${S.cur}:${k}`;
 let _hvcEdit = null;   // null | 'new' | id de l'entrée en cours d'édition (session)
 function _hvcHTML(cls) {
   const today = _todayYmd();
   const list = _hvcOf(cls);
-  const form = e => `<div class="fi-form" id="hvc-form">
+  const form = e => `<div class="fi-form" id="hvc-form" data-brouillon="${_escAttr(_hvcCle())}">
       <label>Date <input type="date" id="hvc-date" value="${_escAttr(e ? e.date : _ymdClampAnnee(cls, today))}" style="min-width:140px"></label>
       <label style="flex:1;min-width:200px">Thème <input type="text" id="hvc-titre" data-hvc-focus value="${_escAttr(e ? e.titre : '')}" placeholder="Règles de vie, préparation de l'élection, harcèlement, orientation…" maxlength="120"
         onkeydown="if(event.key==='Enter'){event.preventDefault();hvcSaveUI()}"></label>
       <div style="flex-basis:100%"><label for="hvc-txt">Ce qu'on a traité, les décisions prises</label>${_mdBarreHTML('hvc-txt')}<textarea id="hvc-txt" class="ta-auto ta-court" rows="3" style="width:100%" oninput="_autoTaille(this)" onkeydown="mdTouche(event)" placeholder="Décision : tutorat entre pairs le jeudi. À revoir : le bruit en permanence.">${_escName(e ? e.texte : '')}</textarea></div>
-      <button class="btn btn-p btn-sm" onclick="hvcSaveUI()">✓ Enregistrer</button> <button class="btn btn-g btn-sm" onclick="_hvcEdit=null;renderDelegues()">Annuler</button></div>`;
+      <button class="btn btn-p btn-sm" onclick="hvcSaveUI()">✓ Enregistrer</button> <button class="btn btn-g btn-sm" onclick="_brouillonOublier(_hvcCle());_hvcEdit=null;renderDelegues()">Annuler</button></div>`;
   const ligne = e => _hvcEdit === e.id ? form(e) : `<div class="fi-j${e.date > today ? ' hvc-avenir' : ''}"><div class="fi-j-h">${_escName(_fmtDateFr(e.date))}${e.date > today ? ' · <span class="badge warn">à venir</span>' : ''}
       <span class="fi-inc-act"><button class="btn btn-g btn-sm" onclick="_hvcEdit='${_escJsAttr(e.id)}';renderDelegues()" title="Modifier cette heure de vie de classe">✏️ Modifier</button> <button class="btn btn-d btn-sm" onclick="hvcRemoveUI('${_escJsAttr(e.id)}')" title="Supprimer cette heure de vie de classe">🗑 Supprimer</button></span></div>
       <strong>${_escName(e.titre)}</strong>${e.texte ? `<div class="fi-inc-txt">${_mdMini(e.texte)}</div>` : ''}</div>`;
@@ -20933,6 +20998,7 @@ function hvcSaveUI() {
   if (ok === false) { _undoAnnulerRefus(); return toast('⚠️ Entrée refusée.', 'warn'); }
   // Rien de changé (`null`) : pas de cran d'annulation vide, le formulaire se ferme quand même.
   if (!_undoSiRien(ok)) save();
+  _brouillonOublier(_hvcCle());
   _hvcEdit = null;
   renderDelegues();
 }
@@ -20950,6 +21016,7 @@ function _renderDeleguesCore() {
   const box = document.getElementById('delegues-body');
   if (!box) return;
   const cls = getCls();
+  _brouillonsLire(box);
   document.body.classList.toggle('el-projecting', !!_elProject);
   _elViewRetenir();
   if (!cls) { box.innerHTML = _needClassHTML('tenir la vie de classe'); return; }
@@ -20975,7 +21042,7 @@ function _renderDeleguesCore() {
   }).join('')}</tbody></table></div>` + direct;
   _hvcFocus(box);
 }
-function _hvcFocus(box) { _autoTaille(box.querySelector('#hvc-txt')); const f = box.querySelector('[data-hvc-focus]'); if (f) { try { f.focus({ preventScroll: false }); } catch (_) { f.focus(); } } }
+function _hvcFocus(box) { _brouillonsPoser(box); _autoTaille(box.querySelector('#hvc-txt')); const f = box.querySelector('[data-hvc-focus]'); if (f) { try { f.focus({ preventScroll: false }); } catch (_) { f.focus(); } } }
 
 // ═══════════════ Le PV signé, en PDF ═══════════════
 // À l'issue de l'élection, le procès-verbal imprimé, signé par les assesseurs et le PP,
@@ -21050,12 +21117,12 @@ function _deleguesDirectHTML(cls, list, kind) {
     : '';
   const sel = (id, cur) => `<select id="${id}" style="min-width:160px"><option value="">—</option>${eleves.map(e => `<option value="${_escAttr(e.id)}"${cur === e.id ? ' selected' : ''}>${_escName(e.nom)} ${_escName(e.prenom)}</option>`).join('')}</select>`;
   const ouvert = !!_delDirectOpen[ty.key];
-  const form = !ouvert ? '' : `<div class="fi-form" style="margin-top:6px">
+  const form = !ouvert ? '' : `<div class="fi-form" style="margin-top:6px" data-brouillon="${_escAttr(_delCle(ty.key))}">
       <label>Date <input type="date" id="${px}-date" value="${_escAttr(d ? d.date : _dateParDefaut(cls))}" style="min-width:140px"></label>
       <label>Titulaire 1 ${sel(px + '-t1', d?.titulaires?.[0])}</label><label>Titulaire 2 ${sel(px + '-t2', d?.titulaires?.[1])}</label>
       <label>Suppléant 1 ${sel(px + '-s1', d?.suppleants?.[0])}</label><label>Suppléant 2 ${sel(px + '-s2', d?.suppleants?.[1])}</label>
       <label style="flex:1;min-width:180px">Mot <input type="text" id="${px}-note" value="${_escAttr(d ? d.note || '' : '')}" placeholder="élus sur papier le …, PV au secrétariat" maxlength="160"></label>
-      <button class="btn btn-p btn-sm" onclick="deleguesSetUI('${ty.key}')">✓ Enregistrer</button> <button class="btn btn-g btn-sm" onclick="_delDirectOpen.${ty.key}=false;renderDelegues()">Annuler</button></div>`;
+      <button class="btn btn-p btn-sm" onclick="deleguesSetUI('${ty.key}')">✓ Enregistrer</button> <button class="btn btn-g btn-sm" onclick="_brouillonOublier(_delCle('${ty.key}'));_delDirectOpen.${ty.key}=false;renderDelegues()">Annuler</button></div>`;
   const quoi = ty.key === 'eco' ? 'éco-délégués' : 'délégués';
   return `<div class="fi-sec" style="margin-top:22px"><h3>✍️ ${ty.icon} ${ty.key === 'eco' ? 'Éco-délégués' : 'Délégués'} désignés sans vote dans l'app</h3>
     <div class="tb-hint" style="margin-bottom:6px">Élection tenue sur papier, ou classe reprise en cours d'année : indiquez ici qui sont les ${quoi} — la fiche et la liste des élèves les afficheront. Si une élection close dans l'app est plus récente, c'est elle qui fait foi.</div>
@@ -21075,6 +21142,7 @@ function deleguesSetUI(kind) {
   pushUndo();
   if (!deleguesSet(cls, { date, titulaires, suppleants, note: v('note') }, ty.key)) { _undoAnnulerRefus(); return toast('⚠️ Désignez au moins un élève.', 'warn'); }
   save();
+  _brouillonOublier(_delCle(ty.key));
   _delDirectOpen[ty.key] = false;
   renderDelegues(); renderStudents();
   toast(ty.key === 'eco' ? '✓ Éco-délégués désignés.' : '✓ Délégués désignés.');
@@ -22588,7 +22656,7 @@ function _moyEvolutionHTML(cls, periode, list, cols, hasGen) {
       }).join('')}</tr>`).join('');
   // Posé dans le .rel-wrap frozen de renderMoyennes (cadre figé + _wrapScrollKeep).
   return [`<table class="dt rel-table moy-table moy-evo"><thead>${head}</thead><tbody>${body}</tbody></table>`,
-    `<div class="tb-hint" style="margin-top:6px">${_escName(st.label)} de la classe à chaque import de la période « ${_escName(periode)} », et son évolution depuis l'import précédent. — : la matière n'avait pas encore de colonne.</div>`];
+    `<div class="tb-hint" style="margin-top:6px">${_escName(st.label)} de la classe à chaque import de la période « ${_escName(periode)} », et son évolution depuis l'import précédent. — : pas de colonne pour cette matière dans cet import.</div>`];
 }
 
 // ── Statistiques retenues ── (demande de l'utilisateur, 2026-09-30 : « toutes ne sont pas
@@ -22864,7 +22932,7 @@ function openMoyEdit(rid) {
   document.getElementById('mmoyed-label').value = rel.label || '';
   document.getElementById('mmoyed-per').value = rel.periode;
   document.getElementById('mmoyed-info').textContent =
-    `${(rel.matieres || []).length} matières · ${Object.keys(rel.notes || {}).length} élèves${rel.fichier ? ' · ' + rel.fichier : ''}`;
+    `${_pl((rel.matieres || []).length, 'matière')} · ${_pl(Object.keys(rel.notes || {}).length, 'élève')}${rel.fichier ? ' · ' + rel.fichier : ''}`;
   openMod('mmoyed');
 }
 function moyEditOk() {
@@ -26345,7 +26413,7 @@ function printDoc(docId, opts) {
   const kind = (o.orientation === 'portrait' || o.orientation === 'landscape') ? o.orientation : _docPrintOrientation(keys.length);
   // ⚠️ « 👤 » ne s'imprime pas : l'emoji sort en noir plein ou en carré selon la police
   // installée. Sur le papier, l'avis du PP se marque en toutes lettres.
-  const th = cols.map(c => `<th>${c.prof ? 'PP — ' : ''}${_escName(c.label)}</th>`).join('');
+  const th = cols.map(c => `<th>${c.prof && !/\bPP\b/.test(c.label) ? 'PP — ' : ''}${_escName(c.label)}</th>`).join('');
   const td = (k, v) => `<td class="${_docPrintCellClass(k)}">${k === 'eleve' ? `<strong>${_escName(v)}</strong>` : _escName(v)}</td>`;
   const html = `<h1>${_escName(doc.titre)}</h1>
     <p class="print-sub">${_escName(_docPrintSubtitle(doc, filtre, rows.length))}</p>
@@ -26372,7 +26440,7 @@ function _docPrintBilanRows(b, prefix) {
   for (const c of b.champs) {
     const parts = c.options.map(o => `${_escName(o.label)} : <strong>${o.n}</strong>`);
     parts.push(`sans réponse : ${c.sans}`);
-    lignes.push(`<tr><th>${pre}${c.prof ? 'PP — ' : ''}${_escName(c.label)}</th><td>${parts.join(' · ')}${c.multi ? ' <small>(choix multiple : un élève peut compter plusieurs fois)</small>' : ''}</td></tr>`);
+    lignes.push(`<tr><th>${pre}${c.prof && !/\bPP\b/.test(c.label) ? 'PP — ' : ''}${_escName(c.label)}</th><td>${parts.join(' · ')}${c.multi ? ' <small>(choix multiple : un élève peut compter plusieurs fois)</small>' : ''}</td></tr>`);
   }
   return lignes;
 }
@@ -29724,10 +29792,14 @@ document.addEventListener('keydown', e => {
   // Ne pas intercepter pendant une SAISIE DE TEXTE : Ctrl+Z y est l'annulation
   // native de la frappe. ⚠️ Mais seulement pour le texte — une case à cocher garde
   // le focus sans avoir d'undo natif, et le raccourci y devenait muet.
-  if (_isTextEntryTarget(e.target)) return;
-
+  // Ctrl+P n'a rien à y faire de natif : le champ est quitté (sa frappe s'enregistre) et la fenêtre d'impression de l'app
+  // s'ouvre — sinon, après un relevé, c'est la page telle quelle que Chrome imprimait.
   const ctrl = e.ctrlKey || e.metaKey;
-  const k = e.key.toLowerCase();
+  const k = String(e.key || '').toLowerCase();
+  if (_isTextEntryTarget(e.target)) {
+    if (!(ctrl && k === 'p')) return;
+    try { e.target.blur(); } catch (_) {}
+  }
   // ← → dans 📈 Moyennes, vue Tableau : l'import précédent ou suivant (moyNav). Jamais sous une modale (la fiche
   // a ses propres flèches : les deux partaient), ni dans un menu déroulant, un bouton radio ou un curseur, dont les
   // flèches sont natives. Au bout de la liste, la flèche ne fait rien (et ne fait pas défiler la grille non plus).

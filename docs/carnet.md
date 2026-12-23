@@ -122,3 +122,7 @@ Les exports .xlsx (observations, punitions) sont accessibles à l'utilisateur au
 ## La période courante sans relevé récent (audit du 2026-12-23)
 
 `_carnetCurrentPeriodIdx` : la période du DERNIER relevé, sauf quand la suivante est entamée depuis six semaines (`PERIODE_ENTAMEE_J`) sans aucun relevé — en mars, Mi-S2 et Conseil S2 n'étaient proposés nulle part. Début février reste au premier semestre, comme arbitré.
+
+### Saisie en grille (audit du 2026-12-23)
+
+⚠️ **Un cumul tapé ne refait pas la grille** : `renderCarnets(sid)` → `_carnetLigneMaj` met à jour EN PLACE la ligne de l'élève, les compteurs des dates et la légende. Refaire la grille pendant le `change` détachait la case visée avant qu'elle ait le focus : après Tab, une flèche ou un clic, toute la frappe suivante était perdue (Entrée seule marchait). Corollaire voulu : un tri par Δ ou par total ne déplace plus la ligne sous les doigts, il se refait au prochain affichage. Même piège, même remède dans les réglages d'un document (`_docChampOptions` : l'aperçu de la ligne seulement) ; dans le tableau d'un document et le ramassage, le focus est rendu après le redessin (`_focusSignature`).

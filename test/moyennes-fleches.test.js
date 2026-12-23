@@ -54,7 +54,7 @@ test('l’écouteur : onglet Moyennes, aucune modale, ni menu déroulant ni radi
   const i = SRC.indexOf("if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight')");
   assert.ok(i > 0);
   const bloc = SRC.slice(i, SRC.indexOf('return;\n  }', i));
-  assert.ok(SRC.lastIndexOf('_isTextEntryTarget(e.target)) return;', i) > SRC.lastIndexOf("document.addEventListener('keydown', e => {", i), 'après la garde de saisie de texte');
+  assert.ok(SRC.lastIndexOf('if (_isTextEntryTarget(e.target)) {', i) > SRC.lastIndexOf("document.addEventListener('keydown', e => {", i), 'après la garde de saisie de texte');
   for (const m of ["id === 'tab-moyennes'", "!document.querySelector('.mo.on')", "'SELECT'", "'radio'", "'range'", '!ctrl', '!e.altKey', '!e.shiftKey', 'moyNav(', '!== null) e.preventDefault()'])
     assert.ok(bloc.includes(m), m);
   assert.match(SRC, /title="Flèches ← → du clavier : import précédent ou suivant">Import du/);
