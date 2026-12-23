@@ -84,3 +84,10 @@
 48. Date partielle qui efface (`docModalOk`) : la règle « une date partielle n'efface jamais » vaut aussi pour les champs lus AU BOUTON, pas seulement pour ceux qui écrivent à la sortie — tester `validity.badInput` partout où un champ date vide a un sens.
 49. Réglage porté par `<html>` (interrupteur de l'IA, police) non réappliqué après Ctrl+Z : tout état dérivé de `S` hors du rendu des onglets se repose dans `_restoreSnapshot`.
 50. Bulle collée au bord : une boîte `position: fixed` se mesure à gauche de l'écran, pas là où la précédente l'a laissée (elle se réduit à la largeur restante).
+51. Deux onglets de l'app ouverts : le second réécrivait l'état du premier sans le voir. Tout stockage partagé se relit AVANT d'écrire (`LS_ONGLET`), et ce qu'on écrase devient un Ctrl+Z.
+52. Une liste de choix qui omet une entrée la compte comme DÉCOCHÉE : discipline désactivée ailleurs, ses avis effacés à la mise à jour. Une liste montre tout ce que l'objet porte, y compris ce qu'on ne propose plus.
+53. Un fichier réutilisé par un nouvel objet (le lien de la feuille d'avis du S1 au S2) : l'ancien ne doit plus ni le relire ni le réécrire. Comparer les handles, pas les dates.
+54. Pendant un `change`, `document.activeElement` vaut BODY : le champ visé par Tab n'a pas encore le focus. Redessiner à ce moment-là le remplace et le focus se perd → à la tâche suivante, avec `_focusSignature` / `_focusRetrouver`.
+55. Un bouton dans un `<details>` fermé a une taille mais ne prend pas le focus : un piège à focus filtre par `checkVisibility()`, pas par `getBoundingClientRect()`.
+56. Corriger « la fiche ne suit pas » a d'abord fait redessiner la fiche à chaque enregistrement automatique : un clic se perdait à l'ouverture. Trouvé en rejouant les scripts d'avant, invisible aux tests → tout redessin ajouté se trace (combien, quand) dans un vrai navigateur.
+57. Une colonne ajoutée à un tableau imprimé de largeur fixe rétrécit TOUTES les autres (« +15 » coupé en deux) : elle prend sa place au texte libre, et la feuille se regarde.
