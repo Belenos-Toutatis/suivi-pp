@@ -453,7 +453,13 @@ const unSeulDemiGroupe = l => { let vu = false; return l.filter(g => !estDemiGro
 /* ---------- dates (chaînes ISO « AAAA-MM-JJ », calcul en UTC) ---------- */
 function parseD(s) { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); }
 function isoD(dt) { return dt.toISOString().slice(0, 10); }
-function addDays(s, n) { const d = parseD(s); d.setUTCDate(d.getUTCDate() + n); return isoD(d); }
+/* Calculs refaits des dizaines de milliers de fois par les résumés demandés par Suivi PP (audit du 2026-12-23 : l'écran se figeait près d'une
+   seconde en fin d'année) : le résultat ne dépend que du texte reçu, on le garde. */
+const memoTexte = f => { const m = new Map(); return s => { let v = m.get(s); if (v === undefined) { if (m.size > 20000) m.clear(); m.set(s, v = f(s)); } return v; }; };
+const memoJours = new Map();
+function addDays(s, n) { const k = s + "|" + n; let v = memoJours.get(k);
+  if (v === undefined) { const d = parseD(s); d.setUTCDate(d.getUTCDate() + n); v = isoD(d); if (memoJours.size > 20000) memoJours.clear(); memoJours.set(k, v); } return v; }
+const rangJour = memoTexte(s => (parseD(s).getUTCDay() + 6) % 7);     // 0 = lundi
 function isoWeek(s) {
   const d = parseD(s); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3);          // jeudi de la semaine
   const t = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7) + 3);
@@ -488,7 +494,9 @@ function motifSansCours(st, date) {
 }
 
 /** Semaines du suivi : lundis successifs, vacances sautées, types A/B en alternance (forçables). */
-function semaines(st) {
+let semFige = null;     // pendant un résumé (__ficheResumeEleves), le suivi ne bouge pas : ses semaines se calculent une seule fois
+function semaines(st) { if (semFige && semFige.st === st) return semFige.v || (semFige.v = semainesCalc(st)); return semainesCalc(st); }
+function semainesCalc(st) {
   const out = [];
   if (!st.debut) return out;
   let lundi = st.debut;
@@ -604,7 +612,7 @@ function jour(st, date, create) {
   return j;
 }
 function creneau(st, sems, date, p) {
-  const w = semaineDuJour(sems, date); const d = (parseD(date).getUTCDay() + 6) % 7;
+  const w = semaineDuJour(sems, date); const d = rangJour(date);
   const j = st.jours[date];
   const base = w && d < nbJours(st) && creneauxDu(st, date).includes(p) ? edtPour(st, date)[w.type][d][p] : { mat: "", salle: "" };
   const demi = demiJourneeOff(st, date, p), off = sansCours(st, date) || !!demi;     // jour ou demi-journée sans cours
@@ -635,7 +643,7 @@ function creneau(st, sems, date, p) {
   return r;
 }
 /** Nom comparable (sans accents ni casse) pour retrouver un élève dans la liste de la classe. */
-const cleNom = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+const cleNomTexte = memoTexte(s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim()), cleNom = s => cleNomTexte(String(s || ""));
 /** Groupes et options d'un élève, d'après la liste de la classe ; null si l'élève n'y est pas (il suit alors tous les cours). */
 function groupesDe(st, nom) { const k = cleNom(nom); if (!k) return null; const e = st.classeEleves.find(x => cleNom(x.nom) === k); return e ? e.groupes || [] : null; }
 /** Cours d'un élève sur un créneau partagé : celui de son groupe, sinon celui des autres élèves (ou rien). */

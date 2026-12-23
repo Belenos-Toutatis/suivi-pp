@@ -1475,7 +1475,7 @@ function donneesSynthEleve(nom, sems, a, b) {
       rems: ws.flatMap(w => remarquesClasse(w, sCl)) };
   }
   if (sCo >= 0) {
-    const st = wis.map(i => statsSemaine(S, sems, i).el[sCo]);
+    const st = wis.map(i => { const k = "ss" + i; if (!cacheCalc.has(k)) cacheCalc.set(k, statsSemaine(S, sems, i)); return cacheCalc.get(k).el[sCo]; });
     const vals = st.map(e => (e && e.actifSemaine ? e.pct : null)), nIs = st.map(e => (e && e.actifSemaine ? nbIde(e.obj) : 0));
     const comp = st.reduce((x, e) => { if (!e || !e.actifSemaine) return x; for (const o of e.obj) for (let l = 0; l < 4; l++) x[l] += o.sem[l]; return x; }, [0, 0, 0, 0]);
     r.coll = { vals, nIs, moy: ratio(comp[0] + comp[1], comp.reduce((x, y) => x + y, 0)), nI: comp[3], abs: st.reduce((x, e) => x + (e ? e.absences : 0), 0), tend: tendanceIndiv(vals.filter(v => v !== null)), coms: st.flatMap((e, i) => (e ? e.commentaires.map(c => `S${ws[i].num} ${c}`) : [])) };

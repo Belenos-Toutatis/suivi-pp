@@ -3226,9 +3226,9 @@ if (HOTE) window.__ficheResumeEleve = (etat, nom, du, au) => { const r = window.
 /* La même chose pour plusieurs élèves d'un coup (carte de chaleur, toute la classe) : le suivi n'est relu qu'une fois. → { nom: résumé }. */
 if (HOTE) window.__ficheResumeEleves = (etat, noms, du, au) => {
   let st; try { st = normalizeState(JSON.parse(JSON.stringify(etat))); } catch (e) { return null; }
-  const ancien = S; viderCacheCalc(); S = st;
+  const ancien = S; viderCacheCalc(); S = st; semFige = { st };
   try { const res = {}; for (const nom of noms) res[nom] = resumeEleveHote(String(nom || ""), du, au); return JSON.parse(JSON.stringify(res)); }
-  finally { S = ancien; viderCacheCalc(); }
+  finally { S = ancien; semFige = null; viderCacheCalc(); }
 };
 function resumeEleveHote(nom, du, au) {
   {
