@@ -71,14 +71,14 @@ test('la place laissée au texte : la fin la plus longue est réservée', () => 
   assert.strictEqual(ev(`_rgPlace(getCls(), ${COL(0)})`), 600 - 'Encouragements du conseil de classe.'.length - 1);
 });
 
-test('la demande : consigne en cache, choix fermés, aucun nom, situation et longueur dites', () => {
+test('la demande : consigne en tête, choix fermés, aucun nom, situation et longueur dites', () => {
   ev(DEMO); ev(ELS);
   try {
     ev(`openRemarques(null, 'bil:conseil:1')`);
     const c = evObj(`({ systeme: _rgSysteme(), message: _rg.txt })`);
     const q = evObj(`_iaRequete('rg', { systeme: _rgSysteme(), message: _rg.txt }, { modele: IA_MODELES[0].id }, 'sk-ant-x').body`);
     assert.strictEqual(q.system[0].text, c.systeme);
-    assert.deepStrictEqual(q.system[0].cache_control, { type: 'ephemeral' });
+    assert.ok(!('cache_control' in q.system[0]), 'toute la classe : pas de mise en cache');
     assert.strictEqual(q.messages[0].content, c.message);
     const it = q.output_config.format.schema.properties.remarques.items.properties;
     assert.deepStrictEqual(it.positif.enum, ['aucune', 'Félicitations', 'Encouragements']);
@@ -91,8 +91,8 @@ test('la demande : consigne en cache, choix fermés, aucun nom, situation et lon
     assert.match(c.message, /Déjà décidé par le professeur principal : Félicitations\./);
     assert.match(c.message, /mention et avertissements : Avertissement travail, Avertissement comportement/, 'ceux du conseil d’avant');
     // Retouche : même consigne, même schéma, effort réduit.
-    const r = evObj(`_iaRequete('rgr', { systeme: _rgSysteme(), message: 'x' }, { modele: IA_MODELES[0].id }, 'k').body`);
-    assert.deepStrictEqual(r.system, q.system); assert.deepStrictEqual(r.output_config.format, q.output_config.format);
+    const r = evObj(`_iaRequete('rgr', { systeme: _rgSysteme(), message: 'x', garder: true }, { modele: IA_MODELES[0].id }, 'k').body`);
+    assert.deepStrictEqual(r.system[0].cache_control, { type: 'ephemeral' }); assert.strictEqual(r.system[0].text, q.system[0].text); assert.deepStrictEqual(r.output_config.format, q.output_config.format);
     assert.strictEqual(r.output_config.effort, 'low'); assert.ok(r.max_tokens < q.max_tokens);
     // Un établissement sans aucun avertissement coché : pas de liste vide dans le schéma (refusée par l'API).
     ev(`_mentions().filter(x => x.sens === 'neg').forEach(x => mentionDefSet(x.id, { actif: false }))`);
@@ -135,6 +135,7 @@ test('retouche : seul cet élève part, avec les demandes déjà faites ; ses no
     ev(`_rgPoser(_rg, ${J(JSON.stringify({ remarques: [{ eleve: `[Élève ${n}]`, remarque: `[Élève ${n}] travaille.`, positif: 'aucune', sanctions: [], motif: '' }] }))}, 'Plus court.')`);
     ev(`_rg.relus[${J(A)}] = '### [Élève ${n}]\\nDONNEES RELUES'`);
     const r = evObj(`_rgRetoucheContenu(_rg, ${J(A)}, ${J(`Dis que ${p} aide ${autre}.`)})`);
+    assert.strictEqual(r.contenu.garder, true);
     assert.match(r.contenu.message, /DONNEES RELUES/);
     assert.strictEqual((r.contenu.message.match(/^### \[Élève/gm) || []).length, 1);
     assert.match(r.contenu.message, /Déjà demandé[^\n]*\n- Plus court\./);
@@ -182,6 +183,7 @@ test('consigne : réécrite, remise par défaut, un cran chacune', () => {
   ev(`rgConsigneUI(null)`);
   assert.strictEqual(ev(`_prefs().rgConsigne`), ''); assert.strictEqual(ev(`_rgConsigne()`), ev(`RG_CONSIGNE`));
   assert.strictEqual(ev(`undoStack.length`), 2);
+  assert.match(ev(`RG_CONSIGNE`), /légère hausse ou baisse[^\n]*\n- La remarque précédente sert seulement/);
   assert.ok(ev(`RG_CONSIGNE.length`) < ev(`RG_MAX_CONSIGNE`));
   for (const x of evObj(`RG_CONSIGNE.split('EXEMPLES')[1].split('\\n').filter(l => l.startsWith('- ')).map(l => ({ l: l.length, i: _rgInterdits(RG_CONSIGNE).filter(m => _iaPlie(l).includes(_iaPlie(m))) }))`)) { assert.ok(x.l < 450); assert.deepStrictEqual(x.i, [], 'les exemples respectent la consigne'); }
 });

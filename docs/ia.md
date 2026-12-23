@@ -265,9 +265,10 @@ classe. Une ligne par élève : ses données à gauche, la remarque à droite. E
   première proposition n'y touche pas ; une retouche demandée, si.
 - **Versions** : une réponse s'ajoute (‹ 2/3 ›), le texte enregistré est gardé comme version 1. Rien n'est enregistré sans ✓ ; « Tout
   enregistrer » = un seul cran et laisse de côté les remarques trop longues.
-- **Jetons** : consigne et règles partent en `system` avec `cache_control` (cinq minutes), identiques pour la classe et les retouches,
+- **Jetons** : consigne et règles partent en `system`, identiques pour la classe et les retouches,
   même schéma ; une retouche (`rgr`) n'envoie qu'UN élève, effort `low`. `relu` (`IA_MODELES`) : la part du prix payée pour un texte
-  relu dans le cache.
+  relu dans le cache. `cache_control` (cinq minutes) SEULEMENT pour un seul élève (`contenu.garder`, comme Plan de classe, v1.104.1) :
+  pour la classe entière, l'écriture en cache coûte 25 % de plus et n'est relue que si une retouche suit dans les cinq minutes.
 - ⚠️ **Une retouche part sans la fenêtre « J'ai relu » seulement si** les données de CET élève ont déjà été relues et envoyées
   (`st.relus[sid]`, qui repart mot pour mot) ET si la remarque actuelle et la demande n'ont aucun mot suspect. Sinon la fenêtre s'ouvre
   et montre ces mots. Sans clé : la demande est copiée, la réponse se colle.

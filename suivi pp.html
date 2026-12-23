@@ -3998,8 +3998,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.104.0';
-const APP_BUILD_DATE = '2026-12-23T09:06:47Z';
+const APP_VERSION    = '1.104.1';
+const APP_BUILD_DATE = '2026-12-23T09:20:22Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -12851,8 +12851,9 @@ function _iaRequete(sorte, contenu, reg, cle) {
   if (sorte === 'tons') output_config.format = { type: 'json_schema', schema: IA_SCHEMA_TONS };
   const body = { model: m.id, max_tokens: ['lot', 'tons', 'rg'].includes(sorte) ? 32000 : sorte === 'rgr' ? 8000 : 16000, stream: true, output_config,
     messages: [{ role: 'user', content: _isPlainObj(contenu) ? contenu.message : String(contenu) }] };
-  // La consigne et les règles, identiques d'une demande à l'autre : en tête, gardées cinq minutes en cache par le service.
-  if (_isPlainObj(contenu)) body.system = [{ type: 'text', text: contenu.systeme, cache_control: { type: 'ephemeral' } }];
+  // La consigne et les règles, identiques d'une demande à l'autre : en tête. `garder` (un seul élève, donc d'autres retouches
+  // probables) : le service les garde cinq minutes en cache. Pas pour la classe : l'écriture coûte 25 % de plus, rarement relue.
+  if (_isPlainObj(contenu)) body.system = [{ type: 'text', text: contenu.systeme, ...(contenu.garder ? { cache_control: { type: 'ephemeral' } } : {}) }];
   if (m.secours) body.fallbacks = 'default';
   return { url: IA_API_URL, headers, body };
 }
@@ -13093,7 +13094,7 @@ function iaVersReglageUI() {
 //  · L'IA ne rend que le corps de la remarque, un choix de mention et d'avertissements (liste FERMÉE : ceux cochés dans
 //    les réglages) et sa raison en quelques mots ; l'app écrit elle-même la fin (`_rgFin`).
 //  · Rien n'est rangé sans ✓. Une proposition est une VERSION (‹ 2/3 ›) : on revient à la précédente.
-//  · Jetons : la consigne part en `system`, identique d'une demande à l'autre et mise en cache ; une retouche n'envoie
+//  · Jetons : la consigne part en `system`, identique d'une demande à l'autre, mise en cache pour un seul élève ; une retouche n'envoie
 //    que CET élève, avec un effort réduit. Même moteur d'anonymisation et même relecture que les autres fenêtres 🤖.
 //  · Une retouche part sans repasser par la fenêtre d'envoi si, et seulement si, les données de cet élève ont DÉJÀ été
 //    relues et envoyées (`relus`) et que ce qui s'y ajoute (la remarque, la demande) ne contient aucun mot suspect.
@@ -13119,7 +13120,9 @@ EN COURS D'ANNÉE
 Le constat, puis un ou deux points précis à améliorer ou à garder.
 
 DERNIER BULLETIN DE L'ANNÉE
-Le bilan de l'année et ce qui a changé depuis la remarque précédente. Seulement des constats, sans conseil ; au plus une courte phrase tournée vers l'an prochain.
+Le bilan de l'année et ce qui a nettement changé depuis la remarque précédente. Seulement des constats, sans conseil ; au plus une courte phrase tournée vers l'an prochain.
+- Une légère hausse ou baisse des résultats est normale : n'en parlez pas. Ne signalez une évolution que si elle est nette.
+- La remarque précédente sert seulement à repérer une évolution : ne la reprenez pas et ne la reformulez pas.
 
 LONGUEUR
 De 250 à 400 caractères. Plus court si tout est dit.
@@ -13460,7 +13463,7 @@ function _rgPret(suite) {
   const aller = () => {
     const secs = _iaLotSections(st.txt).eleves, parN = Object.fromEntries(Object.entries(st.codes).map(([s, n]) => [n, s])), sids = secs.map(x => parN[+(/\d+/.exec(x.eleve) || [])[0]]).filter(Boolean);
     if (!sids.length) return toast('⚠️ Aucun élève dans la demande : changez « Élèves », ou refaites le texte (↺).', 'warn');
-    suite({ systeme: _rgSysteme(), message: st.txt.trim() + '\n' }, sids);
+    suite({ systeme: _rgSysteme(), message: st.txt.trim() + '\n', garder: sids.length === 1 }, sids);
   };
   if (st.fuites.length) return _uiConfirm({ title: 'Des noms connus sont encore dans le texte', message: `${st.fuites.map(f => f.mot).join(', ')} : ils partiraient tels quels. Les remplacer d'abord ?`, okLabel: 'Remplacer et continuer', onOk: () => { iaFuitesUI(); aller(); } });
   aller();
@@ -13537,7 +13540,7 @@ function _rgRetoucheContenu(st, sid, demande) {
   const ment = [t.pos ? _mentionLabel(t.pos) : '', ...t.neg.map(_mentionLabel)].filter(Boolean);
   const neuf = [`### Remarque actuelle\n${anon(t.corps.trim())}\nMention et sanctions actuelles, à garder sauf demande contraire : ${ment.length ? ment.join(', ') : 'aucune'}.`,
     deja.length ? `### Déjà demandé (à respecter toujours)\n${deja.map(x => '- ' + anon(x)).join('\n')}` : '', `### Ce qu'il faut changer maintenant\n${anon(demande)}`].filter(Boolean).join('\n\n');
-  return { neuf, contenu: { systeme: _rgSysteme(), message: `Retouche de la remarque d'un seul élève : ne changez que ce qui est demandé, gardez le reste.\n${_rgCadre(cls, col)}\n\n${donnees}\n\n${neuf}\n` } };
+  return { neuf, contenu: { systeme: _rgSysteme(), garder: true, message: `Retouche de la remarque d'un seul élève : ne changez que ce qui est demandé, gardez le reste.\n${_rgCadre(cls, col)}\n\n${donnees}\n\n${neuf}\n` } };
 }
 async function _rgRetoucher(sid, demande) {
   const st = _rg;
