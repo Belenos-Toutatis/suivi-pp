@@ -213,11 +213,12 @@ test('fiche élève : pas de carte sans fiches de suivi pour la classe, ni pour 
   assert.match(ev(`_ficheSuivisCarteHTML(${MOMENT})`), /n’ont pas pu être lues/);
 });
 
-test('fiche élève : le résumé est demandé une fois par suivi, pour toute la classe — un suivi modifié le redemande', () => {
+test('fiche élève : le résumé est demandé une fois par suivi, pour toute la classe — un suivi modifié le redemande, un suivi identique non', () => {
   ev(DEMO); ev(CADRE_RESUME);
   const r = evObj(`(() => { _ficheSuivisCarteHTML(${MOMENT}); _ficheSuivisCarteHTML(getCls(), S.eleves[getCls().eleves[5]], _ficheMomentCourant(getCls())); const a = __appels;
-    S.fichesSuivi['5C'].etat = { ...S.fichesSuivi['5C'].etat }; _ficheSuivisCarteHTML(${MOMENT}); return [a, __appels]; })()`);
-  assert.deepStrictEqual(r, [1, 2]);
+    S.fichesSuivi['5C'].etat = JSON.parse(JSON.stringify(S.fichesSuivi['5C'].etat)); _ficheSuivisCarteHTML(${MOMENT}); const b = __appels;   // Ctrl+Z, rechargement : objet neuf, contenu identique
+    const e = JSON.parse(JSON.stringify(S.fichesSuivi['5C'].etat)); e.S.__modif = 1; S.fichesSuivi['5C'].etat = e; _ficheSuivisCarteHTML(${MOMENT}); return [a, b, __appels]; })()`);
+  assert.deepStrictEqual(r, [1, 1, 2]);
 });
 
 test('faits du moment et fiche imprimée : les fiches de suivi y sont', () => {
