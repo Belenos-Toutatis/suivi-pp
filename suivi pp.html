@@ -182,7 +182,7 @@ html[data-police-papier="andika"] { --font-print: var(--font-andika); }
   --av-1-bg: #dde7e1;  --av-1-fg: #0e1a26;
   /* Fiche (prototype, v1.44.3) : la carte blanche sur le papier, une couleur par sujet. */
   --pf-card: #ffffff;
-  --i-obs: #c27a00;  --i-moy: #9c4a00;  --i-incid: #b03d2e;  --i-contact: #1f6fad;  --i-avis: #2f6b4f;  --i-bilan: #6d28d9;
+  --i-obs: #c27a00;  --i-moy: #9c4a00;  --i-incid: #b03d2e;  --i-abs: #a3336b;  --i-contact: #1f6fad;  --i-avis: #2f6b4f;  --i-bilan: #6d28d9;
   --ton-p1: #e4f3df;  --ton-p2: #c5e7bc;  --ton-p3: #9fd693;  --ton-n1: #fbe7e3;  --ton-n2: #f6c8bd;  --ton-n3: #efa594;  --ton-fg: #1d2530;  --ton-p-line: #2e7d32;  --ton-n-line: #c0392b;
   --i-suivi: #0f766e;  --suivi-o-bg: #fdecc8;  --suivi-o-fg: #6b3a00;   /* 📋 fiches de suivi : la carte, une réussite « orange » */
   /* Accents sémantiques utilisés en TEXTE — déclinés par thème, car les valeurs vives
@@ -323,7 +323,7 @@ html[data-theme="dark"] {
   --av-2-bg: #2c5a45;  --av-2-fg: #e3f2ea;
   --av-1-bg: #26352d;  --av-1-fg: #d4e0ee;
   --pf-card: #191f27;
-  --i-obs: #e6b450;  --i-moy: #f0a35c;  --i-incid: #e88576;  --i-contact: #7cb8e0;  --i-avis: #5fb08a;  --i-bilan: #b79cf0;
+  --i-obs: #e6b450;  --i-moy: #f0a35c;  --i-incid: #e88576;  --i-abs: #e58ab5;  --i-contact: #7cb8e0;  --i-avis: #5fb08a;  --i-bilan: #b79cf0;
   --ton-p1: #1f3b25;  --ton-p2: #295231;  --ton-p3: #346b3e;  --ton-n1: #3f2320;  --ton-n2: #582c27;  --ton-n3: #75362e;  --ton-fg: #f3efe6;  --ton-p-line: #7fd08a;  --ton-n-line: #ff8f80;
   --i-suivi: #5eb8ad;  --suivi-o-bg: #4a3412;  --suivi-o-fg: #f3d29b;
   /* Accent « discipline » : le violet clair #5b21b6 n'avait pas de variante sombre — ses
@@ -417,7 +417,7 @@ html[data-theme="dark"] {
     --margin-red:       #b03d2e;  --margin-red-soft: rgba(176, 61, 46, 0.14);
     --highlighter:      #f5d76e;  --highlighter-fg: #1a252f;  --bulle-bg: #1f2a36;  --bulle-fg: #f4f6fa;  --bulle-bd: #1f2a36;  --chip-on-bg:   #263545;  --chip-on-fg: #f4f6fa;
     --av-3-bg: #2f6b4f;  --av-3-fg: #ffffff;  --av-2-bg: #8fbfa6;  --av-2-fg: #0e1a26;  --av-1-bg: #dde7e1;  --av-1-fg: #0e1a26;
-    --pf-card: #ffffff;  --i-obs: #c27a00;  --i-moy: #9c4a00;  --i-incid: #b03d2e;  --i-contact: #1f6fad;  --i-avis: #2f6b4f;  --i-bilan: #6d28d9;
+    --pf-card: #ffffff;  --i-obs: #c27a00;  --i-moy: #9c4a00;  --i-incid: #b03d2e;  --i-abs: #a3336b;  --i-contact: #1f6fad;  --i-avis: #2f6b4f;  --i-bilan: #6d28d9;
     --ton-p1: #e4f3df;  --ton-p2: #c5e7bc;  --ton-p3: #9fd693;  --ton-n1: #fbe7e3;  --ton-n2: #f6c8bd;  --ton-n3: #efa594;  --ton-fg: #1d2530;  --ton-p-line: #2e7d32;  --ton-n-line: #c0392b;
     --i-suivi: #0f766e;  --suivi-o-bg: #fdecc8;  --suivi-o-fg: #6b3a00;
     --civ-m:            #1c6ea4;  --civ-f:        #b3123f;
@@ -10972,7 +10972,7 @@ const _LS_FICHE_VUE = 'suiviPP_ficheVue';
 const FICHE_VUES = [['dossier', '1 · Tableau de bord', 'Une carte par sujet, sur le moment choisi'], ['chrono', '2 · Chronologie', 'Le moment choisi : chiffres clés, frise, journal'], ['faits', '3 · Faits et rédaction', 'Les faits en phrases, les avis en tableau, un brouillon de synthèse']];
 let _ficheFeuille = null;       // l'onglet de feuille d'avis choisi dans la carte (session)
 // Les couleurs des sujets (prototype) : carrés de la liste des faits, frise, journal.
-const PF_ICO = { suivi: 'var(--i-suivi)', obs: 'var(--i-obs)', moy: 'var(--i-moy)', incid: 'var(--i-incid)', contact: 'var(--i-contact)', avis: 'var(--i-avis)', bilan: 'var(--i-bilan)', papier: 'var(--pencil)' };
+const PF_ICO = { suivi: 'var(--i-suivi)', obs: 'var(--i-obs)', moy: 'var(--i-moy)', incid: 'var(--i-incid)', abs: 'var(--i-abs)', contact: 'var(--i-contact)', avis: 'var(--i-avis)', bilan: 'var(--i-bilan)', papier: 'var(--pencil)' };
 const _pfSw = k => `<i class="pf-sw" style="background:${PF_ICO[k] || 'var(--pencil)'}"></i>`;
 const FICHE_COTE_MIN = 1700;    // px CSS : au-delà, la fiche s'ouvre à côté de la liste
 let _ficheMoment = null;        // clé de la colonne de bilan choisie (session)
@@ -15594,6 +15594,9 @@ function _ficheEvenements(cls, stu, col) {
   _avisCampagnes(cid).filter(c => dans(c.date) && c.avis?.[sid]).forEach(c => { const items = c.disciplines.filter(d => c.avis[sid][d.id]).map(d => ({ disc: d, ...c.avis[sid][d.id] }));
     if (items.length) E.push({ date: c.date, k: 'avis', html: `Avis des collègues — ${_escName(_avisObjectif(cls, c).long)} : ${items.length} discipline(s)${(c.cibles || []).includes(sid) ? ' ⭐' : ''}`, detail: _avisItemsHTML(items, _avisCols(c), c, sid) }); });
   (stu.incidents || []).filter(x => _isPlainObj(x) && dans(x.date)).forEach(x => E.push({ date: x.date, k: 'incid', html: `<strong>${_escName(_instanceOf(x.type).label)}</strong> — ${_escName(x.objet || '')}${x.texte ? `<div class="fi-vide">${_mdMini(x.texte)}</div>` : ''}` }));
+  // Absences et retards de MBN (v1.111.0, demandé) : à la date où ils COMMENCENT, comme partout ; `fin` étire le repère.
+  _absMbnOf(sid).filter(x => dans(x.debut)).forEach(x => { const t = _absMbnTexte(x, true), m = x.kind === 'retard' ? 'Retard' : 'Absence';
+    E.push({ date: x.debut, k: 'abs', fin: x.fin, retard: x.kind === 'retard', html: `<strong>${m}</strong>${_escName(t.slice(m.length))}` }); });
   (stu.journal || []).filter(x => _isPlainObj(x) && dans(x.date)).forEach(x => E.push({ date: x.date, k: 'contact', html: `<strong>${_escName(_journalType(x.type).label)}</strong> — ${_mdMini(x.texte || '', true)}${_journalPjLiensHTML(stu.id, x)}` }));
   _bilansOf(sid).filter(x => dans(x.date)).forEach(x => E.push({ date: x.date, k: 'bilan', html: `<strong>${_escName(_bilanLabel(x))}</strong> — ${_escName(x.texte)}` }));
   _decisionsOf(sid).filter(x => dans(x.date)).forEach(x => E.push({ date: x.date, k: 'bilan', html: `<strong>Décisions — ${_escName(_bilanLabel(x))}</strong> — ${_mdMini(x.texte, true)}` }));
@@ -15609,10 +15612,11 @@ function _ficheChronoHTML(cls, stu, col) {
   const o = _obsEntre(cls.id, stu.id, b.mStart, b.end), m = _ficheMoy(cls, stu.id, col, b), av = _ficheAvis(cls, stu.id, col);
   const nb = k => E.filter(x => x.k === k && x.date >= b.mStart).length;
   const nr = _ficheFaits(cls, stu, col).find(f => f.k === 'papier');
+  const abs = _absMbnClasseAny(cls) ? _absMbnResume(stu.id, b.mStart, b.end) : null;   // jamais importées : ni ligne ni chiffre
   const kpi = (l, v, sub) => `<div class="pf-kpi"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
   const kpis = `<div class="pf-kpis">${kpi('Carnet', o ?? '–', (n => n ? `+ ${n} dans MBN` : 'observations sur la période')(_obsMbnEntre(stu.id, b.mStart, b.end).length))}${kpi('Moyenne', m && m.g !== null ? _escName(_fmtNote(m.g, 1)) : '–', m ? `${m.delta !== null ? _escName(_fmtDelta(m.delta)) + ' · ' : ''}${m.mats.filter(x => typeof x.v === 'number' && x.v < 10).length} sous 10` : 'pas encore d\'import')}${
-    kpi('Incidents', nb('incid'), '')}${kpi('Contacts', nb('contact'), 'avec la famille')}${kpi('Avis', av ? `${av.items.length}/${av.total}` : '–', av && (av.camp.cibles || []).includes(stu.id) ? '★ demandé' : 'disciplines')}${kpi('Papiers', nr ? nr.n : 0, 'à rendre')}</div>`;
-  const LANES = [['obs', 'Carnet'], ['moy', 'Moyennes'], ['avis', 'Avis'], ['incid', 'Incidents'], ['contact', 'Contacts'], ['bilan', 'Bilans'], ['papier', 'Papiers']];
+    kpi('Incidents', nb('incid'), '')}${abs ? kpi('Absences', abs.n, [_absDureeTexte(abs.min), abs.ret ? _pl(abs.ret, 'retard') : ''].filter(Boolean).join(' · ')) : ''}${kpi('Contacts', nb('contact'), 'avec la famille')}${kpi('Avis', av ? `${av.items.length}/${av.total}` : '–', av && (av.camp.cibles || []).includes(stu.id) ? '★ demandé' : 'disciplines')}${kpi('Papiers', nr ? nr.n : 0, 'à rendre')}</div>`;
+  const LANES = [['obs', 'Carnet'], ['moy', 'Moyennes'], ['avis', 'Avis'], ['incid', 'Incidents'], ...(abs ? [['abs', 'Absences']] : []), ['contact', 'Contacts'], ['bilan', 'Bilans'], ['papier', 'Papiers']];
   const W = 1000, L = 100, R = 14, LH = 26, H = 22 + LANES.length * LH;
   // Comme la courbe : à partir du 1er septembre (un événement d'août se pose au bord gauche).
   const d0 = _debutUtile(b.start) < b.end ? _debutUtile(b.start) : b.start;
@@ -15628,9 +15632,10 @@ function _ficheChronoHTML(cls, stu, col) {
   E.forEach(e => {
     const j = LANES.findIndex(x => x[0] === e.k), y = 22 + j * LH + LH / 2, x = X(e.date);
     const tip = `<title>${_escName(_fmtDateFr(e.date))} · ${_escName(e.html.replace(/<\/(p|li|div)>|<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())}</title>`;   /* les blocs de la mise en forme : un espace, pas des mots collés */
-    const r = e.k === 'obs' ? 4 + Math.min(6, e.n || 0) : 6;
+    const r = e.k === 'obs' ? 4 + Math.min(6, e.n || 0) : e.k === 'abs' ? 4 : 6;
     g += e.k === 'incid' ? `<rect class="mk" fill="${PF_ICO.incid}" onclick="ficheSaut(${e.i})" x="${x - 6}" y="${y - 6}" width="12" height="12">${tip}</rect>`
       : e.k === 'moy' ? `<path class="mk" fill="${PF_ICO.moy}" onclick="ficheSaut(${e.i})" d="M${x} ${y - 7}L${+x + 7} ${y}L${x} ${y + 7}L${x - 7} ${y}Z">${tip}</path>`
+      : e.k === 'abs' && !e.retard ? `<rect class="mk" fill="${PF_ICO.abs}" onclick="ficheSaut(${e.i})" x="${x - 5}" y="${y - 5}" width="${(10 + Math.max(0, +X(e.fin > b.end ? b.end : e.fin || e.date) - x)).toFixed(1)}" height="10" rx="3">${tip}</rect>`
       : `<circle class="mk" fill="${PF_ICO[e.k]}" fill-opacity="${e.k === 'obs' ? .75 : 1}" onclick="ficheSaut(${e.i})" cx="${x}" cy="${y}" r="${r}">${tip}</circle>`;
   });
   g += '</svg>';
@@ -21172,7 +21177,7 @@ function _elStatut(b, el) {
   return 'valide';
 }
 // Pourquoi un bulletin est nul : le motif écrit, sinon ce qui se déduit, sinon ''. Au PV depuis la v1.110.0 : les textes des
-// délégués n'en disent rien, le Code électoral (art. L66) veut la cause mentionnée — le droit commun, faute de mieux.
+// délégués n'en disent rien ; adapté du Code électoral (art. L66), qui veut la cause écrite sur chaque bulletin nul annexé au PV.
 function _elMotifNul(b, el) {
   if (_elStatut(b, el) !== 'nul') return '';
   const m = String(b.motifNul || '').trim(), max = el.nomsParBulletin || 2;
