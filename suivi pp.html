@@ -2426,6 +2426,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
    SAUVEGARDE & STOCKAGE
    ═══════════════════════════════════════════════════════════════════ */
 .hdr-btn.sync-on { background: var(--com-pos-bg); color: var(--com-pos-fg); border-color: var(--com-pos); }
+#dir-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; margin: 6px 0 0; }
 #autosync-ind { font: 500 11px var(--font-mono); color: var(--pencil); white-space: nowrap; opacity: .6; transition: opacity .3s; }
 #last-file-info { font: 500 11px var(--font-mono); color: var(--pencil); white-space: nowrap; }
 
@@ -4257,12 +4258,44 @@ function _clockCompare(a, b) {
   return 'equal';
 }
 
+// ── DEUX ONGLETS sur ce poste (audit du 2026-12-23) ── Un onglet oublié, fermé en dernier, réécrivait son vieil état : la journée
+// faite dans l'autre disparaissait. L'horloge n'y voit rien (même appareil). Chaque écriture pose un tampon ; un onglet qui voit
+// passer celui d'un autre reprend l'état enregistré AVANT de rien faire — tout geste enregistre aussitôt, il n'a donc rien à perdre
+// que la frappe en cours, reposée sur le nouvel état.
+const LS_ONGLET = 'suiviPP_onglet', _ONGLET_ID = Math.random().toString(36).slice(2, 10);
+let _ongletVu = '', _ongletN = 0, _ongletTimer = null;
+function _ongletLire() { try { return localStorage.getItem(LS_ONGLET) || ''; } catch (_) { return ''; } }
+// → true si l'état a été repris. `rendre` = false à la fermeture ; `sur` : l'événement `storage` l'a dit (un onglet d'une version d'avant n'a pas de tampon).
+function _ongletVerifier(rendre = true, sur = false) {
+  const t = _ongletLire();
+  if (_saveFailed || (!sur && (!t || t === _ongletVu))) return false;
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) {}
+  if (!_isPlainObj(d)) return false;
+  _ongletVu = t;
+  if (!_dataDiffersIgnoringSavedAt(d)) { if (_isPlainObj(d.clock)) _clockMergeMax(S.clock, d.clock); return false; }
+  _etatRemplacer(d, rendre);
+  if (rendre) autoSaveSchedule(8000);   // l'autre onglet a pu être fermé avant d'écrire dans le dossier
+  return true;
+}
+// La frappe en cours (un champ n'écrit qu'en le quittant) : écrite sur l'état du moment. La remarque au crayon n'a pas de `change`.
+function _frappeRecuperer() {
+  try { _dateChampFermeture(); } catch (_) {}
+  try { const r = document.getElementById('fi-rem-edit'); if (r && typeof r.defaultValue === 'string' && r.value !== r.defaultValue) ficheSaveRemarque(); } catch (_) {}
+  try { const a = document.activeElement; if (a && _isTextEntryTarget(a) && typeof a.blur === 'function') a.blur(); } catch (_) {}
+}
 function save() {
+  let autre = null;
   try {
     // Horodatage interne de la version des données : voyage DANS le JSON. Permet,
     // à l'ouverture sur une autre machine, de repérer un fichier plus récent.
     S.savedAt = Date.now();
+    // Filet : un autre onglet a écrit sans que celui-ci l'ait vu. Rien n'est écrasé sans retour : sa version devient le Ctrl+Z suivant.
+    const t = _ongletLire();
+    if (t && t !== _ongletVu && !_saveFailed) { autre = localStorage.getItem(LS_KEY); try { if (!autre || !_dataDiffersIgnoringSavedAt(JSON.parse(autre))) autre = null; } catch (_) { autre = null; } }
     localStorage.setItem(LS_KEY, JSON.stringify(S));
+    localStorage.setItem(LS_ONGLET, _ongletVu = `${_ONGLET_ID}:${S.savedAt}:${++_ongletN}`);
+    if (autre) { undoStack.push(autre); updateUndoRedoUI(); toast('⚠️ L\'app était ouverte dans un autre onglet, qui avait des modifications. Ctrl+Z remet la version de l\'autre onglet.', 'warn'); }
     if (_saveFailed) { _saveFailed = false; _hideSaveErrorBanner(); }
   } catch (e) {
     _saveFailed = true;
@@ -4305,6 +4338,7 @@ function _hideSaveErrorBanner() {
 let _loadIllisible = false;
 function load() {
   let brut = null;
+  _ongletVu = _ongletLire();   // AVANT de lire les données
   try {
     brut = localStorage.getItem(LS_KEY);
     if (brut) { const d = JSON.parse(brut); if (_isPlainObj(d)) S = d; else throw new Error('pas un objet'); }
@@ -5565,6 +5599,8 @@ function _donChip(k) {
     case 'sauvegarde': {
       if (!dirHandle) return { txt: 'aucun dossier', cl: 'warn', titre: 'Sans dossier, pas de sauvegarde automatique' };
       if (!autoSyncEnabled) return { txt: 'désactivée', cl: 'warn', titre: 'La sauvegarde automatique est coupée' };
+      if (_dirAccesManque === 'perdu') return { txt: 'introuvable', cl: 'warn', titre: 'Le dossier de synchronisation est introuvable : choisissez-le de nouveau' };
+      if (_dirAccesManque) return { txt: 'accès à redonner', cl: 'warn', titre: 'Chrome redemande l\'accès au dossier : bouton « Redonner l\'accès »' };
       const t = _lastDiskWriteTs ? Math.max(0, Math.round((Date.now() - _lastDiskWriteTs) / 60000)) : null;
       return { txt: t === null ? 'activée' : t < 1 ? 'à l\'instant' : t < 60 ? `il y a ${t} min` : `il y a ${Math.round(t / 60)} h`, cl: 'ok', titre: 'Dernière écriture dans le dossier synchronisé' }; }
     case 'fichiers': return pjDirHandle ? { txt: String(pjDirHandle.name).slice(0, 16), titre: pjDirHandle.name } : { txt: 'dossier ?', cl: 'warn', titre: 'Aucun dossier pour les PDF joints et les photos' };
@@ -28019,8 +28055,8 @@ function _backupMinIntervalMs() { return _currentBackupStrategy().minIntervalMs;
 function updateAutoSyncUI() {
   const btn = document.getElementById('btn-autosync');
   if (btn) {
-    btn.textContent = autoSyncEnabled ? '🔄 Sync ON' : '🔄 Sync OFF';
-    btn.classList.toggle('sync-on', autoSyncEnabled);
+    btn.textContent = autoSyncEnabled ? (_dirAccesManque ? '🔒 Sync en pause' : '🔄 Sync ON') : '🔄 Sync OFF';
+    btn.classList.toggle('sync-on', autoSyncEnabled && !_dirAccesManque);
   }
   const ind = document.getElementById('autosync-ind');
   if (ind && !autoSyncEnabled) ind.textContent = '';
@@ -28070,7 +28106,8 @@ function autoSaveSchedule(delay = 5000) {
   if (_autoSaveRetryTimer) { clearTimeout(_autoSaveRetryTimer); _autoSaveRetryTimer = null; }
   if (!_autoSaveTimer) _autoSavePendingSince = Date.now();
   if (_autoSaveTimer) clearTimeout(_autoSaveTimer);
-  _autoSaveTimer = setTimeout(() => autoSaveDoIt(false), delay);
+  // Une saisie continue repousse l'écriture, mais jamais au-delà de 30 s.
+  _autoSaveTimer = setTimeout(() => autoSaveDoIt(false), Math.min(delay, Math.max(0, _autoSavePendingSince + 30000 - Date.now())));
 }
 
 async function autoSaveDoIt(isRetry) {
@@ -28081,9 +28118,10 @@ async function autoSaveDoIt(isRetry) {
   _autoSaveInFlight = true;
   try {
     try {
-      let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') perm = await dirHandle.requestPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') return;
+      // Chrome n'accorde rien sans un clic : on le demande par un bandeau, pas depuis une minuterie.
+      if (await dirHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') return _dirAccesBandeau(true);
+      _dirAccesBandeau(false);
+      if (_demoIntacte()) return;
       let json = JSON.stringify(S, null, 2);
 
       if (_conflictPending) return;   // une résolution est en cours : on n'écrit pas
@@ -28121,6 +28159,8 @@ async function autoSaveDoIt(isRetry) {
             if (data) _openConflictModal(data, existing);
             return;
           }
+          // Le fichier porte déjà exactement cette version (un autre onglet l'a écrite) : rien à réécrire.
+          if (rel === 'equal' && _clockCompare(data.clock, S.clock) === 'equal') { _lastDiskWriteTs = _lastParsedMtime = existing.lastModified; _dirtySinceExport = false; _updateDirtyIndicator(); return; }
           // equal / behind → notre version domine ou est identique → écriture sûre.
         }
       } catch (_) { /* fichier introuvable → première écriture */ }
@@ -28163,6 +28203,7 @@ async function autoSaveDoIt(isRetry) {
       _showAutoSyncStatus(`💾 ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`);
     } catch (e) {
       console.warn('Auto-save échoué :', e);
+      if (e && e.name === 'NotFoundError' && dirHandle && !await _dirExiste()) return _dirAccesBandeau(true, true);
       const label = _autoSaveErrLabel(e);
       if (!isRetry) {
         // 1re tentative ratée : souvent transitoire (verrou Nextcloud) → une reprise auto.
@@ -28282,6 +28323,7 @@ function _versionRelation(diskData) {
   // Disque avec historique, mémoire vierge (profil neuf) → le disque porte les vraies
   // données : proposer le rechargement plutôt que comparer des savedAt.
   if (dHas && !mHas) return 'ahead';
+  if (!dHas && mHas && _demoIntacte(diskData)) return 'behind';   // la démo d'un poste neuf, jamais « plus récente » que du travail
   const ds = +(diskData && diskData.savedAt) || 0;
   const ms = +S.savedAt || 0;
   if (ds > ms) return 'ahead';
@@ -28309,6 +28351,15 @@ async function _stashVersionToFile(dataObj, kind) {
 
 // Applique les données rechargées depuis le disque.
 function _applyReloadedData(data, f) {
+  _etatRemplacer(data, true, true);
+  _lastDiskWriteTs = f.lastModified;
+  _lastParsedMtime = f.lastModified;
+  _reloadSnoozedMtime = 0;
+  _conflictPending = false; _conflictCtx = null;
+  toast('✅ Données rechargées depuis le disque');
+}
+// L'état en mémoire est remplacé par un autre (dossier de sync, autre onglet), vues et piles remises d'aplomb.
+function _etatRemplacer(data, rendre, enregistrer) {
   // Sort des vues qui pointent un objet susceptible de ne plus exister dans le NOUVEL état,
   // et désarme l'undo de saisie continue (son snapshot référence l'état pré-reload).
   try {
@@ -28330,16 +28381,13 @@ function _applyReloadedData(data, f) {
   // les piles référencent l'état pré-reload, et un Ctrl+Z ramènerait silencieusement l'ancien
   // état local par-dessus les données distantes.
   undoStack = []; redoStack = []; updateUndoRedoUI();
-  save();
+  if (enregistrer) save();
+  if (!rendre) return;
+  _frappeRecuperer();   // AVANT de redessiner : le champ où l'on écrit va disparaître
   refreshSelector();
   const at = document.querySelector('.tab.on');
   if (at) renderTab(at.id.replace('tab-', ''));
   _refreshOpenConsultModals();   // une fiche ouverte pendant le rechargement montrait l'ancien état
-  _lastDiskWriteTs = f.lastModified;
-  _lastParsedMtime = f.lastModified;
-  _reloadSnoozedMtime = 0;
-  _conflictPending = false; _conflictCtx = null;
-  toast('✅ Données rechargées depuis le disque');
 }
 // Avertissement « modifs locales en attente d'écriture » pour la modale de rechargement.
 function _reloadPendingWarn() {
@@ -28397,19 +28445,59 @@ function _conflictTakeOther() {
   });
 }
 
+// La démo telle que l'app l'a posée n'est pas du travail : un poste neuf l'écrivait dans le dossier encore vide, et elle était
+// proposée à l'autre poste comme « version plus récente ». Au premier geste (l'horloge avance), elle se synchronise comme le reste.
+const _demoIntacte = (s = S) => !Object.values((s && s.clock) || {}).some(n => +n > 0) && _pdcHas(s.eleves, 'demo_e01');
+// L'accès au dossier est à redonner (nouvelle session de Chrome) : dit au démarrage, avec le bouton qui le fait.
+let _dirAccesManque = false;
+// Un dossier supprimé, déplacé ou débranché répond « introuvable » comme un fichier absent : on le lit pour savoir.
+async function _dirExiste() { try { for await (const _ of dirHandle.entries()) break; return true; } catch (e) { return !(e && e.name === 'NotFoundError'); } }
+function _dirAccesBandeau(on, perdu) {
+  on = !!on && autoSyncEnabled && !!dirHandle;
+  let el = document.getElementById('dir-bandeau');
+  if (on && !el) {
+    el = document.createElement('div');
+    el.id = 'dir-bandeau';
+    el.className = 'al al-w np';
+    el.setAttribute('role', 'status');
+    document.getElementById('topbar')?.appendChild(el);
+  }
+  if (on && perdu) el.innerHTML = `<span>⚠️ <strong>Le dossier de synchronisation « ${_escName(dirHandle.name)} » est introuvable</strong> (supprimé, déplacé ou débranché) : rien n'y est écrit. Vos données sont dans ce navigateur.</span> <button class="btn btn-p btn-sm" onclick="changeDirAndList()">📂 Choisir un dossier</button>`;
+  else if (on) el.innerHTML = `<span>🔒 <strong>La synchronisation attend votre accord</strong> : Chrome redemande l'accès au dossier « ${_escName(dirHandle.name)} ». Tant qu'il manque, rien n'y est lu ni écrit.</span> <button class="btn btn-p btn-sm" onclick="dirAccesRedonner()">📂 Redonner l'accès</button>`;
+  else if (el) el.remove();
+  on = on && (perdu ? 'perdu' : 'acces');
+  if (on !== _dirAccesManque) { _dirAccesManque = on; if (on) _showAutoSyncStatus(perdu ? '⚠️ dossier introuvable' : '🔒 accès à redonner', perdu ? 'Le dossier de synchronisation est introuvable.' : 'Chrome redemande l\'accès au dossier : bouton « Redonner l\'accès ».'); else _showAutoSyncStatus(''); updateAutoSyncUI(); if (document.querySelector('.tab.on')?.id === 'tab-donnees') renderDonnees(); }
+}
+async function dirAccesRedonner() {
+  const h = dirHandle;
+  if (!h) return openFilePicker();
+  try { if (await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return toast('Accès non accordé : la synchronisation reste en pause.', 'warn'); }
+  catch (e) { return toast('Accès non accordé : ' + _autoSaveErrLabel(e), 'warn'); }
+  _setDirLabel(h.name);
+  _dirAccesBandeau(false);
+  await autoReloadCheck();          // la version de l'autre poste d'abord
+  if (_dirtySinceExport) autoSaveSchedule(1000);
+  renderDonnees();
+}
+// Une question est-elle posée (version plus récente, conflit) ? Alors la liste des fichiers ne s'ouvre pas par-dessus.
+const _dirQuestion = () => ['mAppDialog', 'mconfirm2', 'mconflict'].some(id => document.getElementById(id)?.classList.contains('on'));
 async function autoReloadCheck() {
   if (!autoSyncEnabled || !dirHandle) return;
   if (_conflictPending) return;
   try {
-    const perm = await dirHandle.queryPermission({ mode: 'read' });
-    if (perm !== 'granted') return;   // pas de prompt silencieux
+    const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') return _dirAccesBandeau(true);   // pas de prompt silencieux
+    _dirAccesBandeau(false);
     const fh = await dirHandle.getFileHandle(AUTO_SAVE_FILENAME);
     const f  = await fh.getFile();
     // Gate mtime : rien de neuf → pas de lecture. Le mtime ne DÉCIDE plus rien ;
     // la décision vient de l'horloge, robuste aux retouches de Nextcloud.
     if (_lastParsedMtime && f.lastModified === _lastParsedMtime) return;
     let data;
-    try { data = JSON.parse(await f.text()); } catch (_) { _lastParsedMtime = f.lastModified; return; }
+    try { data = JSON.parse(await f.text()); } catch (_) {
+      _lastParsedMtime = f.lastModified;
+      return toast(`⚠️ Le fichier de synchronisation du dossier est ${f.size ? 'abîmé (incomplet)' : 'vide'}. Vos données sont dans ce navigateur : il sera réécrit à la prochaine modification.`, 'warn');
+    }
     // Validation défensive : un fichier forgé peut être déposé dans le dossier partagé.
     const err = _validateImport(data);
     if (err) { toast(`⚠ Fichier disque rejeté : ${err}`, 'error'); _lastParsedMtime = f.lastModified; return; }
@@ -28435,9 +28523,31 @@ async function autoReloadCheck() {
       return;
     }
     _openConflictModal(data, f);   // diverged
-  } catch (e) { /* fichier introuvable : la prochaine sauvegarde le créera */ }
+  } catch (e) {   // fichier introuvable : la prochaine sauvegarde le créera — sauf si c'est le dossier qui manque
+    if (e && e.name === 'NotFoundError' && dirHandle && !await _dirExiste()) _dirAccesBandeau(true, true);
+  }
 }
-window.addEventListener('focus', () => { autoReloadCheck(); });
+window.addEventListener('focus', () => { _ongletVerifier(); autoReloadCheck(); });
+window.addEventListener('pageshow', e => { if (e.persisted) _ongletVerifier(); });
+window.addEventListener('storage', e => {
+  if (e.key !== LS_KEY || !e.newValue) return;
+  clearTimeout(_ongletTimer);
+  _ongletTimer = setTimeout(() => _ongletVerifier(true, true), 300);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { _ongletVerifier(); return; }
+  if (_autoSaveTimer) { clearTimeout(_autoSaveTimer); autoSaveDoIt(false); }   // on part : le dossier n'attend pas les 5 s
+});
+// Le dossier est relu toutes les 30 s, fenêtre active comprise : le fichier de l'autre poste arrive souvent APRÈS l'ouverture
+// (Nextcloud le descend), et la première modification menait au conflit. Pas en pleine frappe, ni par-dessus une question posée.
+let _derniereFrappe = 0;
+window.addEventListener('keydown', () => { _derniereFrappe = Date.now(); }, true);
+function _relireDossier() {
+  if (document.visibilityState !== 'visible' || Date.now() - _derniereFrappe < 10000) return;
+  if (_dirQuestion() || document.getElementById('mfiles')?.classList.contains('on')) return;
+  autoReloadCheck();
+}
+setInterval(_relireDossier, 30000);
 
 async function tryRestoreDirHandle() {
   if (!window.showDirectoryPicker) return;
@@ -28449,7 +28559,7 @@ async function tryRestoreDirHandle() {
     if (perm === _FSA_STALL) { _dirMarkStalled(h); _dirStalledNotice('sync', h.name); return; }   // AVANT tout autoReloadCheck
     if (perm === 'granted') _setDirLabel(h.name);
   } catch (e) { dirHandle = null; }
-  if (autoSyncEnabled && dirHandle) autoReloadCheck();
+  if (autoSyncEnabled && dirHandle) autoReloadCheck();   // accès à redonner : le bandeau le dit
   renderDonnees();
 }
 function _setDirLabel(name) {
@@ -28466,12 +28576,13 @@ async function openFilePicker() {
     try {
       const h = dirHandle;
       // 1,5 s seulement : le sélecteur qui suit (handle mort) exige un clic de moins de 5 s (v1.92.4)
-      const perm = await _fsaWithin(h.queryPermission({ mode: 'read' }), 1500);
+      const perm = await _fsaWithin(h.queryPermission({ mode: 'readwrite' }), 1500);
       if (perm === _FSA_STALL) { _dirMarkStalled(h); _dirStalledNoticed.sync = true; toast(`Chrome ne répond plus sur le dossier « ${h.name} » : choisissez-le de nouveau.`, 'warn'); }
-      else if (perm !== 'granted') await h.requestPermission({ mode: 'read' });
+      else if (perm !== 'granted') await h.requestPermission({ mode: 'readwrite' });
     } catch (e) { dirHandle = null; }
   }
-  if (dirHandle) await listAndShowFiles();
+  // La version du dossier se compare AVANT de montrer la liste : sinon la modification suivante menait au conflit.
+  if (dirHandle) { await autoReloadCheck(); if (_dirQuestion()) return; await listAndShowFiles(); }
   else await changeDirAndList();
 }
 async function changeDirAndList() {
@@ -28479,7 +28590,12 @@ async function changeDirAndList() {
     dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
     await idbSaveHandle(dirHandle);
     _setDirLabel(dirHandle.name);
+    _lastParsedMtime = 0; _lastDiskWriteTs = 0; _reloadSnoozedMtime = 0;   // un autre dossier : ses fichiers n'ont jamais été lus
+    _dirAccesBandeau(false);
     renderDonnees();
+    await autoReloadCheck();
+    if (_dirQuestion()) return;
+    autoSaveSchedule(1000);   // un dossier neuf reçoit tout de suite les données
     await listAndShowFiles();
   } catch (e) { if (e.name !== 'AbortError') toast('Erreur : ' + e.message, 'error'); }
 }
@@ -28512,7 +28628,7 @@ function _checkpointSafeLabel(label) {
 // Point nommé — à faire AVANT une opération risquée.
 // Retourne true si le point a bien été écrit. ⚠️ Le booléen n'est pas décoratif :
 // un remplacement d'état (démo, effacement) s'annule si le point n'a pas pu l'être.
-async function _makeNamedCheckpoint(label) {
+async function _makeNamedCheckpoint(label, discret) {
   if (!dirHandle) { toast('Choisissez un dossier de sync pour créer un point.', 'warn'); return false; }
   const name = `${CHECKPOINT_PREFIX}${_checkpointSafeLabel(label)}-${_conflictStamp()}.json`;
   try {
@@ -28523,8 +28639,8 @@ async function _makeNamedCheckpoint(label) {
     const w = await fh.createWritable();
     await w.write(JSON.stringify(S, null, 2));
     await w.close();
-    toast(`📌 Point « ${(label || 'point').trim() || 'point'} » enregistré.`);
-    listAndShowFiles();
+    if (!discret) toast(`📌 Point « ${(label || 'point').trim() || 'point'} » enregistré.`);
+    if (!discret) listAndShowFiles();
     return true;
   } catch (e) { toast('Échec de l\'enregistrement : ' + e.message, 'error'); return false; }
 }
@@ -28601,7 +28717,7 @@ async function listAndShowFiles() {
       return;
     }
     try {
-      const p = await dirHandle.requestPermission({ mode: 'read' });
+      const p = await dirHandle.requestPermission({ mode: 'readwrite' });
       if (p === 'granted') return await listAndShowFiles();
       throw new Error('permission refusée');
     } catch (e2) {
@@ -28635,7 +28751,8 @@ async function loadFromHandle(idx) {
   if (!files || !files[idx]) return;
   const { name, handle } = files[idx];
   try {
-    const data = JSON.parse(await (await handle.getFile()).text());
+    let data; const brut = await (await handle.getFile()).text();
+    try { data = JSON.parse(brut); } catch (_) { return appAlert('📄 Fichier illisible', brut.trim() ? 'Ce fichier est abîmé ou incomplet : il ne peut pas être relu. Vos données actuelles ne sont pas touchées.' : 'Ce fichier est vide. Vos données actuelles ne sont pas touchées.', 'error'); }
     if (!data || typeof data !== 'object' || !data.classes || !data.eleves) {
       return appAlert('📄 Fichier invalide', 'Structure attendue { classes, eleves, … } non trouvée.', 'error');
     }
@@ -28643,8 +28760,11 @@ async function loadFromHandle(idx) {
     if (err) return appAlert('Fichier refusé pour des raisons de sécurité', `<p style="margin:0 0 8px"><strong>${_escAttr(err)}</strong></p><p class="tb-hint" style="margin:0">Ce fichier contient des clés qui ne respectent pas le format attendu — il a peut-être été altéré. Chargement annulé.</p>`, 'error');
     _uiConfirm({
       title: '📂 Charger cette version', okLabel: '📂 Charger', okClass: 'btn-w',
-      message: `Charger « ${name} » ?\nL'état actuel sera remplacé (les modifications non exportées seront perdues).`,
-      onOk: () => {
+      message: `Charger « ${name} » ?\nL'état actuel sera remplacé. Annulable par Ctrl+Z juste après ; l'état actuel est aussi gardé dans le dossier (📌 avant-chargement).`,
+      onOk: async () => {
+        // ⚠️ Rien ne se perd (audit du 2026-12-23) : un point dans le dossier — sans lui, on n'avance pas — et un cran de Ctrl+Z.
+        if (_dataDiffersIgnoringSavedAt(data) && !await _makeNamedCheckpoint('avant-chargement', true)) return toast('Rien n\'a été chargé : l\'état actuel n\'a pas pu être gardé dans le dossier.', 'error');
+        pushUndo();
         // ⚠️ L'horloge de l'état ABANDONNÉ est fusionnée puis bumpée : la version restaurée
         // doit DOMINER le fichier de sync, sinon la sync la classe « en retard » et propose
         // de recharger exactement ce qu'on vient de fuir.
@@ -28655,7 +28775,7 @@ async function loadFromHandle(idx) {
         _clockMergeMax(S.clock, prevClock);
         _clockBumpSelf();
         _baseClock = JSON.parse(JSON.stringify(S.clock));
-        undoStack = []; redoStack = []; updateUndoRedoUI();
+        _salvesDesarmer();
         _docView = null; _ramSel = null; _elView = null;
         save();
         saveLastFile(name, JSON.parse(JSON.stringify(S)));
@@ -28663,7 +28783,8 @@ async function loadFromHandle(idx) {
         closeMod2('mfiles');
         const at = document.querySelector('.tab.on');
         if (at) renderTab(at.id.replace('tab-', ''));
-        toast(`✅ « ${name} » chargé.`);
+        _refreshOpenConsultModals();
+        toast(`✅ « ${name} » chargé — Ctrl+Z pour revenir.`);
       },
     });
   } catch (e) { appAlert('📄 Erreur de lecture', _escAttr(e.message), 'error'); }
@@ -28698,18 +28819,20 @@ async function reloadLastFile() {
   if (err) return appAlert('Copie refusée', _escAttr(err), 'error');
   _uiConfirm({
     title: '↩ Recharger le dernier fichier', okLabel: '↩ Recharger', okClass: 'btn-w',
-    message: `« ${rec.label} » (copié le ${new Date(rec.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}).\n\nL'état actuel sera remplacé.`,
+    message: `« ${rec.label} » (copié le ${new Date(rec.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}).\n\nL'état actuel sera remplacé. Annulable par Ctrl+Z juste après.`,
     onOk: () => {
+      pushUndo();
       const prevClock = { ...((S && S.clock) || {}) };
       S = JSON.parse(JSON.stringify(rec.data));
       postLoadHook();
       _clockMergeMax(S.clock, prevClock); _clockBumpSelf();
       _baseClock = JSON.parse(JSON.stringify(S.clock));
-      undoStack = []; redoStack = []; updateUndoRedoUI();
+      _salvesDesarmer(); _docView = null; _ramSel = null; _elView = null;
       save(); refreshSelector();
       const at = document.querySelector('.tab.on');
       if (at) renderTab(at.id.replace('tab-', ''));
-      toast('✅ Copie rechargée.');
+      _refreshOpenConsultModals();
+      toast('✅ Copie rechargée — Ctrl+Z pour revenir.');
     },
   });
 }
@@ -28802,7 +28925,7 @@ function _remeasureStorage() {
 // Les clés du modèle sont en anglais et le restent (compatibilité des anciens fichiers),
 // mais elles n'ont rien à faire sous les yeux de l'utilisateur.
 const S_SECTION_LABELS = { classes: 'classes', eleves: 'élèves', releves: 'relevés de carnet',
-  documents: 'documents', elections: 'élections', moyennes: 'moyennes', matieres: 'matières', avis: 'avis des collègues', disciplines: 'disciplines', tags: 'options', prefs: 'réglages', clock: 'horloge de synchronisation' };
+  documents: 'documents', elections: 'élections', moyennes: 'moyennes', matieres: 'matières', avis: 'avis des collègues', fichesSuivi: 'fiches de suivi', salles: 'salles', instances: 'instances', disciplines: 'disciplines', tags: 'options', prefs: 'réglages', clock: 'horloge de synchronisation' };
 function _sectionLabel(k) { return S_SECTION_LABELS[k] || k; }
 
 // Anciennes clés de stockage : le nom peut changer au fil des versions du modèle, et rien
@@ -29638,7 +29761,13 @@ document.addEventListener('keydown', e => {
 
 // La dernière frappe doit survivre à la fermeture de l'onglet : save() est SYNCHRONE,
 // c'est précisément pourquoi la compression (asynchrone) est écartée.
-window.addEventListener('beforeunload', () => { try { _dateChampFermeture(); } catch (_) {} _suivisRecupererFrappe(); try { save(); } catch (_) {} });
+window.addEventListener('beforeunload', () => {
+  let repris = false;
+  try { repris = _ongletVerifier(false); } catch (_) {}
+  _frappeRecuperer();
+  if (!repris) _suivisRecupererFrappe();   // l'état du cadre date d'avant ce qu'un autre onglet a écrit
+  try { save(); } catch (_) {}
+});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DONNÉES DE DÉMONSTRATION

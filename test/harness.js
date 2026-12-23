@@ -59,7 +59,7 @@ function makeDoc() {
 
 const APP_FILE = 'suivi pp.html';
 
-function loadApp(htmlPath) {
+function loadApp(htmlPath, opts) {
   // htmlPath (optionnel) : charger une AUTRE version du fichier — servira au
   // générateur de fixtures de rétrocompatibilité.
   const html = fs.readFileSync(htmlPath || process.env.SUIVI_HTML || path.join(__dirname, '..', APP_FILE), 'utf8');
@@ -77,7 +77,7 @@ function loadApp(htmlPath) {
   // Neutralise l'auto-exécution qui exige un vrai DOM.
   code = code.replace(/^init\(\);$/m, '/* init() neutralisé pour les tests */');
 
-  const lsMap = new Map();
+  const lsMap = (opts && opts.lsMap) || new Map();   // partagée : deux onglets du même navigateur
   const localStorage = {
     getItem: k => (lsMap.has(k) ? lsMap.get(k) : null),
     setItem: (k, v) => lsMap.set(k, String(v)),
@@ -86,7 +86,9 @@ function loadApp(htmlPath) {
   };
 
   const sandbox = {
-    console, setTimeout, clearTimeout, setInterval, clearInterval,
+    console, setTimeout, clearTimeout, clearInterval,
+    // Une minuterie permanente de l'app (relecture du dossier) ne doit pas empêcher les tests de finir.
+    setInterval: (...a) => { const t = setInterval(...a); t.unref(); return t; },
     Promise, Date, Math, JSON, Object, Array, String, Number, Boolean, RegExp,
     Map, Set, WeakMap, WeakSet, Symbol, parseInt, parseFloat, isNaN, isFinite,
     encodeURIComponent, decodeURIComponent, URL, TextEncoder, TextDecoder,
