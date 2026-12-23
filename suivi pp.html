@@ -3912,8 +3912,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.100.0';
-const APP_BUILD_DATE = '2026-12-23T06:09:09Z';
+const APP_VERSION    = '1.101.0';
+const APP_BUILD_DATE = '2026-12-23T06:42:30Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -7689,20 +7689,24 @@ function _absMbnTexte(e, sansDate) {
   const h = m => m === null || m === undefined ? '' : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
   const quand = e.fin && e.fin !== e.debut ? `du ${_fmtDateFr(e.debut)}${e.hDebut ? ' ' + e.hDebut : ''} au ${_fmtDateFr(e.fin)}${e.hFin ? ' ' + e.hFin : ''}`
     : `le ${_fmtDateFr(e.debut)}${e.hDebut ? `, ${e.hDebut}${e.hFin ? '–' + e.hFin : ''}` : ''}`;
-  return `${e.kind === 'retard' ? 'Retard' : 'Absence'}${sansDate ? (e.fin && e.fin !== e.debut ? ` jusqu'au ${_fmtDateFr(e.fin)}` : e.hDebut ? `, ${e.hDebut}${e.hFin ? '–' + e.hFin : ''}` : '') : ' ' + quand}${e.duree ? ` (${h(e.duree)})` : ''}${e.motif ? ' — ' + e.motif : ''}${e.valable === false ? ' · non valable' : ''}${e.regul === false ? ' · à régulariser' : ''}`;
+  return `${e.kind === 'retard' ? 'Retard' : 'Absence'}${sansDate ? (e.fin && e.fin !== e.debut ? ` jusqu'au ${_fmtDateFr(e.fin)}` : e.hDebut ? `, ${e.hDebut}${e.hFin ? '–' + e.hFin : ''}` : '') : ' ' + quand}${e.duree ? ` (${h(e.duree)})` : ''}${e.motif ? ' — ' + e.motif : ''}${e.compte === false ? ` · non comptabilisé${e.kind === 'absence' ? 'e' : ''}` : ''}${e.valable === false ? ' · non valable' : ''}${e.regul === false ? ' · à régulariser' : ''}`;
 }
 function _absMbnClasseAny(cls) { return !!cls && cls.eleves.some(id => _absMbnOf(id).length); }
 // PUR : le compte d'une période — absences (et leurs heures manquées), retards, non valables,
 // à régulariser. Un événement compte dans la période où il COMMENCE.
+// Règle de MBN (demandé, v1.101.0) : une ABSENCE « Comptabilisé : Non » (passage en vie scolaire, décharge…) reste dans
+// `list` mais n'entre ni dans `n` ni dans `min` — `hors` les compte. Les retards comptent tous, comme dans le résumé de MBN.
+const _absCompte = e => e.kind !== 'absence' || e.compte !== false;
 function _absMbnResume(sid, a, b) {
   const list = _absMbnOf(sid).filter(e => e.debut >= a && e.debut <= b);
-  const abs = list.filter(e => e.kind === 'absence'), ret = list.filter(e => e.kind === 'retard');
-  return { list, n: abs.length, min: abs.reduce((t, e) => t + (e.duree || 0), 0), ret: ret.length,
+  const abs = list.filter(e => e.kind === 'absence' && _absCompte(e)), ret = list.filter(e => e.kind === 'retard');
+  return { list, n: abs.length, min: abs.reduce((t, e) => t + (e.duree || 0), 0), ret: ret.length, hors: list.filter(e => !_absCompte(e)).length,
     nonVal: list.filter(e => e.valable === false).length, aRegul: list.filter(e => e.regul === false).length };
 }
 function _absDureeTexte(m) { return !m ? '' : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${m} min`; }
 function _absResumeTexte(r) {
   return [r.n ? `${_pl(r.n, 'absence')}${r.min ? ` (${_absDureeTexte(r.min)})` : ''}` : '', r.ret ? _pl(r.ret, 'retard') : '',
+    r.hors ? `${_pl(r.hors, 'absence')} non comptabilisée${r.hors > 1 ? 's' : ''}` : '',
     r.nonVal ? `${r.nonVal} non valable${r.nonVal > 1 ? 's' : ''}` : '', r.aRegul ? `${r.aRegul} à régulariser` : ''].filter(Boolean).join(' · ') || 'aucune absence ni retard';
 }
 // Les absences et retards d'un élève sur des dates, en clair (compteur des Indicateurs). Lecture
@@ -8901,12 +8905,13 @@ function _chaleurGroupes(cls, bcols, colM) {
     // au moment, ou tout le moment pour le Total) — les incidents s'en servent (v1.55.3).
     // `cl` : une classe, ou une fonction des entrées de la case (absences : rouge s'il y a du non valable).
     const kl = x => typeof cl === 'function' ? cl(x) : cl;
-    const sum = sid => { const x = liste(sid).filter(e => e.date >= p.start && e.date <= p.end); return [x.length ? kl(x) : 'ch-no', x.length ? String(x.length) : '·', x.map(fmt).join('\n') + (clic && (x.length || clic.tipVide !== '') ? (x.length ? '\n' : '') + (x.length ? clic.tip : clic.tipVide ?? clic.tip) : ''), clic ? clic.fn(sid, p.start, p.end, nomM) : null]; };
+    const nb = x => String(x.filter(_absCompte).length);   // une absence non comptabilisée ne s'ajoute pas : « 0 », et la case s'ouvre
+    const sum = sid => { const x = liste(sid).filter(e => e.date >= p.start && e.date <= p.end); return [x.length ? kl(x) : 'ch-no', x.length ? nb(x) : '·', x.map(fmt).join('\n') + (clic && (x.length || clic.tipVide !== '') ? (x.length ? '\n' : '') + (x.length ? clic.tip : clic.tipVide ?? clic.tip) : ''), clic ? clic.fn(sid, p.start, p.end, nomM) : null]; };
     G.push({ key, label, sub: [...mois.map(([id, l]) => ({ id, l, long: l })), ...(clic ? [{ id: '__tot', l: 'Total', long: `Total ${nomM}` }] : [])],
       cell: (sid, ym) => { if (ym === '__tot') return sum(sid);
         const x = liste(sid).filter(e => dansM(e) && String(e.date).startsWith(ym));
         const a = `${ym}-01` > p.start ? `${ym}-01` : p.start, b = `${ym}-31` < p.end ? `${ym}-31` : p.end, lm = `${AVIS_MOIS[+ym.slice(5, 7) - 1] || ym} ${ym.slice(0, 4)}`;
-        return x.length ? [kl(x), String(x.length), x.map(fmt).join('\n') + (clic ? '\n' + clic.tip : ''), clic ? clic.fn(sid, a, b, lm) : null] : ['ch-no', '', clic ? (clic.tipVide !== undefined ? clic.tipVide : clic.tip) : '', clic ? clic.fn(sid, a, b, lm) : null]; },
+        return x.length ? [kl(x), nb(x), x.map(fmt).join('\n') + (clic ? '\n' + clic.tip : ''), clic ? clic.fn(sid, a, b, lm) : null] : ['ch-no', '', clic ? (clic.tipVide !== undefined ? clic.tipVide : clic.tip) : '', clic ? clic.fn(sid, a, b, lm) : null]; },
       sum });
   };
   parMois('inc', 'Incidents', sid => (S.eleves[sid]?.incidents || []).filter(_isPlainObj), 'ch-inc', e => `${_fmtDateFr(e.date)} — ${_instanceOf(e.type).label} : ${e.objet || ''}`,
@@ -8919,7 +8924,7 @@ function _chaleurGroupes(cls, bcols, colM) {
   // de chaleur ») : lus dans le récapitulatif de MBN, un événement compte dans le mois où il
   // commence ; rouge s'il y a du non valable. Rien à noter à la main : une case vide ne s'ouvre pas.
   if (_absMbnClasseAny(cls)) parMois('abs', 'Absences et retards', sid => _absMbnOf(sid).map(e => ({ ...e, date: e.debut })),
-    x => x.some(e => e.valable === false) ? 'ch-inc' : 'ch-ct', _absMbnTexte,
+    x => x.some(e => e.valable === false) ? 'ch-inc' : 'ch-ct', e => _absMbnTexte(e),
     { fn: (sid, a, b, lab) => _absMbnResume(sid, a, b).list.length ? `absencesUI('${_escJsAttr(sid)}','${_escJsAttr(a)}','${_escJsAttr(b)}','${_escJsAttr(lab)}')` : null,
       tip: 'Clic : les voir', tipVide: '' });
   // 📋 Fiches de suivi (v1.61.0, l'utilisateur : « ajoute aussi les fiches de suivi dans la carte de chaleur ») : sur le moment,
@@ -9245,8 +9250,8 @@ function _elevesIndicHTML(cls, rowsData, bcols, campCour) {
     td.abs = () => {
       const a = r.absences;
       if (!a || !a.list.length) return '<span class="el-0" title="Aucune absence ni aucun retard sur la période">·</span>';
-      const tip = `${per ? per.label + ' : ' : ''}${_absResumeTexte(a)}\n` + a.list.map(_absMbnTexte).join('\n') + '\nClic : les voir';
-      return `<button class="el-pill${a.nonVal ? ' bad' : ''}" onclick="event.stopPropagation();absencesUI('${j}','${_escJsAttr(per?.start || '0000-01-01')}','${_escJsAttr(per?.end || '9999-12-31')}','${_escJsAttr(per?.label || '')}')" title="${_escAttr(tip)}">🕒 ${[a.n ? `${a.n} abs.${a.min ? ` · ${_escName(_absDureeTexte(a.min))}` : ''}` : '', a.ret ? `${a.ret} ret.` : ''].filter(Boolean).join(' · ')}</button>`;
+      const tip = `${per ? per.label + ' : ' : ''}${_absResumeTexte(a)}\n` + a.list.map(e => _absMbnTexte(e)).join('\n') + '\nClic : les voir';
+      return `<button class="el-pill${a.nonVal ? ' bad' : ''}" onclick="event.stopPropagation();absencesUI('${j}','${_escJsAttr(per?.start || '0000-01-01')}','${_escJsAttr(per?.end || '9999-12-31')}','${_escJsAttr(per?.label || '')}')" title="${_escAttr(tip)}">🕒 ${[a.n ? `${a.n} abs.${a.min ? ` · ${_escName(_absDureeTexte(a.min))}` : ''}` : '', a.ret ? `${a.ret} ret.` : ''].filter(Boolean).join(' · ') || `${a.hors} non compt.`}</button>`;
     };
     td.avis = () => _avisCelluleHTML(cls, campCour, sid);
     td.bilans = () => `<span class="el-bdots">${bcols.map((c, i) => {
@@ -13212,7 +13217,7 @@ function _ficheTableauHTML(cls, stu, col, ed) {
     ${card('', 'Identité et repères', '', ident, `<span class="pf-k"></span><button class="btn btn-g btn-sm" onclick="ficheVersEdition()" title="Tout modifier dans une fenêtre : nom, civilité, groupe, options, régimes, aménagements, dates">✏️ Tout modifier</button><button class="btn btn-d btn-sm" onclick="ficheSupprimer()" title="Supprimer l'élève (récupérable par Ctrl+Z)">🗑 Supprimer</button>`)}
     ${card('', 'Papiers', manq.length ? `${manq.length} à rendre` : 'tout est rendu', ouEdit('papiers') ? `<div class="pf-edbox">${ed.docsHTML}</div>` : docs.length ? docs.map(d => { const r = _retour(d, sid), suivi = d.suiviRetour !== false, ch = choixDoc(d.id);
       return `<div class="pf-ent"><span class="pf-d">${d.dateDistribution ? _escName(_fmtDateFr(d.dateDistribution).slice(0, 5)) : ''}</span><span>${_escName(d.titre)} · ${!suivi ? '<span class="pf-mu">rien à rendre</span>' : (d.archive && !r.rendu) ? '<span class="pf-mu">(archivé)</span>' /* rangé : pas un manquant (le compteur l'exclut) */ : (!r.rendu && !_papierDistribue(d)) ? '<span class="pf-mu">pas encore distribué</span>' /* à venir : pas un manquant non plus */ : `${d.archive ? '<span class="pf-mu">(archivé)</span> ' : ''}<button class="pf-tog ${r.rendu ? 'ok' : 'ko'}" onclick="ficheToggleRendu('${_escJsAttr(d.id)}')" title="Clic : ${r.rendu ? 'décocher' : 'cocher rendu aujourd\'hui'}">${r.rendu ? `✓ rendu${r.dateRetour ? ' le ' + _escName(_fmtDateFr(r.dateRetour).slice(0, 5)) : ''}` : '☐ pas rendu'}</button>`}${ch ? `<br><span class="pf-mu">${_escName(ch)}</span>` : ''}</span></div>`; }).join('') : '<p class="pf-empty">Aucun papier.</p>', pen('papiers', 'Corriger les réponses, la date de retour, la note — tous les documents, archivés compris'))}
-    ${absR ? card('', '🕒 Absences et retards', absM.list.length || '', `<p class="pf-mu" style="margin:0 0 4px">${_escName(_absResumeTexte(absM))}</p>` + (absR.list.length ? absR.list.map(x => `<div class="pf-ent${_ficheAvant(b, x.debut)}"><span class="pf-d">${_escName(_fmtDateFr(x.debut).slice(0, 5))}</span><span>${_escName(_absMbnTexte(x, true))}</span></div>`).join('') : '<p class="pf-empty">Aucune sur la période.</p>')) : ''}
+    ${absR ? card('', '🕒 Absences et retards', absM.n + absM.ret || '', `<p class="pf-mu" style="margin:0 0 4px">${_escName(_absResumeTexte(absM))}</p>` + (absR.list.length ? absR.list.map(x => `<div class="pf-ent${_ficheAvant(b, x.debut)}"><span class="pf-d">${_escName(_fmtDateFr(x.debut).slice(0, 5))}</span><span>${_escName(_absMbnTexte(x, true))}</span></div>`).join('') : '<p class="pf-empty">Aucune sur la période.</p>')) : ''}
     ${card('incid', 'Incidents', inc.filter(x => dansM(x.date)).length, ouEdit('incidents') ? `<div class="pf-edbox">${ed.incHTML}</div>` : inc.length ? inc.map(x => `<div class="pf-ent pf-clic${_ficheAvant(b, x.date)}" role="button" tabindex="0" onclick="ficheVersIncident('${_escJsAttr(x.id)}')" onkeydown="if(event.key==='Enter')this.click()" title="Modifier cette entrée"><span class="pf-d">${_escName(_fmtDateFr(x.date).slice(0, 5))}</span><span><span class="pf-ty">${_escName(_instanceOf(x.type).label)}</span>${x.pdf ? ` <a href="#" onclick="event.stopPropagation();pjOpenUI('${_escJsAttr(sid)}','${_escJsAttr(x.id)}');return false" title="Ouvrir le PDF joint">📎</a>` : ''}<br>${_escName(x.objet || '')}</span></div>`).join('') : '<p class="pf-empty">Aucun incident sur la période.</p>', add('ficheVersIncident()', 'Noter un incident') + pen('incidents', 'Modifier ou supprimer un incident — toute l\'année, avec les PDF joints'))}
     ${card('obs', avecMbn ? 'Observations' : 'Carnet', avecMbn ? `${(o || 0) + mbnM} sur la période` : o === null ? '' : `${o} sur la période`, _ficheCourbeHTML(cls, stu, col) + (avecMbn ? srcH('carnet', 'Relevés du carnet', o === null ? 0 : o, pen('releves', 'Corriger un cumul relevé — tous les relevés de l\'année')) : `<h3 class="pf-h3b">Relevés du carnet ${pen('releves', 'Corriger un cumul relevé — tous les relevés de l\'année')}<span class="pf-k">${o === null ? 0 : o}</span></h3>`) + (_ficheEdit === 'releves' ? ed.relevesHTML : relevesHTML) + (avecMbn ? srcH('mbn', 'Notées dans MBN', mbnM, pen('mbn', 'Retirer une observation MBN importée par erreur — toute l\'année')) + (ouEdit('mbn') ? `<div class="pf-edbox">${_obsMbnOf(sid).length ? _obsMbnOf(sid).map(x => `<div class="pf-ent"><span class="pf-d">${_escName(_fmtDateFr(x.date).slice(0, 5))}</span><span><span class="pf-ty">${_escName(x.motif || x.type || 'observation')}</span>${x.par ? ' · ' + _escName(x.par) : ''} <button class="btn btn-d btn-sm" onclick="obsMbnRemoveUI('${_escJsAttr(sid)}','${_escJsAttr(x.id)}')" title="Retirer cette observation (Ctrl+Z la rend)">🗑 Supprimer</button></span></div>`).join('') : '<p class="pf-empty">Aucune observation MBN.</p>'}</div>` : mbn.length ? mbn.map(x => `<div class="pf-ent${_ficheAvant(b, x.date)}"><span class="pf-d">${_escName(_fmtDateFr(x.date).slice(0, 5))}</span><span><span class="pf-ty">${_escName(x.motif || x.type || 'observation')}</span>${x.par ? ' · ' + _escName(x.par) : ''}${x.info ? `<br>${_escName(x.info)}` : ''}</span></div>`).join('') : '<p class="pf-empty">Aucune sur la période.</p>') : ''))}
     ${_ficheSuivisCarteHTML(cls, stu, col)}
@@ -24190,7 +24195,7 @@ function _periodePrintHTML(cls, periodIdx, opts) {
     docs: r => r.nonRendus.length ? `<small>${r.nonRendus.map(t => `☐ ${_escName(t)}`).join(' ')}</small>` : '',
     incidents: r => `<small>${r.incidents.map(e => `<span class="pp-l">${_escName(jm(e.date))} <strong>${_escName(_instanceOf(e.type).label)}</strong> — ${_escName(e.objet)}</span>`).join('')}</small>`,
     contacts: r => `<small>${r.contacts.map(e => `${_escName(jm(e.date))} ${_escName(_journalType(e.type).label.toLowerCase())}`).join(' · ')}</small>`,
-    abs: r => r.abs.list.length ? `<small>${r.abs.n ? `${r.abs.n} abs.${r.abs.min ? ` (${_escName(_absDureeTexte(r.abs.min))})` : ''}` : ''}${r.abs.n && r.abs.ret ? ' · ' : ''}${r.abs.ret ? `${r.abs.ret} ret.` : ''}${r.abs.nonVal ? ` · <strong>${r.abs.nonVal} non val.</strong>` : ''}</small>` : '',
+    abs: r => r.abs.list.length ? `<small>${r.abs.n ? `${r.abs.n} abs.${r.abs.min ? ` (${_escName(_absDureeTexte(r.abs.min))})` : ''}` : ''}${r.abs.n && r.abs.ret ? ' · ' : ''}${r.abs.ret ? `${r.abs.ret} ret.` : ''}${!r.abs.n && !r.abs.ret ? `${r.abs.hors} non compt.` : ''}${r.abs.nonVal ? ` · <strong>${r.abs.nonVal} non val.</strong>` : ''}</small>` : '',
     avis: r => `<small>${r.avis.map(a => `<span class="pp-l"><strong>${_escName(a.onglet)}</strong> ${avisLigne(a)}</span>`).join('')}</small>`,
     bilan: r => `<div class="pp-rem">${bilCell(r)}</div>`,
   };
@@ -28096,19 +28101,19 @@ function createDemo(opts) {
     (s.obsMbn = s.obsMbn || []).push({ id: `demo_m${String(k + 1).padStart(2, '0')}`, ts: Date.parse(D(md) + 'T12:00:00'), date: D(md), heure, type: 'Observation négative', motif, par, info });
   });
   // ── Absences et retards, comme lus dans le récapitulatif vie scolaire de MBN (v1.58.0) :
-  // [élève, sorte, début, h, fin, h, motif, régularisé, valable, séances, durée (min)].
+  // [élève, sorte, début, h, fin, h, motif, régularisé, valable, séances, durée (min), comptabilisé].
   const absMbn = [
     [0, 'absence', '09-22', '08:00', '09-23', '17:00', 'Raison de santé', true, true, 12, 600], [0, 'retard', '10-01', '08:00', '10-01', '08:15', 'Problèmes de transport', false, true, 1, 15],
-    [0, 'absence', '01-15', '10:00', '01-15', '12:00', 'Absent en cours/présent dans l\'établissement', true, false, 2, 120],
+    [0, 'absence', '01-15', '10:00', '01-15', '12:00', 'Absent en cours/présent dans l\'établissement', true, false, 2, 120, false],
     [3, 'absence', '11-17', '08:00', '11-17', '12:00', 'Rendez-vous médical', true, true, 4, 240], [3, 'retard', '03-02', '13:30', '03-02', '13:45', 'Panne de réveil', false, false, 1, 15],
     [9, 'absence', '10-06', '08:00', '10-07', '17:00', '', false, null, 14, 690], [9, 'retard', '10-14', '08:00', '10-14', '08:10', 'Problèmes de transport', true, true, 1, 10],
     [9, 'retard', '02-09', '08:00', '02-09', '08:20', 'Problèmes de transport', true, true, 1, 20],
     [14, 'absence', '12-08', '13:30', '12-08', '17:00', 'Raison de santé', true, true, 3, 210], [20, 'retard', '04-07', '10:00', '04-07', '10:05', 'Passage à l\'infirmerie', true, true, 1, 5],
   ];
-  absMbn.forEach(([i, kind, md1, h1, md2, h2, motif, regul, valable, seances, duree], k) => {
+  absMbn.forEach(([i, kind, md1, h1, md2, h2, motif, regul, valable, seances, duree, compte = true], k) => {
     const s = S.eleves[sids[i]];
     if (!s) return;
-    (s.absMbn = s.absMbn || []).push({ id: `demo_a${String(k + 1).padStart(2, '0')}`, ts: Date.parse(D(md1) + 'T12:00:00'), kind, debut: D(md1), hDebut: h1, fin: D(md2), hFin: h2, motif, regul, valable, seances, duree, compte: true });
+    (s.absMbn = s.absMbn || []).push({ id: `demo_a${String(k + 1).padStart(2, '0')}`, ts: Date.parse(D(md1) + 'T12:00:00'), kind, debut: D(md1), hDebut: h1, fin: D(md2), hFin: h2, motif, regul, valable, seances, duree, compte });
   });
   // ── Heures de vie de classe — le journal de la classe, une par mois environ.
   const hvcs = [

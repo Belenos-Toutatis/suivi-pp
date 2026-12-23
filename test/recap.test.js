@@ -134,3 +134,21 @@ test('carte de chaleur : un groupe « Absences et retards » par mois, rouge s\'
   ev(`for (const s of Object.values(S.eleves)) delete s.absMbn`);
   assert.strictEqual(ev(`!!_chaleurGroupes(getCls(), []).find(x => x.key === 'abs')`), false, 'sans absences : pas de groupe');
 });
+
+test('absences non comptabilisées (règle de MBN) : gardées dans la liste, hors du nombre et des heures ; les retards comptent tous', () => {
+  ev(DEMO);
+  const r = evObj(`(() => { const cls = getCls(), sid = cls.eleves[1], S0 = S.eleves[sid];
+    const a = (kind, j, duree, compte) => ({ id: kind + j, kind, debut: '2025-11-' + j, hDebut: '08:00', fin: '2025-11-' + j, hFin: '09:00', motif: '', regul: true, valable: true, seances: 1, duree, compte });
+    const T = ['0000-01-01', '9999-12-31'], p = _periods(cls)[0].start.slice(0, 4);
+    S0.absMbn = [a('absence', '03', 120, true), a('absence', '04', 60, null), a('absence', '05', 420, false), a('retard', '06', 11, false)].map(e => ({ ...e, debut: p + e.debut.slice(4), fin: p + e.fin.slice(4) }));
+    const m = _absMbnResume(sid, ...T);
+    const g = _chaleurGroupes(cls, [], _chaleurMomentsTous(cls).find(c => c.type === 'conseil' && c.pIdx === 0)).find(g => g.key === 'abs').cell(sid, '__tot');
+    S0.absMbn = S0.absMbn.filter(e => e.duree === 420); const seul = _absMbnResume(sid, ...T);
+    return { m: { ...m, list: m.list.length }, txt: _absResumeTexte(m), seul: _absResumeTexte(seul), ligne: _absMbnTexte(seul.list[0]), tot: g[1], dates: (g[2].match(/\\bdu |\\ble \\d/g) || []).length }; })()`);
+  assert.deepStrictEqual([r.m.n, r.m.min, r.m.ret, r.m.hors, r.m.list], [2, 180, 1, 1, 4], 'une valeur non lue (null) compte');
+  assert.strictEqual(r.txt, '2 absences (3 h) · 1 retard · 1 absence non comptabilisée');
+  assert.strictEqual(r.seul, '1 absence non comptabilisée', 'jamais « aucune absence »');
+  assert.match(r.ligne, / · non comptabilisée$/);
+  assert.strictEqual(r.tot, '3', 'carte de chaleur : deux absences et un retard');
+  assert.strictEqual(r.dates, 4, 'chaque ligne de l\'infobulle porte sa date');
+});
