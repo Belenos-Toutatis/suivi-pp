@@ -51,7 +51,7 @@ test('_pdcImport ne reprend QUE les classes choisies, par liste blanche, ids con
     const st = _pdcImport(${PDC}, ['6A']);
     return { st, classes: Object.keys(S.classes), eleves: Object.keys(S.eleves), e1: S.eleves.e_1, tags: Object.values(S.tags).map(t => t.abbr) };
   })()`);
-  assert.deepStrictEqual(r.st, { classes: 1, eleves: 2, maj: 0, tags: 2, salles: 0, places: 0, patterns: 0, gardes: 0 });
+  assert.deepStrictEqual(r.st, { classes: 1, eleves: 2, maj: 0, tags: 2, salles: 0, places: 0, patterns: 0, gardes: 0, lids: ['6A'] });
   assert.deepStrictEqual(r.classes, ['6A']);                                 // pas 5C, pas VC
   assert.deepStrictEqual(r.eleves.sort(), ['e_1', 'e_2']);                   // ids d'origine
   // Liste blanche : les champs internes de Plan de classe ne passent pas.
@@ -84,7 +84,7 @@ test('réimporter reconnaît les élèves par id ET par nom+prénom, sans doublo
   assert.deepStrictEqual(a, [['5C', 1, 0], ['6A', 2, 0]]);
   const r = evObj(`(() => { const st = _pdcImport(${PDC}, ['6A','5C']);
     return { st, n: Object.keys(S.eleves).length, rem: S.eleves.e_1.remarque, roster5C: S.classes['5C'].eleves, nom: S.eleves.x9.nom }; })()`);
-  assert.deepStrictEqual(r.st, { classes: 0, eleves: 0, maj: 3, tags: 0, salles: 0, places: 0, patterns: 0, gardes: 0 });
+  assert.deepStrictEqual(r.st, { classes: 0, eleves: 0, maj: 1, pareils: 2, tags: 0, salles: 0, places: 0, patterns: 0, gardes: 0, lids: ['6A', '5C'] });
   assert.strictEqual(r.n, 3);                                                // aucun doublon
   assert.strictEqual(r.rem, 'Appel à la mère le 11/10');                     // la remarque n'existe qu'ici : conservée
   assert.deepStrictEqual(r.roster5C, ['x9']);                                // reconnu par nom+prénom, id local gardé

@@ -2689,6 +2689,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
         <code>Nom</code>, <code>Prénom</code>, <code>Élève</code> / <code>Nom Prénom</code>, <code>Classe</code> / <code>Division</code>,
         <code>Groupe</code>, <code>Sexe</code> / <code>Genre</code> / <code>Civilité</code>, <code>Options</code>, <code>Aménagements</code>
         (ou une colonne par dispositif : <code>PPRE</code>, <code>PAP</code>, <code>PPS</code>, <code>ULIS</code>, <code>UPE2A</code>, <code>PAI</code>, remplie par <code>x</code> / <code>oui</code> / <code>1</code>),
+        <code>Date de naissance</code> / <code>Né(e) le</code>, <code>Régime</code> (½ pension), <code>Régime d'entrée</code>, <code>Régime de sortie</code>,
         <code>Date d'arrivée</code>, <code>Date de départ</code>, <code>Remarque</code>. Une colonne mal reconnue se corrige dans la liste déroulante au-dessus de l'aperçu.<br>
         Groupe : <code>1</code>, <code>G1</code>, <code>GP1</code>, <code>Groupe 1</code>, ou une liste de codes Pronote <code>5C-GP1,5C-LATIN</code>.
         Sexe : <code>M</code>/<code>F</code>, <code>Masculin</code>/<code>Féminin</code>, <code>Garçon</code>/<code>Fille</code>, <code>Mme</code>/<code>M.</code>, <code>1</code>/<code>2</code> (code INSEE).<br>
@@ -4412,6 +4413,12 @@ const _MODAL_RERENDER = {
   mAppDialog: () => { if (_appDialogRedessin) _appDialogRedessin(); },
   mmbncc:   () => _mbnCcRender(),
   mbulannot: () => _bulARender(),
+  // Les revues d'import (audit du 2026-12-23) : après Ctrl+Z, l'écran annonçait autre chose que ce qui serait importé.
+  mrecap:   () => _recapRender(),
+  mobsmbn:  () => _obsMbnRender(),
+  mmbn:     () => _mbnRender(),
+  mbull:    () => _bullRender(),
+  mi:       () => _impRefresh(),
   // Après Ctrl+Z : la proposition reste affichée, de nouveau « à enregistrer ».
   mrg:      () => { if (!_rg) return; for (const [sid, e] of Object.entries(_rg.el)) if (S.eleves[sid] && e.v.length) e.base = _rgEnreg(_rg, sid).texte; _rg.interdits = null; _rgRender(); },
   mtags:    () => renderTagsModal(),
@@ -5406,7 +5413,7 @@ function refreshSelector() {
   if (!sel) return;
   const list = Object.values(S.classes).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0) || String(a.nom).localeCompare(String(b.nom), 'fr'));
   sel.innerHTML = '<option value="">— Choisir une classe —</option>'
-    + list.map(c => `<option value="${_escAttr(c.id)}"${c.id === S.cur ? ' selected' : ''}>${_escName(c.nom)}</option>`).join('');
+    + list.map(c => `<option value="${_escAttr(c.id)}"${c.id === S.cur ? ' selected' : ''}>${_escName(_classeNomAn(c.id))}</option>`).join('');
   const yr = document.getElementById('hdr-yr');
   const cur = getCls();
   if (yr) yr.textContent = cur ? (cur.annee || '') : '';
@@ -6054,6 +6061,23 @@ function _impClassIdFromLabel(label) {
   if (eMinuscule) return flat.replace(/E$/, '').slice(0, 20);
   return flat.replace(/^(\d{1,2})(?:EME|ERE|NDE|ND|ER|E(?=[A-Z0-9]))(?=[A-Z0-9]|$)/, '$1').slice(0, 20);
 }
+// ⚠️ Une classe, c'est un nom ET une année (audit du 2026-12-23) : à la rentrée, la nouvelle « 5C » se fondait dans celle de
+// l'an passé. Les identifiants existants ne bougent jamais (ils indexent relevés, élections, fiches de suivi) ; la nouvelle
+// reçoit le sien (« 5C_2027 »), son nom affiché reste « 5C ». L'année où elle commence, ou null si elle ne se lit pas. PUR.
+function _anneeNum(a) { const m = /(?<!\d)(\d{4})(?!\d)/.exec(String(a ?? '')); return m ? +m[1] : null; }
+function _classIdLibre(base, annee) {
+  base = String(base || '').trim().toUpperCase();
+  if (!base || !S.classes[base]) return base;
+  const a = `${base}_${_anneeNum(annee) || _anneeNum(_defaultSchoolYear())}`;
+  let id = a; for (let i = 2; S.classes[id]; i++) id = `${a}_${i}`;
+  return id;
+}
+// La classe de cet identifiant pour cette année-là (« 5C », ou « 5C_2027 »), une année illisible valant accord. → classe | null
+function _classeDeLAn(base, annee) {
+  base = String(base || '').trim().toUpperCase();
+  const an = _anneeNum(annee), l = Object.values(S.classes).filter(c => _isPlainObj(c) && (String(c.id).toUpperCase() === base || new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_\\d{4}(_\\d+)?$`, 'i').test(c.id)));
+  return l.find(c => _anneeNum(c.annee) === an) || l.find(c => _anneeNum(c.annee) === null || an === null) || null;
+}
 // Crée une classe « nue ». Sans pushUndo ni save : l'appelant s'en charge.
 function _createClassBare(id, nom, annee) {
   id = String(id || '').trim().toUpperCase();
@@ -6063,6 +6087,11 @@ function _createClassBare(id, nom, annee) {
   const ord = Object.keys(S.classes).length;
   S.classes[id] = { id, nom, annee: annee || _defaultSchoolYear(), eleves: [], ord };
   return S.classes[id];
+}
+// « 5C », ou « 5C (2027-28) » quand une autre classe porte le même nom. `lib` / `annee` : une classe pas encore créée.
+function _classeNomAn(id, lib, annee) {
+  const c = S.classes[id], nom = c ? c.nom : lib || id, an = c ? c.annee : annee || _defaultSchoolYear();
+  return Object.values(S.classes).some(x => x.id !== id && String(x.nom).toLowerCase() === String(nom).toLowerCase()) && an ? `${nom} (${an})` : nom;
 }
 function _classList() {
   return Object.values(S.classes).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)
@@ -7467,6 +7496,18 @@ function _mbnLire(rows) {
   });
   return { ok: true, lignes, colonnes: Object.keys(col).filter(k => col[k] >= 0) };
 }
+// Un export de plusieurs classes : seules les lignes de la classe ouverte (ou sans classe) sont gardées, les autres comptées —
+// sinon l'homonyme d'une autre classe tombait dans la fiche de l'élève d'ici. `autre` : le fichier n'a QUE d'autres classes. PUR.
+function _mbnIci(cls, lignes) {
+  const cle = _trombiClasseCle, ici = l => !!cls && [cls.nom, cls.id].some(x => cle(x) === cle(l.classe));
+  if (!lignes.some(ici)) { const c = [...new Set(lignes.map(l => l.classe).filter(Boolean))]; return { lignes, hors: 0, autre: c.length && lignes.every(l => l.classe) ? c.slice(0, 4).join(', ') : '' }; }
+  const g = lignes.filter(l => ici(l) || !l.classe);
+  return { lignes: g, hors: lignes.length - g.length, autre: '' };
+}
+function _mbnIciHTML(I, quoi) {
+  return (I.hors ? `<div class="tb-hint" style="margin-bottom:6px">${_pl(I.hors, quoi)} d'autres classes dans ce fichier : ${I.hors > 1 ? 'laissées' : 'laissée'} de côté.</div>` : '')
+    + (I.autre ? `<div class="al al-w">⚠️ Ce fichier porte la classe <strong>${_escName(I.autre)}</strong>, pas celle qui est ouverte (${_escName(getCls()?.nom || '')}) : vérifiez avant d'appliquer.</div>` : '');
+}
 // Rattache chaque ligne à un élève de la classe (ou null). PUR.
 // Deux homonymes dans la classe : si la ligne porte une date de naissance (`l.naissance`, ISO — le récapitulatif PDF
 // en a une) et qu'elle désigne UN SEUL des homonymes qui en connaît une, c'est lui ; sinon rien n'est deviné.
@@ -7536,7 +7577,8 @@ async function mbnFichierUI(input) {
     const rows = await _tableurLire(f);
     const lu = _mbnLire(rows);
     if (!lu.ok) { _mbn = { fichier: f.name, err: lu.err }; return _mbnRender(); }
-    _mbn = { fichier: f.name, lignes: _mbnRapprocher(getCls(), lu.lignes), manuel: {}, colonnes: lu.colonnes };
+    const g = _mbnIci(getCls(), lu.lignes);
+    _mbn = { fichier: f.name, lignes: _mbnRapprocher(getCls(), g.lignes), manuel: {}, colonnes: lu.colonnes, hors: g.hors, autre: g.autre };
   } catch (e) { _mbn = { fichier: f.name, err: 'Lecture impossible : ' + (e && e.message || e) }; }
   _mbnRender();
 }
@@ -7562,7 +7604,7 @@ function _mbnRender() {
   const opts = l => `<option value="">— ignorer —</option>${cls.eleves.map(id => S.eleves[id]).filter(Boolean).map(s => `<option value="${_escAttr(s.id)}"${l.sid === s.id ? ' selected' : ''}>${_escName(s.nom + ' ' + s.prenom)}</option>`).join('')}`;
   const rat = sans.length ? `<div class="al al-w" style="margin-top:8px"><strong>${sans.length} ligne${sans.length > 1 ? 's' : ''} à rattacher</strong> (nom introuvable${sans.some(l => l.homonyme) ? ' ou homonymes' : ''}) — choisissez l'élève, ou laissez « ignorer » :
       <div style="display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:4px 10px;margin-top:6px;align-items:center">${sans.map(l => `<span>${_escName(l.nom)}${l.classe ? ` (${_escName(l.classe)})` : ''}</span><select onchange="mbnRattacherUI(${l.ligne}, this.value)" style="max-width:100%">${opts(l)}</select>`).join('')}</div></div>` : '';
-  box.innerHTML = intro + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(_mbn.fichier)} · ${L.length} ligne${L.length > 1 ? 's' : ''} · ${L.length - sans.length} élève${L.length - sans.length > 1 ? 's' : ''} reconnu${L.length - sans.length > 1 ? 's' : ''} · <strong>${ch.length} changement${ch.length > 1 ? 's' : ''}</strong> sur ${parEleve.length} élève${parEleve.length > 1 ? 's' : ''}</div>
+  box.innerHTML = intro + _mbnIciHTML(_mbn, 'ligne') + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(_mbn.fichier)} · ${L.length} ligne${L.length > 1 ? 's' : ''} · ${L.length - sans.length} élève${L.length - sans.length > 1 ? 's' : ''} reconnu${L.length - sans.length > 1 ? 's' : ''} · <strong>${ch.length} changement${ch.length > 1 ? 's' : ''}</strong> sur ${parEleve.length} élève${parEleve.length > 1 ? 's' : ''}</div>
     ${table}${rat}${absents.length ? `<div class="tb-hint" style="margin-top:6px">Absents de l'export : ${absents.map(s => _escName(s.nom + ' ' + s.prenom)).join(', ')}.</div>` : ''}
     <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${choix.replace('btn-p', 'btn-g').replace('Choisir l\'export MBN…', 'Un autre fichier…')}</span>
       <button class="btn btn-g" onclick="closeMod2('mmbn')">Annuler</button>
@@ -7832,7 +7874,7 @@ async function _vieOuvrir(f, file) {
 function obsMbnFichier(nom, rows) {
   const lu = _obsMbnLire(rows);
   if (!lu.ok) _obsMbnImp = { fichier: nom, err: _mbnLire(rows).ok ? 'C\'est l\'export des régimes, pas celui des observations : importez-le par 💾 Données ▸ Importer ▸ 🍽 Régimes.' : lu.err };
-  else _obsMbnImp = { fichier: nom, lignes: _mbnRapprocher(getCls(), lu.lignes), manuel: {}, retirer: new Set(), illisibles: lu.illisibles };
+  else { const g = _mbnIci(getCls(), lu.lignes); _obsMbnImp = { fichier: nom, lignes: _mbnRapprocher(getCls(), g.lignes), manuel: {}, retirer: new Set(), illisibles: lu.illisibles, hors: g.hors, autre: g.autre }; }
   _obsMbnRender();
 }
 // ── L'export des PUNITIONS (.xlsx, v1.102.0) ── Élève · Civilité · Classe · Type · Motif · Demandeur · Date de l'événement
@@ -7870,8 +7912,7 @@ function recapPunitions(nom, rows) {
   _recapFermer();
   const cls = getCls(), lu = _punMbnLire(rows);
   // Un export de plusieurs classes : seuls les élèves de la classe ouverte sont gardés, les autres sont comptés.
-  const cle = _trombiClasseCle, ici = e => !!cls && [cls.nom, cls.id].some(x => cle(x) === cle(e.classe));
-  if (lu.eleves.some(ici)) { const g = lu.eleves.filter(e => ici(e) || !e.classe); lu.horsClasse = lu.eleves.length - g.length; lu.eleves = g; }
+  const g = _mbnIci(cls, lu.eleves); lu.horsClasse = g.hors; lu.eleves = g.lignes;
   _recap = lu.eleves.length ? _recapSeance(nom, lu) : { fichier: nom, err: 'Aucune punition dans ce fichier.' };
   _recapRender();
 }
@@ -7908,7 +7949,7 @@ function _obsMbnRender() {
   const nRet = bil.retirables.filter(x => I.retirer.has(x.ev.id)).length;
   const nC = bil.completes.length, n = bil.nouveaux.length + nRet + nC;
   const comp = nC ? `<div class="al" style="margin-top:8px"><strong>${pl(nC, 'observation')}</strong> déjà lue${nC > 1 ? 's' : ''} dans le récapitulatif PDF ${nC > 1 ? 'reçoivent' : 'reçoit'} l'heure et le commentaire de l'export.</div>` : '';
-  box.innerHTML = _vieFileHTML() + intro + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(I.fichier)} · ${pl(L.length, 'observation')}${bil.debut ? ` du ${_escName(_fmtDateFr(bil.debut))} au ${_escName(_fmtDateFr(bil.fin))}` : ''} · ${bil.connus} déjà dans l'app · <strong>${pl(bil.nouveaux.length, 'nouvelle')}</strong></div>
+  box.innerHTML = _vieFileHTML() + intro + _mbnIciHTML(I, 'observation') + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(I.fichier)} · ${pl(L.length, 'observation')}${bil.debut ? ` du ${_escName(_fmtDateFr(bil.debut))} au ${_escName(_fmtDateFr(bil.fin))}` : ''} · ${bil.connus} déjà dans l'app · <strong>${pl(bil.nouveaux.length, 'nouvelle')}</strong></div>
     ${I.illisibles?.length ? `<div class="al al-w">⚠️ ${pl(I.illisibles.length, 'ligne')} sans date lisible, écartée${I.illisibles.length > 1 ? 's' : ''} (ligne${I.illisibles.length > 1 ? 's' : ''} ${I.illisibles.join(', ')}).</div>` : ''}
     ${table}${comp}${rat}${ret}
     <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Autres fichiers…')}</span>
@@ -8507,18 +8548,20 @@ function recapAppliquerUI() {
   const vrai = sid => n?.ids.get(sid) || sid;
   const photos = C.photos.map(x => ({ ...x, sid: vrai(x.sid) })), forcees = new Set(C.photos.filter(x => _recap.photo[x.page] === true && _photoHas(x.sid)).map(x => x.sid));
   const file = _vieFile;
+  let dit = '';
   closeMod2('mrecap');
   if (nDon) {
     if (n.eleves) refreshSelector();
     renderCarnets();
     if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
     if (document.querySelector('.tab.on')?.id === 'tab-donnees') renderDonnees();
-    toast(`✓ Vie scolaire : ${[n.eleves && `${_pl(n.eleves, 'élève')} ajouté${n.eleves > 1 ? 's' : ''}`, n.obs && _pl(n.obs, 'observation'), n.pun && _pl(n.pun, 'incident'), n.abs && (n.abs > 1 ? `${n.abs} absences et retards` : '1 absence ou retard'), n.maj && `${n.maj} mis à jour`,
+    toast(dit = `✓ Vie scolaire : ${[n.eleves && `${_pl(n.eleves, 'élève')} ajouté${n.eleves > 1 ? 's' : ''}`, n.obs && _pl(n.obs, 'observation'), n.pun && _pl(n.pun, 'incident'), n.abs && (n.abs > 1 ? `${n.abs} absences et retards` : '1 absence ou retard'), n.maj && `${n.maj} mis à jour`,
       n.fiche && `${_pl(n.fiche, 'information')} de fiche`, n.opt && `${_pl(n.opt, 'correspondance')} d'option`, (n.retObs + n.retAbs) && _pl(n.retObs + n.retAbs, 'retrait')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
   }
   if (photos.length) return _recapPhotosEcrire(photos, forcees).then(r => {
     if (!r) return appAlert('Photos non enregistrées', `L'autorisation d'écrire dans le dossier des pièces jointes n'a pas été accordée.${nDon ? ' Le reste de l\'import est fait.' : ''}`, 'error').then(() => _vieSuite(file));
-    toast(`📷 ${_pl(r.ok, 'photo')} enregistrée${r.ok > 1 ? 's' : ''}${r.gardees ? `, ${r.gardees} déjà là, gardée${r.gardees > 1 ? 's' : ''}` : ''}${r.ko ? `, ${r.ko} en échec (voir la console)` : ''}.`, r.ko ? 'warn' : undefined);
+    // Un seul message, bilan compris : celui des photos remplaçait l'autre aussitôt.
+    toast(`${dit ? dit + ' ' : ''}📷 ${_pl(r.ok, 'photo')} enregistrée${r.ok > 1 ? 's' : ''}${r.gardees ? `, ${r.gardees} déjà là, gardée${r.gardees > 1 ? 's' : ''}` : ''}${r.ko ? `, ${r.ko} en échec (voir la console)` : ''}.`, r.ko ? 'warn' : undefined);
     return _vieSuite(file);
   });
   return _vieSuite(file);
@@ -15685,16 +15728,17 @@ function createClassFromModal() {
   if (!nom) { toast('⚠️ Donnez un nom à la classe (ex. « 5C »).', 'warn'); nomEl.focus(); return; }
   const id = _impClassIdFromLabel(nom);
   if (!id) { toast('⚠️ Ce nom ne donne aucun identifiant utilisable.', 'warn'); nomEl.focus(); return; }
-  if (S.classes[id]) { toast(`⚠️ La classe « ${id} » existe déjà.`, 'warn'); nomEl.focus(); return; }
+  const annee = yrEl.value.trim() || _defaultSchoolYear(), deja = _classeDeLAn(id, annee);
+  if (deja) { toast(`⚠️ La classe « ${deja.nom} » existe déjà pour ${deja.annee || annee}. Pour une autre année, changez l'année scolaire.`, 'warn'); nomEl.focus(); return; }
   pushUndo();
-  _createClassBare(id, nom, yrEl.value.trim() || _defaultSchoolYear());
-  if (!S.cur) S.cur = id;
+  const neuve = _createClassBare(_classIdLibre(id, annee), nom, annee);
+  if (!S.cur) S.cur = neuve.id;
   save();
   nomEl.value = '';
   refreshSelector();
   renderClassesModal();
   renderStudents();
-  toast(`Classe ${nom} créée.`);
+  toast(`Classe ${nom} créée (${annee}).`);
 }
 
 function classRename(cid) {
@@ -15894,7 +15938,7 @@ const _IMP_FIELDS = [
   { key: 'groupe',   label: 'Groupe (1 / 2 / 3) ou codes de groupes',
     syn: ['groupe','groupes','grp','gr','group','demi groupe','groupe tp','tp','groupe de tp'] },
   { key: 'naissance', label: 'Date de naissance',
-    syn: ['date de naissance','naissance','ne le','nee le','né le','née le','birthdate','date naissance','dtnais','date_naissance','ddn'] },
+    syn: ['date de naissance','naissance','ne le','nee le','né le','née le','birthdate','date naissance','dtnais','date_naissance','ddn','né(e) le','ne(e) le','ne e','nee','date de naiss','date naiss','naiss','date nais'] },
   { key: 'civilite', label: 'Civilité / Sexe',
     syn: ['civilite','sexe','genre','gender','sex','civ','m f','h f'] },
   { key: 'tags',     label: 'Options (LATIN, BIL, DNL…)',
@@ -16057,10 +16101,10 @@ function _impNormDate(v, serie) {
 function _impResolveClass(v) {
   const t = String(v || '').trim().toLowerCase();
   if (!t) return null;
-  for (const c of Object.values(S.classes || {})) {
-    if (String(c.id || '').toLowerCase() === t || String(c.nom || '').toLowerCase() === t) return c.id;
-  }
-  return null;
+  // Deux classes du même nom (une par année) : celle de l'année en cours, puis la plus récente.
+  const an = _anneeNum(_defaultSchoolYear()), rang = c => { const a = _anneeNum(c.annee); return a === an ? 1e6 : a === null ? 1e5 : a; };
+  const l = Object.values(S.classes || {}).filter(c => String(c.id || '').toLowerCase() === t || String(c.nom || '').toLowerCase() === t);
+  return l.length ? l.sort((a, b) => rang(b) - rang(a))[0].id : null;
 }
 // « DUPONT Marie », « Marie DUPONT », « DE LA TOUR Jean » : les mots tout en majuscules
 // font le nom, les autres le prénom — quel que soit l'ordre. Sans majuscules pour
@@ -16232,7 +16276,14 @@ function _impGuessFieldFromValues(vals, taken) {
   if (_impLooksLikeGroupCodes(v))           return taken.has('groupe') ? null : 'groupe';
   if (all(x => _impNormCiv(x) !== null))    return taken.has('civilite') ? null : 'civilite';
   if (all(x => _impResolveClass(x) !== null)) return taken.has('classe') ? null : 'classe';
-  if (all(x => _impNormDate(x) !== null))   return taken.has('arrivee') ? null : 'arrivee';
+  // Des dates : des naissances si presque toutes ont six ans ou plus, sinon des arrivées.
+  if (all(x => _impNormDate(x) !== null)) {
+    const vieux = +_todayYmd().slice(0, 4) - 6, k = most(x => +_impNormDate(x).slice(0, 4) <= vieux) ? 'naissance' : 'arrivee';
+    return taken.has(k) ? null : k;
+  }
+  // ⚠️ Une colonne de mots n'est le nom ou le prénom que si aucune colonne ne les porte déjà : « LV2 » (Allemand, Espagnol)
+  // remplaçait le vrai prénom.
+  if (taken.has('fullname') || taken.has('fullname_pn')) return null;
   const tok = x => x.split(/\s+/);
   if (most(x => tok(x).every(caps)))        return taken.has('nom') ? null : 'nom';
   if (most(x => tok(x).every(capitalised))) return taken.has('prenom') ? null : 'prenom';
@@ -16270,7 +16321,9 @@ function _impAnalyze(text, opts) {
       const body = det.rows.slice(det.header ? 1 : 0);
       for (let c = 0; c < cols; c++) {
         if (mapping[c]) continue;
-        const k = _impGuessFieldFromValues(body.map(r => r[c]), taken);
+        let k = _impGuessFieldFromValues(body.map(r => r[c]), taken);
+        // Une colonne TITRÉE que l'app ne connaît pas n'est pas un nom quand le nom est déjà trouvé par son titre.
+        if (det.header && _impNormHeader(det.rows[0][c]) && ['nom', 'prenom', 'fullname'].includes(k) && taken.has('nom') && taken.has('prenom')) k = null;
         if (k) { mapping[c] = k; taken.add(k); }
       }
     }
@@ -16287,11 +16340,12 @@ function _impAnalyze(text, opts) {
   };
   const createClasses = opts.createClasses !== false;
   const newClasses = {}; // id → libellé d'origine
+  const autreAn = opts.autreAn || {};   // classes d'une année passée que ce fichier ne vise PAS (cf. la fin)
 
   const defaultClassId = opts.defaultClassId || null;
   const seen = new Map(); // dédoublonnage interne au fichier : "classe|nom|prenom"
   // Trait d'union = espace (« Anne-Sophie » = « Anne Sophie »), comme `_moyNameKey` : sinon un doublon passe.
-  const norm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s-]+/g, ' ').trim();
+  const norm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’‘ʼ´`]/g, "'").replace(/[\s-]+/g, ' ').trim();
   const existingSid = new Map(Object.values(S.eleves || {}).map(e => [`${e.classe_id}|${norm(e.nom)}|${norm(e.prenom)}`, e.id]));
   const existing = new Set(existingSid.keys());
   const records = [];
@@ -16319,8 +16373,11 @@ function _impAnalyze(text, opts) {
         if (k === 'classe') {
           rec.classeRaw = String(v || '').trim();
           rec.classeId = _impResolveClass(v);
+          // « 5e C » désigne la classe 5C qui existe déjà : elle n'est pas « à créer ».
+          if (rec.classeRaw && !rec.classeId) { const d = _classeDeLAn(_impClassIdFromLabel(rec.classeRaw), null); if (d) rec.classeId = _impResolveClass(d.nom) || d.id; }
+          if (rec.classeId && autreAn[rec.classeId]) rec.classeId = null;
           if (rec.classeRaw && !rec.classeId && createClasses) {
-            const nid = _impClassIdFromLabel(rec.classeRaw);
+            const nid = _classIdLibre(_impClassIdFromLabel(rec.classeRaw));
             if (nid) { rec.classeId = nid; rec.classeNew = true; newClasses[nid] = newClasses[nid] || rec.classeRaw; }
           }
           return;
@@ -16361,6 +16418,8 @@ function _impAnalyze(text, opts) {
       if (!parsed) { rec.ok = false; rec.warnings.push('nom ou prénom non reconnu (nom = tout en majuscules)'); }
       else Object.assign(rec, { nom: parsed.nom, prenom: parsed.prenom, groupe: parsed.groupe, classeId: parsed.classeId,
                                 civilite: parsed.civilite, tagAbbrs: parsed.tagAbbrs || [] });
+      if (rec.classeId) rec.classeId = _impResolveClass(S.classes[rec.classeId]?.nom) || rec.classeId;
+      if (rec.classeId && autreAn[rec.classeId]) { const c = S.classes[rec.classeId]; rec.classeRaw = c.nom; rec.classeId = _classIdLibre(_impClassIdFromLabel(c.nom)); rec.classeNew = true; newClasses[rec.classeId] = c.nom; }
     }
     if (rec.ok && (!rec.nom || !rec.prenom)) {
       rec.ok = false;
@@ -16381,6 +16440,14 @@ function _impAnalyze(text, opts) {
     }
     records.push(rec);
   });
+  // ⚠️ La classe du même nom est d'une année PASSÉE et le fichier n'est pas sa liste (moins de la moitié de ses élèves y sont) :
+  // c'est la nouvelle classe de l'année, à créer — jamais des élèves ajoutés à ceux de l'an dernier.
+  if (createClasses && !opts.autreAn) {
+    const an = _anneeNum(_defaultSchoolYear()), vise = {}, trop = {};
+    for (const r of records) if (r.classeId && !r.classeNew && S.classes[r.classeId] && r.nom) { const v = vise[r.classeId] = vise[r.classeId] || { n: 0, k: 0 }; v.n++; if (r.existingSid) v.k++; }
+    for (const [cid, v] of Object.entries(vise)) { const a = _anneeNum(S.classes[cid].annee); if (a !== null && a < an && v.k * 2 < v.n && S.classes[cid].eleves.length) trop[cid] = true; }
+    if (Object.keys(trop).length) return _impAnalyze(text, { ...opts, autreAn: trop });
+  }
   // Les élèves déjà là disent ce que veut dire un code inconnu : seconde lecture, avec les correspondances déduites.
   if (!opts.deduites) {
     const d = _optDeduire(records.filter(x => x.existingSid && S.eleves[x.existingSid]).map(x => ({ lus: x.lus, tags: S.eleves[x.existingSid].tags })));
@@ -16394,12 +16461,14 @@ function _impAnalyze(text, opts) {
 
 // ── État et rendu de la modale ────────────────────────────────────────────
 let _imp = { sig: '', mapping: null, header: null, codeMap: {}, timer: null, result: null };
+let _impDeFichier = false;   // le texte vient d'un fichier : il ne survit pas à la fermeture (une liste collée à la main, si)
 
 function openImportStudents() {
   // Pas de garde « Sélectionnez une classe » : au premier lancement il n'y a AUCUNE
   // classe, et c'est justement le fichier — colonne Classe — qui doit les créer.
   // Sans classe courante, les lignes sans classe sont rejetées et l'aperçu le dit.
   _imp = { sig: '', mapping: null, header: null, codeMap: {}, timer: null, result: null };
+  if (_impDeFichier) { document.getElementById('imp-txt').value = ''; _impDeFichier = false; }
   document.getElementById('imp-ou').innerHTML = _elevesSansListeHTML();
   openMod('mi');
   _impRefresh();
@@ -16562,6 +16631,12 @@ function _impRenderPreview(res, cls) {
   const btn = document.getElementById('imp-btn-go');
   if (!box) return;
   const recs = res.records;
+  const quoi = res.mode === 'table' ? _exportQuoi(res.rows[0]) : '';
+  if (quoi) {
+    box.innerHTML = `<div class="al al-w">⚠️ C'est ${_EXPORT_OU[quoi][0]} de Mon Bureau Numérique, pas une liste d'élèves : importez-le par <strong>${_EXPORT_OU[quoi][1]}</strong>.</div>`;
+    if (btn) { btn.disabled = true; btn.textContent = 'Importer'; }
+    return;
+  }
   if (!recs.length) {
     box.innerHTML = res.rows.length ? '<div class="tb-hint">Aucune ligne exploitable.</div>' : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Importer'; }
@@ -16578,11 +16653,12 @@ function _impRenderPreview(res, cls) {
   const has = fn => recs.some(fn);
   const showGrp = has(r => r.groupe), showCiv = has(r => r.civilite), showTags = has(r => r.tagAbbrs.length),
         showSt = has(r => Object.keys(r.statuses).length), showArr = has(r => r.arrivalDate),
-        showDep = has(r => r.departureDate), showRem = has(r => r.remarque);
+        showDep = has(r => r.departureDate), showRem = has(r => r.remarque), showNais = has(r => r.naissance),
+        showReg = has(r => r.regime || r.entree || r.sortie);
   const th = t => `<th style="padding:3px 6px;text-align:left;font-weight:600;white-space:nowrap">${t}</th>`;
   const td = (t, extra = '') => `<td style="padding:2px 6px;${extra}">${t}</td>`;
   const rowsHtml = shown.map(r => {
-    const clsName = r.targetClassId ? _escName(r.targetClassId) : '—';
+    const clsName = r.targetClassId ? _escName(_classeNomAn(r.targetClassId, res.newClasses?.[r.targetClassId])) : '—';
     const clsCell = r.classeRaw && !r.classeId
       ? `<span style="color:var(--warn-fg)" title="classe inconnue">${_escName(r.classeRaw)} → ${clsName}</span>`
       : (r.classeNew ? `<span style="color:var(--ok-fg)" title="classe créée à l'import">${clsName} ✚</span>` : clsName);
@@ -16600,6 +16676,8 @@ function _impRenderPreview(res, cls) {
       ${showCiv ? td(civ(r.civilite)) : ''}
       ${showTags ? td(_escName(r.tagAbbrs.join(' '))) : ''}
       ${showSt ? td(_escName(stLab(r.statuses))) : ''}
+      ${showNais ? td(_escName(r.naissance ? _fmtDateFr(r.naissance) : '')) : ''}
+      ${showReg ? td(_escName([r.regime, r.entree, r.sortie].filter(Boolean).join(' · '))) : ''}
       ${showArr ? td(_escName(_fmtDateFr(r.arrivalDate))) : ''}
       ${showDep ? td(_escName(_fmtDateFr(r.departureDate))) : ''}
       ${showRem ? td(`<span class="tb-hint" title="${_escAttr(r.remarque)}">${_escName(r.remarque.length > 30 ? r.remarque.slice(0, 30) + '…' : r.remarque)}</span>`) : ''}
@@ -16616,8 +16694,11 @@ function _impRenderPreview(res, cls) {
   const noCurHtml = !cls
     ? `<div class="tb-hint" style="margin:4px 0">ℹ️ Aucune classe sélectionnée : chaque élève ira dans la classe indiquée par la colonne <strong>Classe</strong>${Object.keys(res.newClasses || {}).length ? ' (créée si besoin)' : ''} ; les lignes sans classe sont ignorées.</div>`
     : '';
-  const perClassHtml = Object.entries(perClass).map(([id, n]) => `${n} dans ${_escName(id)}`).join(', ');
-  box.innerHTML = `${noCurHtml}
+  const perClassHtml = Object.entries(perClass).map(([id, n]) => `${n} dans ${_escName(_classeNomAn(id, res.newClasses?.[id]))}`).join(', ');
+  // Des élèves ajoutés à une classe d'une année passée : dit avant, en toutes lettres.
+  const an = _anneeNum(_defaultSchoolYear()), passees = Object.keys(perClass).filter(id => S.classes[id] && _anneeNum(S.classes[id].annee) !== null && _anneeNum(S.classes[id].annee) < an);
+  const passeHtml = passees.length ? `<div class="al al-w">⚠️ ${passees.map(id => `<strong>${_escName(S.classes[id].nom)}</strong> est une classe de ${_escName(S.classes[id].annee)}`).join(', ')} : ces élèves s'ajouteraient à ceux de cette année-là. Pour la classe de ${_escName(_defaultSchoolYear())}, créez-la d'abord dans 🏫 Classes…, puis choisissez-la en haut de l'écran.</div>` : '';
+  box.innerHTML = `${noCurHtml}${passeHtml}
     <div style="font-size:.88em;margin:6px 0 4px">
       <strong>${recs.length} ligne${recs.length > 1 ? 's' : ''}</strong> · <span style="color:var(--ok-fg)">✓ ${ok.length} à importer</span>${perClassHtml ? ` <span style="color:var(--pencil)">(${perClassHtml})</span>` : ''}
       ${ko.length ? ` · <span style="color:var(--danger-fg)">✗ ${ko.length} ignorée${ko.length > 1 ? 's' : ''}</span> <span style="color:var(--pencil);font-size:.9em">— ${reasonsHtml}</span>` : ''}
@@ -16625,13 +16706,13 @@ function _impRenderPreview(res, cls) {
     <div style="max-height:260px;overflow:auto;border:1px solid var(--rule-line);border-radius:3px;background:var(--paper)">
       <table style="width:100%;border-collapse:collapse;font-size:.86em">
         <thead style="position:sticky;top:0;background:var(--paper-warm);border-bottom:1px solid var(--rule-line)"><tr>
-          ${th('#')}${th('Nom')}${th('Prénom')}${th('Classe')}${showGrp ? th('Grp') : ''}${showCiv ? th('Civ.') : ''}${showTags ? th('Options') : ''}${showSt ? th('Aménag.') : ''}${showArr ? th('Arrivée') : ''}${showDep ? th('Départ') : ''}${showRem ? th('Remarque') : ''}${th('')}
+          ${th('#')}${th('Nom')}${th('Prénom')}${th('Classe')}${showGrp ? th('Grp') : ''}${showCiv ? th('Civ.') : ''}${showTags ? th('Options') : ''}${showSt ? th('Aménag.') : ''}${showNais ? th('Naissance') : ''}${showReg ? th('Régime') : ''}${showArr ? th('Arrivée') : ''}${showDep ? th('Départ') : ''}${showRem ? th('Remarque') : ''}${th('')}
         </tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>${more}
     </div>
     ${dupSkipped ? `<div class="tb-hint" style="margin-top:4px">${dupSkipped} élève${dupSkipped > 1 ? 's' : ''} déjà présent${dupSkipped > 1 ? 's' : ''} — décochez « Ignorer les élèves déjà présents » pour les réimporter quand même.</div>` : ''}
-    ${Object.keys(res.newClasses || {}).length ? `<div style="font-size:.84em;color:var(--ok-fg);margin-top:4px">✚ Classes à créer : ${Object.entries(res.newClasses).map(([id, lab]) => `<strong>${_escName(id)}</strong>${lab !== id ? ` <span style="color:var(--pencil)">(« ${_escName(lab)} »)</span>` : ''}`).join(', ')}</div>` : ''}`;
+    ${Object.keys(res.newClasses || {}).length ? `<div style="font-size:.84em;color:var(--ok-fg);margin-top:4px">✚ Classes à créer : ${Object.entries(res.newClasses).map(([id, lab]) => `<strong>${_escName(_classeNomAn(id, lab))}</strong>`).join(', ')}${Object.entries(res.newClasses).some(([id, lab]) => _classeNomAn(id, lab) !== lab) ? ' — la classe du même nom, d\'une autre année, n\'est pas touchée' : ''}</div>` : ''}`;
   if (btn) {
     // Tous déjà dans la classe : il reste parfois à compléter leurs fiches, ou une correspondance d'option à retenir.
     const comp = _impACompleter(res).length, ded = (res.codes || []).filter(c => c.deduite).length;
@@ -16647,6 +16728,11 @@ function _impRenderPreview(res, cls) {
 function _impFileSelected(input) {
   const file = input?.files?.[0];
   if (!file) return;
+  if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+    input.value = '';
+    return appAlert('Un PDF, pas une liste', 'Cette fenêtre lit une liste (.csv, .xlsx, .ods, .txt), pas un PDF. Le récapitulatif vie scolaire crée aussi les élèves : 📓 Observations ▸ 🏫 Vie scolaire. Les bulletins : 🗣 Avis des collègues ▸ 📄 Importer les bulletins.');
+  }
+  _impDeFichier = true;
   // Un tableur (.xlsx, .ods — l'export de MBN par exemple) : lu en lignes, collé en tabulations.
   if (/\.(xlsx|ods)$/i.test(file.name)) {
     _tableurLire(file).then(rows => {
@@ -16757,18 +16843,19 @@ function importStudents() {
   if (createdClasses.length) refreshSelector();
   // Aucune classe n'était sélectionnée (premier lancement) : on atterrit sur la
   // première classe servie, sinon l'onglet resterait vide alors que l'import a réussi.
-  if (!getCls()) {
+  // Même chose quand tout est allé dans une classe qu'on vient de créer (la rentrée) : on la montre.
+  if (!getCls() || (createdClasses.length && !counts[S.cur])) {
     const first = Object.keys(counts)[0];
     if (first && S.classes[first]) switchClass(first);
   }
   renderStudents();
   if (nComp) toast(`${nComp} élève${nComp > 1 ? 's' : ''} déjà présent${nComp > 1 ? 's' : ''} complété${nComp > 1 ? 's' : ''} (naissance, régime, sortie qui étaient vides).`);
-  const detail = Object.entries(counts).map(([id, c]) => `${c} dans ${id}`).join(', ');
+  const detail = Object.entries(counts).map(([id, c]) => `${c} dans ${_classeNomAn(id)}`).join(', ');
   const dit = deduites.map(c => `${_impDefaultCodeInterp(c.code).abbrs[0]} = ${c.deduite.tag.abbr}`).join(', ');
   if (!n) { if (dit) toast(`✓ ${nComp ? `${_pl(nComp, 'élève')} complété${nComp > 1 ? 's' : ''}, c` : 'C'}orrespondance retenue : ${dit}.`); return; }
   let msg = `${n} élève(s) importé(s) (${detail}).`;
   if (dit) msg += ` 🏷 Correspondance retenue : ${dit}.`;
-  if (createdClasses.length) msg += ` ✚ ${createdClasses.length} classe(s) créée(s) : ${createdClasses.join(', ')}`;
+  if (createdClasses.length) msg += ` ✚ ${createdClasses.length} classe(s) créée(s) : ${createdClasses.map(_classeNomAn).join(', ')}`;
   if (createdTags.length) {
     const uniq = [...new Set(createdTags)];
     msg += ` 🏷 ${uniq.length} nouvelle(s) option(s) : ${uniq.join(', ')}`;
@@ -16796,13 +16883,34 @@ function _pdcYear(v) {
 }
 // Trait d'union = espace, espaces multiples repliés : « Anne-Sophie » et « Anne Sophie » sont le même prénom
 // (même règle que `_moyNameKey`), sinon l'import crée un doublon.
-const _pdcNorm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s-]+/g, ' ').trim();
+const _pdcNorm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’‘ʼ´`]/g, "'").replace(/[\s-]+/g, ' ').trim();
 // Id local d'une classe du fichier : celui qu'`_createClassBare` lui donne (majuscules, sans blancs de bord).
 // ⚠️ Un id source en minuscules (« c_ab12 ») devient « C_AB12 » : les élèves doivent recevoir le MÊME id.
 // ⚠️ Entrées PROPRES seulement (`_pdcHas`) : un id source « toString » ou « valueOf » ne doit pas se lire comme
 // une classe ou un élève déjà connu (la propriété héritée d'Object.prototype), comme `getCls` / `_withStudent`.
 const _pdcHas = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const _pdcLocalCid = cid => _pdcHas(S.classes, cid) ? cid : String(cid || '').trim().toUpperCase();
+// Où va une classe du fichier : { lid, autre } — `autre` = la classe du même identifiant, d'une AUTRE année, qu'on ne touche pas.
+// Même année (ou année illisible) : une mise à jour. Autre année, mais au moins la moitié des élèves du fichier y sont : la même
+// classe, dont l'année n'a pas été changée dans l'une des deux applications.
+function _pdcCible(d, cid) {
+  const c = d.classes[cid], base = _pdcLocalCid(cid), annee = _pdcYear(c.année ?? c.annee), meme = _classeDeLAn(base, annee);
+  if (meme) return { lid: meme.id, autre: null };
+  const old = _pdcHas(S.classes, base) ? S.classes[base] : null;
+  if (!old) return { lid: base, autre: null };
+  const la = new Set((old.eleves || []).filter(s => S.eleves[s]).map(s => `${_pdcNorm(S.eleves[s].nom)}|${_pdcNorm(S.eleves[s].prenom)}`));
+  const src = (Array.isArray(c.eleves) ? c.eleves : []).map(s => _pdcHas(d.eleves, s) ? d.eleves[s] : null).filter(_isPlainObj);
+  const k = src.filter(e => la.has(`${_pdcNorm(e.nom)}|${_pdcNorm(e.prenom)}`)).length;
+  return k * 2 >= src.length || !la.size ? { lid: old.id, autre: null } : { lid: _classIdLibre(base, annee), autre: old };
+}
+// L'élève d'ici qui porte cet identifiant, s'il peut être le même : pas quand il est dans une classe d'une autre année (un
+// redoublant, ou l'ancien 5C passé en 4e) — l'import le SORTIRAIT de la classe de l'an passé.
+function _pdcEleve(sid, lid, annee) {
+  const s = _pdcHas(S.eleves, sid) ? S.eleves[sid] : null, c = s && _pdcHas(S.classes, s.classe_id) ? S.classes[s.classe_id] : null;
+  if (!s || !c || c.id === lid) return s;
+  const a = _anneeNum(c.annee), b = _anneeNum(_pdcHas(S.classes, lid) ? S.classes[lid].annee : annee);
+  return a !== null && b !== null && a !== b ? null : s;
+}
 
 // Analyse PURE du fichier : ce qu'il contient, classe par classe, et ce que l'import
 // ferait — reconnaissances par id, par nom+prénom, créations. Rien n'est écrit.
@@ -16821,11 +16929,11 @@ function _pdcAnalyze(d) {
     // pas des divisions : un PP n'en a pas.
     if (c.virtual) continue;
     const sids = (Array.isArray(c.eleves) ? c.eleves : []).filter(sid => _pdcHas(d.eleves, sid) && _isPlainObj(d.eleves[sid]));
-    const lid = _pdcLocalCid(cid);
+    const { lid, autre } = _pdcCible(d, cid), annee = _pdcYear(c.année ?? c.annee);
     let nbKnown = 0;
     for (const sid of sids) {
       const e = d.eleves[sid];
-      if (_pdcHas(S.eleves, sid) || bySig.has(`${lid}|${_pdcNorm(e.nom)}|${_pdcNorm(e.prenom)}`)) nbKnown++;
+      if (_pdcEleve(sid, lid, annee) || bySig.has(`${lid}|${_pdcNorm(e.nom)}|${_pdcNorm(e.prenom)}`)) nbKnown++;
     }
     // Ce que le fichier porte comme PLACEMENT pour cette classe. ⚠️ Compté ici pour être
     // affiché AVANT l'import : sans ce repère, un export fait dans Plan de classe sans
@@ -16839,7 +16947,7 @@ function _pdcAnalyze(d) {
       places += Object.values(srcRoom.seating).filter(sid => sids.includes(sid)).length;
       patterns += salle.patterns.length;
     }
-    classes.push({ id: cid, nom: String(c.nom || cid), annee: _pdcYear(c.année ?? c.annee),
+    classes.push({ id: cid, nom: String(c.nom || cid), annee, autre: autre ? String(autre.annee || '') : '',
                    nb: sids.length, deja: _pdcHas(S.classes, lid), nbKnown, nbNew: sids.length - nbKnown,
                    places, patterns });
   }
@@ -16875,7 +16983,7 @@ function _pdcSalle(src, id) {
 }
 
 function _pdcImport(d, classIds) {
-  const stats = { classes: 0, eleves: 0, maj: 0, tags: 0, salles: 0, places: 0, patterns: 0, gardes: 0 };
+  const stats = { classes: 0, eleves: 0, maj: 0, tags: 0, salles: 0, places: 0, patterns: 0, gardes: 0, lids: [] };
   const srcTags = _isPlainObj(d.tags) ? d.tags : {};
   const tagMap = Object.create(null);   // id source → id local (sans prototype : « constructor » n'est pas un id)
   const mapTag = tid => {
@@ -16898,9 +17006,10 @@ function _pdcImport(d, classIds) {
   for (const cid of classIds) {
     const c = _pdcHas(d.classes, cid) ? d.classes[cid] : null;
     if (!_isPlainObj(c) || c.virtual) continue;
-    const lid = _pdcLocalCid(cid);
+    const { lid } = _pdcCible(d, cid), annee = _pdcYear(c.année ?? c.annee);
+    stats.lids.push(lid);
     let cls = _pdcHas(S.classes, lid) ? S.classes[lid] : null;
-    if (!cls) { cls = _createClassBare(lid, c.nom, _pdcYear(c.année ?? c.annee)); if (!cls) continue; stats.classes++; }
+    if (!cls) { cls = _createClassBare(lid, c.nom, annee); if (!cls) continue; stats.classes++; }
     const idMap = new Map();   // id source → id local de l'élève (rapprochement par nom : ids différents)
     // Date du dernier import : la fiche s'en sert pour prévenir qu'un groupe, une option ou
     // un aménagement corrigé ICI sera remplacé au prochain import s'il ne l'est pas là-bas.
@@ -16908,10 +17017,10 @@ function _pdcImport(d, classIds) {
     for (const sid of (Array.isArray(c.eleves) ? c.eleves : [])) {
       const src = _pdcHas(d.eleves, sid) ? d.eleves[sid] : null;
       if (!_isPlainObj(src) || !String(src.nom || '').trim() || !String(src.prenom || '').trim()) continue;
-      const localId = _pdcHas(S.eleves, sid) ? sid : (bySig.get(`${lid}|${_pdcNorm(src.nom)}|${_pdcNorm(src.prenom)}`) || null);
+      const localId = _pdcEleve(sid, lid, annee) ? sid : (bySig.get(`${lid}|${_pdcNorm(src.nom)}|${_pdcNorm(src.prenom)}`) || null);
       let stu = localId && _pdcHas(S.eleves, localId) ? S.eleves[localId] : null;
-      if (stu) stats.maj++;
-      else { stu = { id: sid, classe_id: lid, tags: [] }; S.eleves[sid] = stu; stats.eleves++; }
+      const avant = stu ? JSON.stringify(stu) : '';
+      if (!stu) { const nid = _pdcHas(S.eleves, sid) ? uid('e') : sid; stu = { id: nid, classe_id: lid, tags: [] }; S.eleves[nid] = stu; stats.eleves++; }
       idMap.set(sid, stu.id);
       // Liste blanche — et rien d'autre.
       for (const k of _PDC_STU_FIELDS) {
@@ -16939,6 +17048,7 @@ function _pdcImport(d, classIds) {
         stu.classe_id = lid;
       }
       if (!cls.eleves.includes(stu.id)) cls.eleves.push(stu.id);
+      if (avant) { if (JSON.stringify(stu) !== avant) stats.maj++; else stats.pareils = (stats.pareils || 0) + 1; }
     }
 
     // ── Places et ordres de ramassage ──
@@ -17008,7 +17118,7 @@ function _pdcOpenChooser(d) {
         <input type="checkbox" data-cid="${_escAttr(c.id)}"${res.classes.length === 1 ? ' checked' : ''} onchange="_pdcUpdateBtn()">
         <span style="flex:1"><strong>${_escName(c.nom)}</strong> <span class="tb-hint" style="font-family:var(--font-mono)">${_escName(c.id)} · ${_escName(c.annee)}</span></span>
         <span class="tb-hint" style="text-align:right">${c.nb} élève${c.nb > 1 ? 's' : ''}${c.deja || c.nbKnown
-          ? ` — ${c.nbKnown} déjà connu${c.nbKnown > 1 ? 's' : ''}${c.nbNew ? `, ${c.nbNew} nouveau${c.nbNew > 1 ? 'x' : ''}` : ''}` : ''}${
+          ? ` — ${c.nbKnown} déjà connu${c.nbKnown > 1 ? 's' : ''}${c.nbNew ? `, ${c.nbNew} nouveau${c.nbNew > 1 ? 'x' : ''}` : ''}` : ''}${c.autre ? `<br>✚ une nouvelle classe : celle de ${_escName(c.autre)} n'est pas touchée` : ''}${
           c.places ? `<br>🪑 ${c.places} place${c.places > 1 ? 's' : ''}${c.patterns ? ` · ${c.patterns} ordre${c.patterns > 1 ? 's' : ''} de ramassage` : ''}`
                    : '<br><span title="Ce fichier ne porte aucun placement pour cette classe : le tri par place restera indisponible">🪑 aucun placement</span>'}</span>
       </label>`).join('');
@@ -17034,7 +17144,7 @@ async function _pdcConfirm() {
   pushUndo();
   const st = _pdcImport(_pdcData, ids);
   _pdcData = null;
-  if (!S.cur || !S.classes[S.cur]) S.cur = _pdcLocalCid(ids[0]);
+  if (!S.cur || !S.classes[S.cur] || (st.classes && !st.lids.includes(S.cur))) S.cur = st.lids[0];
   save();
   closeMod2('mpdc');
   refreshSelector();
@@ -17042,6 +17152,7 @@ async function _pdcConfirm() {
   if (at) renderTab(at.id.replace('tab-', ''));
   const parts = [`${st.eleves} élève${st.eleves > 1 ? 's' : ''} ajouté${st.eleves > 1 ? 's' : ''}`];
   if (st.maj) parts.push(`${st.maj} mis à jour`);
+  if (st.pareils) parts.push(`${_pl(st.pareils, 'élève')} sans changement`);
   if (st.classes) parts.push(`${st.classes} classe${st.classes > 1 ? 's' : ''} créée${st.classes > 1 ? 's' : ''}`);
   if (st.tags) parts.push(`${st.tags} option${st.tags > 1 ? 's' : ''}`);
   // ⚠️ Les places DOIVENT figurer au compte rendu : c'est souvent la seule raison du
@@ -17687,10 +17798,13 @@ function _relArmUndo() {
 function setCarnetShowGone(on) { _carnetShowGone = !!on; renderCarnets(); }
 
 // Période « courante » de la grille : celle du dernier relevé, sinon celle d'aujourd'hui.
+// ⚠️ Sauf quand la période suivante est BIEN entamée (six semaines) sans aucun relevé (audit du 2026-12-23) : en mars, Mi-S2 et
+// Conseil S2 n'existaient nulle part. Début février reste au premier semestre, comme arbitré.
+const PERIODE_ENTAMEE_J = 42;
 function _carnetCurrentPeriodIdx(cls) {
-  const dates = _relDates(cls.id);
-  const ref = dates.length ? dates[dates.length - 1] : _todayYmd();
-  const p = _periodOf(cls, ref);
+  const dates = _relDates(cls.id), auj = _todayYmd();
+  const p = _periodOf(cls, dates.length ? dates[dates.length - 1] : auj), t = _periodOf(cls, auj);
+  if (p && t && t.n > p.n && auj >= _ymdAdd(t.start, PERIODE_ENTAMEE_J)) return t.n - 1;
   return p ? p.n - 1 : 0;
 }
 
@@ -21788,6 +21902,13 @@ function _moyDateFromFilename(name) {
 // sauf les colonnes d'identité usuelles, écartées pour ne pas devenir des matières
 // peuplées de codes.
 const _MOY_IGNORE = /^(classe|div|division|groupe|groupes|rang|sexe|civilite|ne e le|nee le|ne le|date de naissance|naissance|ine|id|identifiant|absences?|retards?|appreciation.*)$/;
+// Un autre export de MBN reconnu à son en-tête : 'observations' | 'punitions' | 'moyennes' | ''. PUR.
+function _exportQuoi(tete) {
+  const n = (tete || []).map(h => _impNormHeader(String(h ?? ''))), a = re => n.some(h => re.test(h));
+  if (a(/^(eleve|eleves|nom prenom|nom et prenom|nom)$/) && a(/^(donnee le|date)/) && a(/^motif/)) return a(/^programmation|^realisation/) ? 'punitions' : 'observations';
+  return (tete || []).filter(h => /\((M\.|Mr|Mme|Mlle)\s/.test(String(h ?? ''))).length >= 3 ? 'moyennes' : '';
+}
+const _EXPORT_OU = { observations: ['l\'export des observations', '📓 Observations ▸ 🏫 Vie scolaire'], punitions: ['l\'export des punitions', '📓 Observations ▸ 🏫 Vie scolaire'], moyennes: ['l\'export des moyennes', '📈 Moyennes'] };
 function _moyColRole(header) {
   const h = _impNormHeader(header);
   if (!h) return 'ignore';
@@ -21812,6 +21933,8 @@ function _moyParse(text) {
   const sep = ['\t', ';', ','].map(s => [s, hl.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
   const head = _impSplitLine(hl, sep);
   if (head.length < 2) return { error: 'Une seule colonne lue : le séparateur n\'a pas été reconnu (point-virgule, tabulation ou virgule attendus).' };
+  const quoi = _exportQuoi(head);
+  if (quoi && quoi !== 'moyennes') return { error: `C'est ${_EXPORT_OU[quoi][0]}, pas celui des moyennes : importez-le par ${_EXPORT_OU[quoi][1]}.` };
   const cols = head.map((h, idx) => {
     const role = _moyColRole(h);
     if (role !== 'matiere') return { idx, role };
@@ -21845,6 +21968,7 @@ function _moyParse(text) {
                 notes, generale: iGen ? _moyParseCell(cells[iGen.idx]) : null });
   }
   if (!rows.length) return { error: 'Aucune ligne d\'élève sous l\'en-tête.' };
+  if (!rows.some(r => typeof r.generale === 'number' || Object.values(r.notes).some(v => typeof v === 'number'))) return { error: 'Aucune note dans ce tableau : est-ce bien l\'export des moyennes ? Rien n\'est importé, pour ne pas vider l\'affichage.' };
   return { sep, cols, rows, hasGenerale: !!iGen };
 }
 
@@ -27385,7 +27509,7 @@ function _trombiResolveClass(label) {
   const direct = _impResolveClass(label);
   if (direct) return direct;
   const k = _trombiClasseCle(label);
-  for (const c of Object.values(S.classes || {})) if (_trombiClasseCle(c.id) === k || _trombiClasseCle(c.nom) === k) return c.id;
+  for (const c of Object.values(S.classes || {})) if (_trombiClasseCle(c.id) === k || _trombiClasseCle(c.nom) === k) return _impResolveClass(c.nom) || c.id;   // deux 5C : celle de l'année
   return null;
 }
 
