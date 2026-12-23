@@ -160,8 +160,9 @@ test('Fiche : plus de « dossier complet » — ses éléments sont dans les car
 
 test('Fiche : les textes libres gardent leurs paragraphes (remarque, bilans, avis)', () => {
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'suivi pp.html'), 'utf8');
-  const r = /([^{}]+)\{\s*white-space:\s*pre-line;\s*\}/g;
-  const sel = [...css.matchAll(r)].map(m => m[1]).join(',');
+  // La règle d'abord, puis son sélecteur en remontant : partir du sélecteur relisait les polices en base64 à chaque caractère (86 s).
+  const sel = [...css.matchAll(/\{\s*white-space:\s*pre-line;\s*\}/g)]
+    .map(m => css.slice(Math.max(css.lastIndexOf('{', m.index - 1), css.lastIndexOf('}', m.index - 1)) + 1, m.index)).join(',');
   for (const c of ['.pf-p', '.pf-bil', '.pf-cr > span', '.pf-mx td']) assert.ok(sel.includes(c), c);
 });
 

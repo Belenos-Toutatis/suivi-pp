@@ -110,7 +110,7 @@ test('Observations MBN : à côté du carnet partout — grille, liste, carte de
     try { renderCarnets(); return z.innerHTML; } finally { document.getElementById = o; } })()`);
   assert.match(grille, /MBN S1/);
   assert.match(grille, /Carnet \+ MBN/);
-  assert.match(grille, /openObsMbnImport\(\)/);
+  assert.match(grille, /openRecapImport\(\)/);
   assert.ok(!grille.includes('<img src=x') && grille.includes('&lt;img'));
   // Carte de chaleur : le groupe juste après le carnet.
   assert.deepStrictEqual(evObj(`_chaleurGroupes(getCls(), []).map(g => g.key).slice(0, 3)`), ['carnet', 'mbn', 'obstot']);

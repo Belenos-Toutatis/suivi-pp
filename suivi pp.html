@@ -908,6 +908,10 @@ table.dt tbody tr.row-cur td { background: var(--paper-warm); }
 .rc-list { display: flex; flex-direction: column; gap: 3px; font-size: .88em; margin-top: 4px; }
 .rc-l { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .rc-l input { margin-top: 3px; flex: none; }
+.rc-ph { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 6px; }
+.rc-ph label { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; font-size: .82em; border: 1px solid var(--rule-line); border-radius: var(--radius-md); padding: 6px; background: var(--paper); cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.rc-ph label.off { border-style: dashed; } .rc-ph label.off img { opacity: .5; }
+.rc-ph img { width: 64px; height: 80px; object-fit: cover; border-radius: 4px; background: var(--paper-deep); }
 .rc-grid { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 10px; margin-top: 6px; align-items: center; }
 .struct-mots { display: flex; flex-wrap: wrap; gap: 4px; max-height: 150px; overflow-y: auto; }
 .struct-mots .tagpick { background: var(--paper-warm); font-weight: 500; }
@@ -980,6 +984,7 @@ table.dt tbody tr.row-cur td { background: var(--paper-warm); }
 .disc-det-b { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 4px 0 6px; }
 .disc-det-b label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--pencil); font-weight: 700; }
 .btn-lien { align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--ink-blue); text-decoration: underline; cursor: pointer; }
+.don-imp-t { font-weight: 600; margin: 10px 0 6px; } .don-imp-t:first-child { margin-top: 0; }
 .don-imps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 8px 14px; margin-bottom: 22px; max-width: 1000px; }
 .don-imp { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--rule-line); border-radius: var(--radius-md); padding: 8px 10px; background: var(--paper); min-width: 0; }
 .don-imp > div { min-width: 0; }
@@ -3150,7 +3155,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 <div id="mpdc" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:560px;width:100%">
     <h2>🪑 Depuis Plan de classe</h2>
-    <div class="tb-hint" style="margin-bottom:10px">On est professeur principal d'<strong>une</strong> classe : cochez celle(s) à reprendre. Sont lus l'identité, la civilité, le groupe, les options et les aménagements des élèves, ainsi que leurs <strong>places</strong> et les <strong>ordres de ramassage</strong> des salles — rien d'autre (ni notes, ni appels, ni tablettes). Un élève déjà présent est reconnu et mis à jour, sa remarque est conservée ; un placement déjà repris est <strong>remplacé</strong>, pas empilé.</div>
+    <div class="tb-hint" style="margin-bottom:10px">On est professeur principal d'<strong>une</strong> classe : cochez celle(s) à reprendre. Sont lus l'identité, la civilité, le groupe, les options et les aménagements des élèves, ainsi que leurs <strong>places</strong> et les <strong>ordres de ramassage</strong> des salles — rien d'autre (ni notes, ni appels, ni tablettes). Un élève déjà présent est reconnu et mis à jour, sa remarque est conservée ; un groupe, des options ou une date <strong>vides</strong> là-bas n'effacent pas ceux d'ici (les aménagements, eux, sont toujours ceux de Plan de classe) ; un placement déjà repris est <strong>remplacé</strong>, pas empilé.</div>
     <div id="mpdc-list"></div>
     <div class="ma">
       <button class="btn btn-g" onclick="closeMod2('mpdc')">Annuler</button>
@@ -3217,7 +3222,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 <!-- ═══════════════ OBSERVATIONS — import de l'export MBN (v1.46.0) ═══════════════ -->
 <div id="mobsmbn" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:780px;width:100%">
-    <h2>📥 Observations depuis Mon Bureau Numérique</h2>
+    <h2>📥 Vie scolaire (Mon Bureau Numérique) — observations</h2>
     <div id="mobsmbn-body"></div>
   </div>
 </div>
@@ -3225,7 +3230,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 <!-- ═══════════════ RÉCAPITULATIF VIE SCOLAIRE (MBN, PDF) — v1.58.0 ═══════════════ -->
 <div id="mrecap" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:860px;width:100%">
-    <h2>📥 Récapitulatif vie scolaire (Mon Bureau Numérique)</h2>
+    <h2>📥 Vie scolaire (Mon Bureau Numérique)</h2>
     <div id="mrecap-body"></div>
   </div>
 </div>
@@ -3907,8 +3912,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.99.1';
-const APP_BUILD_DATE = '2026-12-18T08:33:12Z';
+const APP_VERSION    = '1.100.0';
+const APP_BUILD_DATE = '2026-12-23T06:09:09Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -5354,9 +5359,9 @@ const DON_RUBS = [
   { k: 'ia', ic: '🤖', t: 'Intelligence artificielle', sous: 'activer ou désactiver les fonctions d\'IA ; la clé d\'API de ce poste, le modèle, et ce que chaque envoi a coûté',
     mots: 'desactiver activer masquer cacher ia intelligence artificielle claude anthropic api cle modele opus sonnet haiku fable cout credit envoi synthese jetons console' },
   { k: 'imports', ic: '📥', t: 'Importer · exporter', grp: 'Données', sous: 'faire entrer des données d\'ailleurs, les sortir, ou tout recommencer',
-    mots: 'import importer exporter export json sauvegarde complete pronote siecle mbn bureau numerique plan de classe moyennes photos trombinoscope recapitulatif observations regimes demo demonstration effacer decrire fichier recuperer dates bulletins bulletin appreciations' },
+    mots: 'import importer exporter export json sauvegarde complete pronote siecle mbn bureau numerique plan de classe moyennes photos trombinoscope recapitulatif observations regimes demo demonstration effacer decrire fichier outils vie scolaire absences retards punitions bulletins bulletin appreciations' },
   { k: 'sauvegarde', ic: '🔄', t: 'Sauvegarde et synchronisation', grp: 'Données', sous: 'le dossier synchronisé, ses versions et ses copies',
-    mots: 'sauvegarde synchronisation sync dossier nextcloud versions historique backups copies dernier fichier' },
+    mots: 'sauvegarde synchronisation sync dossier nextcloud versions historique backups copies dernier fichier recuperer dates naissances perdues' },
   { k: 'fichiers', ic: '📎', t: 'Fichiers joints et photos', grp: 'Données', sous: 'le dossier des PDF joints et des photos des élèves',
     mots: 'pdf pieces jointes fichiers photos dossier orphelins scan' },
   { k: 'memoire', ic: '💾', t: 'Mémoire et contenu', grp: 'Données', sous: 'ce que l\'app occupe dans ce navigateur',
@@ -5417,7 +5422,7 @@ function _donChip(k) {
       const m = _iaJournalMois(_iaJournal());
       return _iaCle() ? { txt: m.n ? `${_iaDollars(m.cout)} ce mois` : 'clé ✓', cl: 'ok', titre: 'Une clé d\'API sur ce poste ; ce que les envois ont coûté ce mois-ci' }
         : { txt: 'sans clé', titre: 'Facultatif : sans clé, les fenêtres 🤖 copient le texte au lieu de l\'envoyer' }; }
-    case 'imports': return { txt: '12 imports' };
+    case 'imports': return { txt: '7 imports' };
     case 'sauvegarde': {
       if (!dirHandle) return { txt: 'aucun dossier', cl: 'warn', titre: 'Sans dossier, pas de sauvegarde automatique' };
       if (!autoSyncEnabled) return { txt: 'désactivée', cl: 'warn', titre: 'La sauvegarde automatique est coupée' };
@@ -5468,7 +5473,7 @@ function _donRubHTML(k) {
       </div>`;
       return sec('Classes', `<div class="don-ligne">${cls ? `Classe affichée : <strong>${_escName(cls.nom)}</strong> · ${_escName(cls.annee || '')} · ${_pl((cls.eleves || []).length, 'élève')}` : '<span class="tb-hint">Aucune classe : importez des élèves, ou créez-en une.</span>'}
           <button class="btn btn-g btn-sm" onclick="openClassesModal()">🏫 Gérer les classes…</button></div>`, `<span class="tb-hint">${_pl(Object.keys(S.classes || {}).length, 'classe')} · une par année, choisie en tête de page</span>`)
-        + sec('🏷 Options suivies', `<div class="pref-help" style="margin-bottom:8px">Les codes de groupes de Pronote (<code>LATIN</code>, <code>BIL</code>, <code>DNL</code>…), matière des choix d'orientation. ${_pdcOrigine(cls) ? '🪑 <strong>Un import depuis <em>Plan de classe</em> réécrit les options de chaque élève</strong> (le catalogue, lui, n\'est que complété) : une option cochée ici à la main est à cocher aussi là-bas.' : 'Un import (Pronote ou Plan de classe) peut en ajouter, il ne renomme ni ne supprime les vôtres.'}</div>
+        + sec('🏷 Options suivies', `<div class="pref-help" style="margin-bottom:8px">Les codes de groupes de Pronote (<code>LATIN</code>, <code>BIL</code>, <code>DNL</code>…), matière des choix d'orientation. ${_pdcOrigine(cls) ? '🪑 <strong>Un import depuis <em>Plan de classe</em> remplace les options d\'un élève qui en a là-bas</strong> (le catalogue, lui, n\'est que complété) : une option cochée ici à la main est à cocher aussi là-bas. Un élève sans option là-bas garde les siennes ; une option retirée là-bas jusqu\'à la dernière est donc à retirer ici.' : 'Un import (Pronote ou Plan de classe) peut en ajouter, il ne renomme ni ne supprime les vôtres.'}</div>
           <div style="max-width:760px">${_tagsTableHTML()}${_tagsFormHTML('dtags')}</div>`)
         + sec('🍽 Régimes', regimes);
     }
@@ -5523,23 +5528,22 @@ function _donRubHTML(k) {
     case 'imports': {
       const imp = (ic, quoi, format, ou, btn) => `<div class="don-imp"><div><strong>${ic} ${quoi}</strong><div class="tb-hint">${format}${ou ? ` · aussi ${ou}` : ''}</div></div>${btn}</div>`;
       const b = (onclick, label) => `<button class="btn btn-g btn-sm" onclick="${onclick}">${label}</button>`;
-      return sec('Exporter', `<div class="don-ligne"><button class="btn btn-p" onclick="exportJSON()" title="Télécharger un fichier JSON contenant TOUTES vos données. Sauvegarde manuelle ou transfert vers une autre machine.">⬇ Exporter (.json)</button><span class="tb-hint">toutes les données, dans un fichier : sauvegarde à la main, ou passage à un autre poste</span></div>
+      return sec('Sauvegarder · exporter', `<div class="don-ligne"><button class="btn btn-p" onclick="exportJSON()" title="Télécharger un fichier JSON contenant TOUTES vos données. Sauvegarde manuelle ou transfert vers une autre machine.">⬇ Exporter (.json)</button><span class="tb-hint">toutes les données, dans un fichier : sauvegarde à la main, ou passage à un autre poste</span></div>
+          <div class="don-ligne"><button class="btn btn-g" onclick="document.getElementById('imp-file').click()">⬆ Reprendre une sauvegarde (.json)…</button><span class="tb-hint">un fichier exporté par l'app : REMPLACE tout, après confirmation (Ctrl+Z annule)</span></div>
           <div class="don-ligne"><button class="btn btn-g" onclick="suivisTelechargerAutonome()" title="L'application des fiches de suivi en un seul fichier .html, VIERGE (aucun élève, aucune donnée), qui s'enregistre dans sa propre page. Elle sait importer une classe d'un tableur ou d'une sauvegarde de Plan de classe.">📋 Télécharger la fiche de suivi autonome</button><span class="tb-hint">pour un collègue : les fiches de suivi seules, vierges</span></div>
           <div class="don-ligne"><button class="btn btn-g" onclick="openMbnConseil()" title="Les bilans du conseil deviennent les appréciations générales du conseil de classe de Mon Bureau Numérique, par un favori lancé dans votre session MBN">🏫 Appréciations vers MBN…</button><span class="tb-hint">le bilan du conseil de chaque élève, dans le conseil de classe de MBN</span></div>`)
-        + sec('Importer', `<div class="don-imps">
+        + sec('Importer', `<div class="don-imp-t">La classe</div><div class="don-imps">
       ${imp('👥', 'Élèves', 'liste Pronote, SIECLE ou tableur (.csv, .xlsx, .ods, ou collée)', 'dans Élèves ▸ Importer', b('openImportStudents()', '📥 Importer…'))}
-      ${imp('🪑', 'Depuis Plan de classe', 'plan-classe-*.json : élèves, groupes, options, places, ordres de ramassage', '', b("document.getElementById('imp-file-pdc').click()", '📥 Importer…'))}
-      ${imp('🍽', 'Régimes (Mon Bureau Numérique)', 'export « régimes de sortie » (.xlsx) : demi-pension, entrée, sortie', 'dans Élèves ▸ 🍽 Régimes', b('openMbnImport()', '📥 Importer…'))}
-      ${imp('📓', 'Observations (Mon Bureau Numérique)', 'export des observations (.xlsx)', 'dans Observations', b('openObsMbnImport()', '📥 Importer…'))}
-      ${imp('📄', 'Récapitulatif vie scolaire (Mon Bureau Numérique)', 'le PDF de la classe : observations, punitions, absences et retards, naissance, régimes, groupes', 'dans Observations ▸ Observations MBN', b('openRecapImport()', '📥 Importer…'))}
-      ${imp('📷', 'Photos (Mon Bureau Numérique)', 'le trombinoscope de la classe (.pdf), lu dans le navigateur', 'une à la fois dans la fiche', b('openTrombiImport()', '📥 Importer…'))}
-      ${imp('📈', 'Moyennes (bureau numérique)', 'export des moyennes (.csv)', 'dans Moyennes', b('openMoyImport()', '📥 Importer…'))}
-      ${imp('📄', 'Bulletins (Mon Bureau Numérique)', 'le PDF des bulletins de la classe : les appréciations des professeurs deviennent des avis des collègues', 'dans Avis des collègues', b('openBullImport()', '📥 Importer…'))}
-      ${imp('🗣', 'Avis des collègues', 'la feuille .ods du Nuage, relue', 'dans Avis des collègues', b('openAvis()', 'Ouvrir l\'onglet'))}
-      ${imp('⬆', 'Sauvegarde complète', 'fichier .json exporté par l\'app : REMPLACE tout après confirmation (Ctrl+Z annule)', '', b("document.getElementById('imp-file').click()", '📥 Importer…'))}
-      ${imp('🔍', 'Décrire un fichier sans ses données', 'un PDF ou un tableau collé : la mise en page reste, les lettres deviennent X et les chiffres 9 — pour faire connaître un format sans le montrer', '', b('openStructure()', '🔍 Ouvrir…'))}
-      ${imp('🩹', 'Récupérer des dates', 'une ancienne sauvegarde .json : remplit seulement les naissances, arrivées, départs et civilités vides', '', b("document.getElementById('imp-file-recup').click()", '📥 Importer…'))}
-    </div>`)
+      ${imp('🪑', 'Plan de classe', 'plan-classe-*.json : élèves, groupes, options, aménagements, places, ordres de ramassage', '', b("document.getElementById('imp-file-pdc').click()", '📥 Importer…'))}
+      ${imp('🍽', 'Régimes', 'export « régimes de sortie » de MBN (.xlsx) : demi-pension et ses jours, entrée, sortie', 'dans Élèves ▸ 🍽 Régimes', b('openMbnImport()', '📥 Importer…'))}
+      ${imp('📷', 'Photos', 'le trombinoscope de MBN (.pdf) ; elles sont aussi dans le récapitulatif vie scolaire', 'dans la fiche, une à la fois', b('openTrombiImport()', '📥 Importer…'))}
+    </div><div class="don-imp-t">La vie scolaire</div><div class="don-imps">
+      ${imp('🏫', 'Vie scolaire', 'le récapitulatif de MBN (.pdf) : observations, punitions, absences, retards, photos, identité, options, régimes — ou l\'export des observations (.xlsx)', 'dans Observations', b('openRecapImport()', '📥 Importer…'))}
+    </div><div class="don-imp-t">Les résultats</div><div class="don-imps">
+      ${imp('📈', 'Moyennes', 'export des moyennes de MBN (.csv)', 'dans Moyennes', b('openMoyImport()', '📥 Importer…'))}
+      ${imp('📄', 'Bulletins', 'le PDF des bulletins de MBN : les appréciations des professeurs deviennent des avis des collègues', 'dans Avis des collègues', b('openBullImport()', '📥 Importer…'))}
+    </div><p class="tb-hint" style="margin:0">MBN = Mon Bureau Numérique.</p>`)
+        + sec('Outils', `<div class="don-ligne"><button class="btn btn-g" onclick="openStructure()">🔍 Décrire un fichier sans ses données…</button><span class="tb-hint">un PDF ou un tableau collé : la mise en page reste, les lettres deviennent X et les chiffres 9 — pour faire connaître un format sans le montrer</span></div>`)
         + sec('Recommencer', `<div class="don-ligne"><button class="btn btn-g" onclick="loadDemoOnDemand()" title="Remplacer les données par une classe fictive complète, pour essayer l'application sans risque. Récupérable par Ctrl+Z.">🧪 Données de démo</button>
           <button class="btn btn-d" onclick="resetEverything()" title="Effacer classes, élèves, relevés, documents et élections. Récupérable par Ctrl+Z.">🗑 Tout effacer</button><span class="tb-hint">l'un et l'autre remplacent tout, après confirmation ; Ctrl+Z les défait</span></div>`);
     }
@@ -5553,6 +5557,9 @@ function _donRubHTML(k) {
       <div><button class="btn ${autoSyncEnabled ? 'btn-s' : 'btn-g'} btn-sm" onclick="toggleAutoSync()">${autoSyncEnabled ? '🔄 Activée — clic pour couper' : '🔄 Désactivée — clic pour activer'}</button></div>
       <label>Backups</label>
       <div><button class="btn btn-g btn-sm" onclick="openBackupSettings()">⚙ ${_escName(_currentBackupStrategy().label)}</button></div>
+      <label>Dates perdues</label>
+      <div><button class="btn btn-g btn-sm" onclick="document.getElementById('imp-file-recup').click()">🩹 Récupérer des dates…</button></div>
+      <div class="pref-help">Relit une ancienne sauvegarde (.json) et remplit seulement les naissances, arrivées, départs et civilités <strong>vides</strong> aujourd'hui ; rien d'autre ne change.</div>
     </div>`;
     case 'fichiers': return `<div class="prefs" style="grid-template-columns:max-content 1fr">
       <label>Dossier des PDF</label>
@@ -7364,23 +7371,36 @@ const _obsMbnCle = e => [e.date, e.heure || '', e.type, e.motif, e.par, e.info].
 // sont les observations de l'app, d'un élève de la classe, DANS les dates couvertes par
 // l'export, qui n'y figurent plus. Comptage en multiensemble : deux observations identiques
 // à la même minute restent deux. PUR.
+// ⚠️ Une observation venue du récapitulatif PDF n'a NI heure NI texte (v1.100.0) : l'export la reconnaît à sa date et à son
+// motif (le même demandeur d'abord) et la COMPLÈTE (`completes`), au lieu de l'ajouter une seconde fois.
 function _obsMbnBilan(cls, lignes) {
   const L = lignes.filter(l => l.sid && S.eleves[l.sid]);
   const dates = lignes.map(l => l.date).sort();
   const debut = dates[0] || null, fin = dates[dates.length - 1] || null;
-  const nouveaux = [], retirables = [];
+  const nouveaux = [], retirables = [], completes = [];
   let connus = 0;
   for (const sid of cls.eleves) {
     const app = _obsMbnOf(sid), dispo = new Map();
     for (const e of app) { const k = _obsMbnCle(e); dispo.set(k, [...(dispo.get(k) || []), e]); }
-    for (const l of L.filter(x => x.sid === sid)) {
-      const k = _obsMbnCle(l), pile = dispo.get(k);
-      if (pile && pile.length) { pile.shift(); connus++; }
-      else nouveaux.push({ sid, ev: { date: l.date, heure: l.heure, type: l.type, motif: l.motif, par: l.par, info: l.info } });
-    }
-    if (debut) for (const pile of dispo.values()) for (const e of pile) if (e.date >= debut && e.date <= fin) retirables.push({ sid, ev: e });
+    let reste = L.filter(x => x.sid === sid).filter(l => {
+      const pile = dispo.get(_obsMbnCle(l));
+      if (pile && pile.length) { pile.shift(); connus++; return false; }
+      return true;
+    });
+    const n = x => _impNormHeader(String(x || ''));
+    let pauvres = [...dispo.values()].flat().filter(e => !e.heure && !e.info);
+    const pris = new Set();
+    for (const memePar of [true, false]) reste = reste.filter(l => {
+      const e = pauvres.find(x => !pris.has(x) && x.date === l.date && n(x.motif) === n(l.motif) && (!memePar || n(x.par) === n(l.par)));
+      if (!e) return true;
+      pris.add(e); connus++;
+      completes.push({ sid, id: e.id, avant: e, apres: { heure: l.heure, type: l.type, par: l.par, info: l.info } });
+      return false;
+    });
+    for (const l of reste) nouveaux.push({ sid, ev: { date: l.date, heure: l.heure, type: l.type, motif: l.motif, par: l.par, info: l.info } });
+    if (debut) for (const pile of dispo.values()) for (const e of pile) if (!pris.has(e) && e.date >= debut && e.date <= fin) retirables.push({ sid, ev: e });
   }
-  return { nouveaux, connus, retirables, debut, fin };
+  return { nouveaux, connus, completes, retirables, debut, fin };
 }
 // Sans pushUndo ni save : l'appelant s'en charge. `retirer` = ids d'observations à ôter.
 // Retirer UNE observation MBN à la main (v1.47.1, audit C7 — une observation importée par
@@ -7402,8 +7422,9 @@ function obsMbnRemoveUI(sid, id) {
   if (document.querySelector('.tab.on')?.id === 'tab-carnets') renderCarnets();
   toast('Observation MBN retirée — Ctrl+Z la rend. Un nouvel import la reproposera si elle est toujours dans MBN.');
 }
-function _obsMbnAppliquer(nouveaux, retirer) {
+function _obsMbnAppliquer(nouveaux, retirer, completes) {
   const ote = new Set(retirer || []);
+  for (const c of completes || []) { const e = (S.eleves[c.sid]?.obsMbn || []).find(x => x?.id === c.id); if (e) for (const [k, v] of Object.entries(c.apres)) if (v) e[k] = v; }
   if (ote.size) for (const s of Object.values(S.eleves)) if (Array.isArray(s.obsMbn)) s.obsMbn = s.obsMbn.filter(e => !ote.has(e?.id));
   for (const { sid, ev } of nouveaux) {
     const s = S.eleves[sid];
@@ -7413,19 +7434,25 @@ function _obsMbnAppliquer(nouveaux, retirer) {
   }
 }
 let _obsMbnImp = null;   // { fichier, lignes, manuel: { nom: sid|'' }, retirer: Set(id), illisibles } — la séance d'import
-function openObsMbnImport() {
-  if (!getCls()) return toast('⚠️ Sélectionnez d\'abord une classe.', 'warn');
-  _obsMbnImp = null;
-  _obsMbnRender();
-  openMod('mobsmbn');
-}
-async function obsMbnFichierUI(input) {
+// 🏫 Vie scolaire (v1.100.0) : UNE entrée pour les deux fichiers de MBN — le récapitulatif (PDF) et l'export des
+// observations (tableur). Le contenu du fichier décide de la fenêtre de revue : `mrecap` ou `mobsmbn`.
+const _VIE_CHOIX = (classe, texte) => `<label class="btn ${classe}" style="cursor:pointer">📂 ${texte} <input type="file" accept="application/pdf,.pdf,.xlsx,.ods,.csv,.tsv,.txt" style="display:none" onchange="vieScolaireFichierUI(this)"></label>`;
+async function vieScolaireFichierUI(input) {
   const f = input?.files?.[0];
   if (!f) return;
   input.value = '';
+  let pdf = /\.pdf$/i.test(f.name);
+  try { if (!pdf) pdf = _pdfLatin1(new Uint8Array(await f.slice(0, 1024).arrayBuffer())).includes('%PDF-'); } catch (_) {}
+  const [voulue, autre] = pdf ? ['mrecap', 'mobsmbn'] : ['mobsmbn', 'mrecap'];
+  if (document.getElementById(autre)?.classList.contains('on')) closeMod2(autre);
+  const ouvrir = !document.getElementById(voulue)?.classList.contains('on');
+  if (pdf) { if (ouvrir) openRecapImport(); await recapFichier(f); }
+  else { _obsMbnImp = null; if (ouvrir) { _obsMbnRender(); openMod('mobsmbn'); } await obsMbnFichier(f); }
+}
+async function obsMbnFichier(f) {
   try {
-    const lu = _obsMbnLire(await _tableurLire(f));
-    if (!lu.ok) { _obsMbnImp = { fichier: f.name, err: lu.err }; return _obsMbnRender(); }
+    const rows = await _tableurLire(f), lu = _obsMbnLire(rows);
+    if (!lu.ok) { _obsMbnImp = { fichier: f.name, err: _mbnLire(rows).ok ? 'C\'est l\'export des régimes, pas celui des observations : importez-le par 💾 Données ▸ Importer ▸ 🍽 Régimes.' : lu.err }; return _obsMbnRender(); }
     _obsMbnImp = { fichier: f.name, lignes: _mbnRapprocher(getCls(), lu.lignes), manuel: {}, retirer: new Set(), illisibles: lu.illisibles };
   } catch (e) { _obsMbnImp = { fichier: f.name, err: 'Lecture impossible : ' + (e && e.message || e) }; }
   _obsMbnRender();
@@ -7438,9 +7465,8 @@ function _obsMbnRender() {
   const cls = getCls();
   if (!box || !cls) return;
   const I = _obsMbnImp;
-  const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir l'export MBN… <input type="file" accept=".xlsx,.ods,.csv,.tsv,.txt" style="display:none" onchange="obsMbnFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, l'export des <strong>observations</strong> de la classe (.xlsx) : élève, type, motif, demandeur, date. Elles sont gardées <strong>à part</strong> du relevé du carnet, et comptées à côté de lui. Réimporter le même export n'ajoute que les nouvelles.</div>
-    <div class="al al-i" style="margin-bottom:10px">Sans accès à cet export ? Le <strong>récapitulatif vie scolaire</strong> de la classe (PDF) porte aussi les observations — et les punitions, les absences et les retards. <button class="btn btn-g btn-sm" onclick="closeMod2('mobsmbn');openRecapImport()">📄 Importer le récapitulatif PDF…</button></div>`;
+  const choix = _VIE_CHOIX('btn-p', 'Choisir le fichier…');
+  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, l'export des <strong>observations</strong> de la classe (.xlsx) : élève, type, motif, demandeur, date. Elles sont gardées <strong>à part</strong> du relevé du carnet, et comptées à côté de lui. Réimporter le même export n'ajoute que les nouvelles ; une observation déjà lue dans le récapitulatif PDF est reconnue, et complétée (heure, commentaire).</div>`;
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mobsmbn')">Fermer</button></div>`;
   if (!I) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (I.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(I.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
@@ -7452,7 +7478,7 @@ function _obsMbnRender() {
   for (const x of bil.nouveaux) parEleve.set(x.sid, [...(parEleve.get(x.sid) || []), x.ev]);
   const table = bil.nouveaux.length ? `<div class="rel-wrap" style="max-height:38vh;overflow:auto"><table class="dt"><thead><tr><th>Élève</th><th>Nouvelles</th><th>Détail</th></tr></thead><tbody>${
     [...parEleve.entries()].sort((a, b) => nom(a[0]).localeCompare(nom(b[0]), 'fr')).map(([sid, evs]) => `<tr><td>${_escName(nom(sid))}</td><td style="text-align:center"><strong>${evs.length}</strong></td><td class="tb-hint">${evs.map(e => _escName(_obsMbnTexte(e))).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`
-    : '<div class="al">✓ Aucune observation nouvelle : l\'app a déjà tout ce que contient l\'export.</div>';
+    : bil.completes.length ? '' : '<div class="al">✓ Aucune observation nouvelle : l\'app a déjà tout ce que contient l\'export.</div>';
   const sans = [...new Map(L.filter(l => !l.sid).map(l => [l.nom, l])).values()];
   const opts = l => `<option value="">— ignorer —</option>${cls.eleves.map(id => S.eleves[id]).filter(Boolean).map(s => `<option value="${_escAttr(s.id)}"${l.sid === s.id ? ' selected' : ''}>${_escName(s.nom + ' ' + s.prenom)}</option>`).join('')}`;
   const nb = n => L.filter(l => l.nom === n).length;
@@ -7461,27 +7487,29 @@ function _obsMbnRender() {
   const ret = bil.retirables.length ? `<div class="al" style="margin-top:8px"><strong>${pl(bil.retirables.length, 'observation')} de l'app ne ${bil.retirables.length > 1 ? 'figurent' : 'figure'} plus dans l'export</strong> (entre le ${_escName(_fmtDateFr(bil.debut))} et le ${_escName(_fmtDateFr(bil.fin))}) — effacée${bil.retirables.length > 1 ? 's' : ''} dans MBN ? Rien n'est retiré sans être coché :
       <div style="display:flex;flex-direction:column;gap:3px;margin-top:6px">${bil.retirables.map(x => `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox"${I.retirer.has(x.ev.id) ? ' checked' : ''} onchange="obsMbnRetirerUI('${_escJsAttr(x.ev.id)}', this.checked)"> <span>${_escName(nom(x.sid))} · ${_escName(_obsMbnTexte(x.ev))}</span></label>`).join('')}</div></div>` : '';
   const nRet = bil.retirables.filter(x => I.retirer.has(x.ev.id)).length;
-  const n = bil.nouveaux.length + nRet;
+  const nC = bil.completes.length, n = bil.nouveaux.length + nRet + nC;
+  const comp = nC ? `<div class="al" style="margin-top:8px"><strong>${pl(nC, 'observation')}</strong> déjà lue${nC > 1 ? 's' : ''} dans le récapitulatif PDF ${nC > 1 ? 'reçoivent' : 'reçoit'} l'heure et le commentaire de l'export.</div>` : '';
   box.innerHTML = intro + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(I.fichier)} · ${pl(L.length, 'observation')}${bil.debut ? ` du ${_escName(_fmtDateFr(bil.debut))} au ${_escName(_fmtDateFr(bil.fin))}` : ''} · ${bil.connus} déjà dans l'app · <strong>${pl(bil.nouveaux.length, 'nouvelle')}</strong></div>
     ${I.illisibles?.length ? `<div class="al al-w">⚠️ ${pl(I.illisibles.length, 'ligne')} sans date lisible, écartée${I.illisibles.length > 1 ? 's' : ''} (ligne${I.illisibles.length > 1 ? 's' : ''} ${I.illisibles.join(', ')}).</div>` : ''}
-    ${table}${rat}${ret}
-    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${choix.replace('btn-p', 'btn-g').replace('Choisir l\'export MBN…', 'Un autre fichier…')}</span>
+    ${table}${comp}${rat}${ret}
+    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Un autre fichier…')}</span>
       <button class="btn btn-g" onclick="closeMod2('mobsmbn')">Annuler</button>
-      <button class="btn btn-p" onclick="obsMbnAppliquerUI()"${n ? '' : ' disabled'}>✓ ${bil.nouveaux.length ? `Ajouter ${pl(bil.nouveaux.length, 'observation')}` : ''}${bil.nouveaux.length && nRet ? ' · ' : ''}${nRet ? `retirer ${nRet}` : ''}${n ? '' : 'Rien à faire'}</button></div>`;
+      <button class="btn btn-p" onclick="obsMbnAppliquerUI()"${n ? '' : ' disabled'}>✓ ${[bil.nouveaux.length && `Ajouter ${pl(bil.nouveaux.length, 'observation')}`, nC && `compléter ${pl(nC, 'observation')}`, nRet && `retirer ${pl(nRet, 'observation')}`].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase()) || 'Rien à faire'}</button></div>`;
 }
 function obsMbnAppliquerUI() {
   const cls = getCls();
   if (!_obsMbnImp || !_obsMbnImp.lignes || !cls) return;
   const bil = _obsMbnBilan(cls, _obsMbnLignes());
   const ret = bil.retirables.map(x => x.ev.id).filter(id => _obsMbnImp.retirer.has(id));
-  if (!bil.nouveaux.length && !ret.length) return;
+  if (!bil.nouveaux.length && !ret.length && !bil.completes.length) return;
   pushUndo();
-  _obsMbnAppliquer(bil.nouveaux, ret);
+  _obsMbnAppliquer(bil.nouveaux, ret, bil.completes);
   save();
   closeMod2('mobsmbn');
   renderCarnets();
   if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
-  toast(`✓ ${bil.nouveaux.length} observation${bil.nouveaux.length > 1 ? 's' : ''} MBN ajoutée${bil.nouveaux.length > 1 ? 's' : ''}${ret.length ? `, ${ret.length} retirée${ret.length > 1 ? 's' : ''}` : ''} — Ctrl+Z pour annuler.`);
+  const dit = (n, mot) => n ? `${n} ${mot}${n > 1 ? 's' : ''}` : '';
+  toast(`✓ Observations MBN : ${[dit(bil.nouveaux.length, 'ajoutée'), dit(bil.completes.length, 'complétée'), dit(ret.length, 'retirée')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
 }
 
 // ══ Le RÉCAPITULATIF VIE SCOLAIRE de MBN, en PDF (v1.58.0) ══
@@ -7572,6 +7600,7 @@ function _recapLire(pages) {
     if (tete && cur && _moyNameKey(nomTete) === _moyNameKey(cur.nom) && !(cur.naissance && naissTete && cur.naissance !== naissTete)) saute = true;
     else if (tete) {
       cur = { nom: nomTete, page: pi + 1, naissance: null, classe: '', groupes: [], regime: '', sortie: '', sections: [] };
+      if (p.photos?.length) cur.photos = p.photos;
       eleves.push(cur); sect = null;
     }
     if (!cur) return;
@@ -7604,6 +7633,7 @@ function _recapLire(pages) {
   const out = eleves.map(el => {
     const r = { nom: el.nom, page: el.page, naissance: el.naissance, classe: el.classe, groupes: el.groupes, regime: el.regime, sortie: el.sortie,
       observations: [], punitions: [], absences: [], illisibles: 0 };
+    if (el.photos) r.photos = el.photos;
     for (const s of el.sections) {
       if (s.kind === 'dispenses') continue;
       const paquets = [];
@@ -7705,8 +7735,42 @@ function _recapIncident(x) {
 }
 // ⚠️ Le rattachement manuel est indexé par la PAGE (la ligne lue), jamais par le nom : deux homonymes du
 // PDF reçoivent chacun leur élève.
+// `manuel[page]` = un id d'élève, '' (ignorer) ou '+' (l'AJOUTER à la classe, v1.100.0) : la ligne porte alors un id
+// provisoire « +page », que `_recapAppliquer` remplace par celui de l'élève créé.
 function _recapRattache(cls, lu, manuel) {
-  return _mbnRapprocher(cls, lu.eleves).map(l => manuel && manuel[l.page] !== undefined ? { ...l, sid: manuel[l.page] || null } : l);
+  return _mbnRapprocher(cls, lu.eleves).map(l => {
+    const m = manuel ? manuel[l.page] : undefined;
+    if (m === undefined) return l;
+    return m === '+' ? { ...l, sid: '+' + l.page, nouveau: true } : { ...l, sid: m || null };
+  });
+}
+// « Jean-Marc DE LA TOUR » → { prenom, nom } : le récapitulatif écrit le prénom D'ABORD, le nom en capitales à la fin. PUR.
+function _recapNom(txt) {
+  const t = String(txt || '').trim().split(/\s+/).filter(Boolean), maj = x => /\p{L}/u.test(x) && x === x.toLocaleUpperCase('fr');
+  let k = t.length;
+  while (k > 1 && maj(t[k - 1])) k--;
+  if (k === t.length && k > 1) k--;   // aucun mot en capitales à la fin : le dernier fait le nom
+  return { prenom: t.slice(0, k).join(' '), nom: t.slice(k).join(' ') };
+}
+// Les élèves de la classe au nom PROCHE (un second prénom, un nom composé…) : l'app le signale, elle ne devine pas. PUR.
+function _recapProches(cls, l) {
+  const { nom, prenom } = _recapNom(l.nom);
+  return cls.eleves.map(id => S.eleves[id]).filter(s => s && _trombiScore(`${nom.toLocaleUpperCase('fr')} ${prenom}`, s) >= 70);
+}
+// La photo de chaque élève : la première image de sa page qui n'est à personne d'autre. Rien d'autre qu'une image commune
+// à plusieurs élèves (silhouette par défaut, logo) : `defaut` ; image illisible : `illisibles`. PUR.
+function _recapPhotos(L) {
+  const nb = new Map();
+  for (const l of L) for (const g of new Set((l.photos || []).map(p => p.sig).filter(Boolean))) nb.set(g, (nb.get(g) || 0) + 1);
+  const vus = new Set(), out = { items: [], defaut: 0, illisibles: 0 };
+  for (const l of L) {
+    if (!l.photos?.length) continue;
+    const p = l.photos.find(p => p.jpeg && nb.get(p.sig) === 1);
+    if (!p) { if (l.photos.some(p => !p.jpeg)) out.illisibles++; else out.defaut++; continue; }
+    if (!l.sid || vus.has(l.sid)) continue;
+    vus.add(l.sid); out.items.push({ sid: l.sid, page: l.page, jpeg: p.jpeg });
+  }
+  return out;
 }
 // PUR (sauf la lecture de S) : ce que l'import changerait.
 // → { obs: { nouveaux, connus, retirables }, abs: { nouveaux, modifies, connus, retirables },
@@ -7716,16 +7780,19 @@ function _recapRattache(cls, lu, manuel) {
 // seconde fois. Rien n'est proposé au retrait hors de la période du récapitulatif, ni pour un élève
 // qui n'y figure pas. La fiche n'est COMPLÉTÉE que là où elle est vide.
 function _recapBilan(cls, lu, manuel) {
-  const L = _recapRattache(cls, lu, manuel).filter(l => l.sid && S.eleves[l.sid]);
+  const L = _recapRattache(cls, lu, manuel).filter(l => l.sid && (l.nouveau || S.eleves[l.sid]));
+  const eleves = L.filter(l => l.nouveau).map(l => ({ sid: l.sid, ..._recapNom(l.nom) }));
   const sids = [...new Set(L.map(l => l.sid))];
   const per = lu.periode || null, dans = d => !!per && d >= per.a && d <= per.b;
   const cleObs = e => [e.date, e.motif].map(x => _impNormHeader(String(x || ''))).join('|');
   const obs = { nouveaux: [], connus: 0, retirables: [] }, abs = { nouveaux: [], modifies: [], connus: 0, retirables: [] };
-  const pun = [], fiche = [];
+  const pun = [], fiche = [], diff = [];
   for (const sid of sids) {
-    const lignes = L.filter(l => l.sid === sid), stu = S.eleves[sid];
+    const lignes = L.filter(l => l.sid === sid), stu = S.eleves[sid] || {};
     const dispo = new Map();
     for (const e of _obsMbnOf(sid)) { const k = cleObs(e); dispo.set(k, [...(dispo.get(k) || []), e]); }
+    // Une observation en double (PDF puis export, avant la v1.100.0) : la plus complète est « connue », l'autre se propose au retrait.
+    for (const pile of dispo.values()) pile.sort((a, b) => !(a.heure || a.info) - !(b.heure || b.info));
     for (const l of lignes) for (const o of l.observations) {
       const pile = dispo.get(cleObs(o));
       if (pile && pile.length) { pile.shift(); obs.connus++; }
@@ -7752,41 +7819,58 @@ function _recapBilan(cls, lu, manuel) {
       pun.push({ sid, inc, deja, cle: k > 1 ? `${c0}#${k}` : c0 });   // deux punitions identiques : deux cases
     }
     const l = lignes[0], vide = v => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
-    const champ = (k, label, apres, texte) => { if (!vide(apres) && vide(stu[k])) fiche.push({ sid, champ: k, label, avant: stu[k] ?? null, apres, texte, cle: `${sid}|${k}` }); };
-    champ('naissance', 'Naissance', l.naissance, l.naissance && _fmtDateFr(l.naissance));
+    // Vide ici : `fiche` (coché d'office). Différent ici : `diff`, « avant → après », JAMAIS coché d'office (v1.100.0).
+    const champ = (k, label, apres, texte, avantTexte) => { if (vide(apres)) return;
+      if (vide(stu[k])) fiche.push({ sid, champ: k, label, avant: stu[k] ?? null, apres, texte, cle: `${sid}|${k}` });
+      else if (avantTexte && stu[k] !== apres) diff.push({ sid, champ: k, label, avant: stu[k], apres, texte, avantTexte: avantTexte(stu[k]), cle: `${sid}|${k}` }); };
+    champ('naissance', 'Naissance', l.naissance, l.naissance && _fmtDateFr(l.naissance), _fmtDateFr);
     const rg = _impNormRegime(l.regime);
-    champ('regime', 'Demi-pension', rg, _regimeOf(rg)?.label || rg);
+    champ('regime', 'Demi-pension', rg, _regimeOf(rg)?.label || rg, v => _regimeOf(v)?.label || v);
     const so = _impNormSortie(l.sortie);
-    champ('sortie', 'Régime de sortie', so, so);
+    champ('sortie', 'Régime de sortie', so, so, String);
     const interp = (l.groupes || []).map(c => _impDefaultCodeInterp(_impStripClassPrefix(c)));
     const g = interp.find(i => i.kind === 'grp');
-    champ('groupe', 'Groupe', g ? g.n : null, g ? `G${g.n}` : '');
+    champ('groupe', 'Groupe', g ? g.n : null, g ? `G${g.n}` : '', v => `G${v}`);
     const abbrs = [...new Set(interp.filter(i => i.kind === 'tag').flatMap(i => i.abbrs))];
     champ('tags', 'Options', abbrs.length ? abbrs : null, abbrs.join(', '));
+    // L'élève a déjà des options : on propose d'AJOUTER celles qui manquent, jamais d'en retirer.
+    const manque = vide(stu.tags) ? [] : abbrs.filter(a => { const t = tagByAbbr(a); return !t || !stu.tags.includes(t.id); });
+    if (manque.length) diff.push({ sid, champ: 'tags', label: 'Options', avant: stu.tags, apres: manque, texte: `+ ${manque.join(', ')}`,
+      avantTexte: stu.tags.map(id => S.tags[id]?.abbr).filter(Boolean).join(', '), cle: `${sid}|tags` });
   }
-  return { obs, abs, pun, fiche, sids };
+  return { obs, abs, pun, fiche, diff, eleves, photos: _recapPhotos(_recapRattache(cls, lu, manuel)), sids };
 }
 // Sans pushUndo ni save. `choix` : { obs, abs (bool), retObs, retAbs (Set d'ids), pun, fiche (Set de clés) }.
+// Les élèves à ajouter sont créés d'abord ; `n.ids` = id provisoire (« +page ») → id de l'élève créé.
 function _recapAppliquer(bil, choix) {
-  const n = { obs: 0, retObs: 0, abs: 0, maj: 0, retAbs: 0, pun: 0, fiche: 0 };
+  const n = { obs: 0, retObs: 0, abs: 0, maj: 0, retAbs: 0, pun: 0, fiche: 0, eleves: 0, ids: new Map() };
+  const cls = getCls();
+  for (const e of cls ? bil.eleves || [] : []) {
+    const id = uid('e');
+    S.eleves[id] = { id, nom: e.nom, prenom: e.prenom, classe_id: cls.id, groupe: null, civilite: null, tags: [], arrivalDate: null, departureDate: null };
+    cls.eleves.push(id); n.ids.set(e.sid, id); n.eleves++;
+  }
+  const vrai = sid => n.ids.get(sid) || sid;
   const retObs = [...(choix.retObs || [])].filter(id => bil.obs.retirables.some(x => x.ev.id === id));
-  _obsMbnAppliquer(choix.obs ? bil.obs.nouveaux : [], retObs);
+  _obsMbnAppliquer(choix.obs ? bil.obs.nouveaux.map(x => ({ ...x, sid: vrai(x.sid) })) : [], retObs);
   if (choix.obs) n.obs = bil.obs.nouveaux.length;
   n.retObs = retObs.length;
   if (choix.abs) {
-    for (const { sid, ev } of bil.abs.nouveaux) { const s = S.eleves[sid]; if (!s) continue; (s.absMbn = Array.isArray(s.absMbn) ? s.absMbn : []).push({ id: uid('abs'), ts: Date.now(), ...ev }); n.abs++; }
+    for (const { sid, ev } of bil.abs.nouveaux) { const s = S.eleves[vrai(sid)]; if (!s) continue; (s.absMbn = Array.isArray(s.absMbn) ? s.absMbn : []).push({ id: uid('abs'), ts: Date.now(), ...ev }); n.abs++; }
     for (const m of bil.abs.modifies) { const e = (S.eleves[m.sid]?.absMbn || []).find(x => x.id === m.id); if (e) { for (const c of _ABS_CHAMPS) e[c] = m.apres[c] ?? null; n.maj++; } }
   }
   const ret = new Set([...(choix.retAbs || [])].filter(id => bil.abs.retirables.some(x => x.ev.id === id)));
   if (ret.size) for (const s of Object.values(S.eleves)) if (Array.isArray(s.absMbn)) {
     const k = s.absMbn.length; s.absMbn = s.absMbn.filter(e => !ret.has(e?.id)); n.retAbs += k - s.absMbn.length; if (!s.absMbn.length) delete s.absMbn;
   }
-  for (const x of bil.pun) if (!x.deja && choix.pun?.has(x.cle) && incidentAdd(x.sid, x.inc)) n.pun++;
-  for (const f of bil.fiche) {
-    if (!choix.fiche?.has(f.cle)) continue;
-    const s = S.eleves[f.sid];
+  for (const x of bil.pun) if (!x.deja && choix.pun?.has(x.cle) && incidentAdd(vrai(x.sid), x.inc)) n.pun++;
+  for (const f of [...bil.fiche.filter(f => choix.fiche?.has(f.cle)), ...(bil.diff || []).filter(f => choix.diff?.has(f.cle))]) {
+    const s = S.eleves[vrai(f.sid)];
     if (!s) continue;
-    s[f.champ] = f.champ === 'tags' ? f.apres.map(a => createTag(a)?.id).filter(Boolean) : f.apres;
+    if (f.champ === 'tags') s.tags = [...new Set([...(s.tags || []), ...f.apres.map(a => (tagByAbbr(a) || createTag(a))?.id).filter(Boolean)])];
+    else s[f.champ] = f.apres;
+    if (f.champ === 'regime' && f.apres !== 'DP') delete s.joursDP;
+    if (f.champ === 'sortie') _codeAjoute('regimesSortie', f.apres);
     n.fiche++;
   }
   return n;
@@ -7794,22 +7878,37 @@ function _recapAppliquer(bil, choix) {
 
 // ── La fenêtre d'import ── rien n'est appliqué sans le bouton ; chaque sorte se coche ou non,
 // les punitions et les compléments de fiche un par un ; un retrait n'est JAMAIS coché d'office.
-let _recap = null;   // { fichier, lu, manuel, obs, abs (bool), retObs, retAbs, punOff, ficheOff (Set), err } — la séance
+let _recap = null;   // { fichier, lu, manuel, obs, abs (bool), retObs, retAbs, punOff, ficheOff, diffOn (Set), photo: { page: bool }, urls: Map(page → blob:), err } — la séance
+function _recapFermer() { if (_recap?.urls) for (const u of _recap.urls.values()) URL.revokeObjectURL(u); _recap = null; }
 function openRecapImport() {
   if (!getCls()) return toast('⚠️ Sélectionnez d\'abord une classe.', 'warn');
-  _recap = null;
+  _recapFermer();
   _recapRender();
   openMod('mrecap');
-  _modalReturnTo['mrecap'] = () => { _recap = null; };
+  _modalReturnTo['mrecap'] = _recapFermer;
 }
-async function recapFichierUI(input) {
-  const f = input?.files?.[0];
-  if (!f) return;
-  input.value = '';
+// La classe lue dans le PDF n'est pas la classe ouverte : { label } à signaler, sinon null. PUR.
+function _recapAutreClasse(cls, lu) {
+  const nb = new Map(); for (const e of lu.eleves) if (e.classe) nb.set(e.classe, (nb.get(e.classe) || 0) + 1);
+  const label = [...nb.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!label) return null;
+  // ⚠️ Comparé à la classe OUVERTE : une classe du même nom existe pour chaque année.
+  return [cls.nom, cls.id].some(x => _trombiClasseCle(x) === _trombiClasseCle(label)) ? null : { label };
+}
+async function recapFichier(f) {
+  _recapFermer();
+  const box = document.getElementById('mrecap-body');
+  if (box) box.innerHTML = '<div class="tb-hint">⏳ Lecture du PDF…</div>';
   try {
-    const lu = _recapLire(await _recapPages(new Uint8Array(await f.arrayBuffer())));
+    const lu = _recapLire(await _recapPages(new Uint8Array(await f.arrayBuffer()), true));
+    if (pjDirHandle && !_photos.ready) await _photosRefresh(false);
+    if (document.getElementById('mrecap')?.classList.contains('on') === false) return;   // fermée pendant la lecture
     if (!lu.eleves.length) _recap = { fichier: f.name, err: 'Aucun élève trouvé : est-ce bien le récapitulatif vie scolaire de Mon Bureau Numérique (un PDF avec du texte, pas une page scannée) ?' };
-    else _recap = { fichier: f.name, lu, manuel: {}, obs: true, abs: true, retObs: new Set(), retAbs: new Set(), punOff: new Set(), ficheOff: new Set() };
+    else _recap = { fichier: f.name, lu, manuel: {}, obs: true, abs: true, retObs: new Set(), retAbs: new Set(), punOff: new Set(), ficheOff: new Set(), diffOn: new Set(), photo: {},
+      urls: new Map(_recapPhotos(lu.eleves.map(e => ({ ...e, sid: 'p' + e.page }))).items.map(x => [x.page, URL.createObjectURL(new Blob([x.jpeg], { type: 'image/jpeg' }))])) };
+    // Une classe encore VIDE : tous les élèves du PDF s'y ajoutent (sauf si c'est une autre classe).
+    const cls = getCls();
+    if (_recap.lu && cls && !cls.eleves.some(id => S.eleves[id]) && !_recapAutreClasse(cls, lu)) for (const e of lu.eleves) _recap.manuel[e.page] = '+';
   } catch (e) { _recap = { fichier: f.name, err: 'Lecture impossible : ' + (e && e.message || e) }; }
   _recapRender();
 }
@@ -7818,40 +7917,71 @@ function recapUI(quoi, cle, on) {
   if (quoi === 'obs' || quoi === 'abs') _recap[quoi] = !!on;
   else if (quoi === 'retObs' || quoi === 'retAbs') { if (on) _recap[quoi].add(cle); else _recap[quoi].delete(cle); }
   else if (quoi === 'pun' || quoi === 'fiche') { const set = _recap[quoi + 'Off']; if (on) set.delete(cle); else set.add(cle); }
+  else if (quoi === 'diff') { if (on) _recap.diffOn.add(cle); else _recap.diffOn.delete(cle); }
+  else if (quoi === 'photo') _recap.photo[cle] = !!on;
+  else if (quoi === 'photosTout') { for (const x of _recapBilan(getCls(), _recap.lu, _recap.manuel).photos.items) _recap.photo[x.page] = !!on; }
   else if (quoi === 'rattacher') _recap.manuel[cle] = on || '';
+  else if (quoi === 'ajouterTous') { const cls = getCls(); for (const l of _recapRattache(cls, _recap.lu, _recap.manuel)) if (!l.sid && !l.homonyme && !_recapProches(cls, l).length) _recap.manuel[l.page] = '+'; }
   _recapRender();
 }
 function _recapChoix(bil) {
   return { obs: _recap.obs, abs: _recap.abs, retObs: _recap.retObs, retAbs: _recap.retAbs,
     pun: new Set(bil.pun.filter(x => !x.deja && !_recap.punOff.has(x.cle)).map(x => x.cle)),
-    fiche: new Set(bil.fiche.filter(f => !_recap.ficheOff.has(f.cle)).map(f => f.cle)) };
+    fiche: new Set(bil.fiche.filter(f => !_recap.ficheOff.has(f.cle)).map(f => f.cle)),
+    diff: new Set(bil.diff.filter(f => _recap.diffOn.has(f.cle)).map(f => f.cle)),
+    // Une photo déjà là n'est remplacée que si on la coche ; sans dossier, aucune ne peut être écrite.
+    photos: pjDirHandle ? bil.photos.items.filter(x => _recap.photo[x.page] ?? !_photoHas(x.sid)) : [] };
 }
-// Combien de changements le bouton appliquerait (0 : le bouton est grisé).
+async function recapDossierUI() { await choosePjDir(); if (pjDirHandle) await _photosRefresh(false); if (_recap) _recapRender(); }
+// Écrit les photos choisies. `forcees` : ids dont la photo existante est remplacée. → { ok, ko, gardees } | null (dossier inaccessible).
+async function _recapPhotosEcrire(items, forcees) {
+  const dir = await _photosDir(true, true);
+  if (!dir) return null;
+  await _photosRefresh(false);   // relu MAINTENANT : une photo déjà là, inconnue avant l'autorisation, n'est pas écrasée
+  const n = { ok: 0, ko: 0, gardees: 0 };
+  for (const x of items) {
+    if (_photoHas(x.sid) && !forcees.has(x.sid)) { n.gardees++; continue; }
+    try { await _photoWrite(dir, x.sid, x.jpeg); n.ok++; } catch (e) { n.ko++; console.warn('Photo non écrite', x.sid, e); }
+  }
+  if (n.ok) { try { localStorage.setItem(LS_PHOTOS_KNOWN, '1'); } catch (_) {} _photos.ready = true; _photosChanged(); }
+  return n;
+}
+// Combien de changements dans les DONNÉES (les photos, des fichiers, se comptent à part : `C.photos`).
 function _recapPrevu(bil, C) {
   return (C.obs ? bil.obs.nouveaux.length : 0) + [...C.retObs].filter(id => bil.obs.retirables.some(x => x.ev.id === id)).length
     + (C.abs ? bil.abs.nouveaux.length + bil.abs.modifies.length : 0) + [...C.retAbs].filter(id => bil.abs.retirables.some(x => x.ev.id === id)).length
-    + C.pun.size + C.fiche.size;
+    + C.pun.size + C.fiche.size + (C.diff?.size || 0) + (bil.eleves?.length || 0);
 }
 function _recapRender() {
   const box = document.getElementById('mrecap-body'), cls = getCls();
   if (!box || !cls) return;
   const R = _recap;
-  const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir le récapitulatif (PDF)… <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="recapFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le <strong>récapitulatif vie scolaire</strong> de la classe (un PDF, une page par élève). L'app y lit les <strong>observations</strong>, les <strong>punitions</strong> (rangées en incidents), les <strong>absences et retards</strong>, et de quoi <strong>compléter</strong> les fiches (naissance, régimes, groupes — seulement là où elles sont vides). Le fichier est lu sur cet ordinateur ; rien n'est appliqué avant que vous ne validiez. Réimporter un récapitulatif plus récent n'ajoute que le nouveau et met à jour les absences régularisées.</div>`;
+  const choix = _VIE_CHOIX('btn-p', 'Choisir le fichier (PDF ou Excel)…');
+  const intro = R?.lu ? '' : `<div class="tb-hint" style="margin-bottom:10px">Deux fichiers de Mon Bureau Numérique, l'app reconnaît lequel :
+    <ul style="margin:4px 0 6px;padding-left:20px"><li>le <strong>récapitulatif vie scolaire</strong> de la classe (<strong>PDF</strong>, une page par élève) : observations, punitions (rangées en incidents), absences et retards, <strong>photos</strong>, et l'identité des élèves — nom, prénom, naissance, options, groupe, régimes. Un élève absent de la classe peut y être ajouté ;</li>
+    <li>l'<strong>export des observations</strong> (<strong>Excel</strong>) : les observations seules, avec leur heure et leur commentaire.</li></ul>
+    Le fichier est lu sur cet ordinateur ; rien n'est appliqué avant que vous ne validiez, et Ctrl+Z défait tout sauf les photos (ce sont des fichiers).</div>`;
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mrecap')">Fermer</button></div>`;
   if (!R) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (R.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(R.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   const bil = _recapBilan(cls, R.lu, R.manuel), C = _recapChoix(bil);
-  const nom = sid => { const s = S.eleves[sid]; return s ? `${s.nom} ${s.prenom}` : sid; };
+  const nom = sid => { const s = S.eleves[sid] || bil.eleves.find(e => e.sid === sid); return s ? `${s.nom} ${s.prenom}` : sid; };
   const per = R.lu.periode;
   const L = _recapRattache(cls, R.lu, R.manuel);
   const ck = (quoi, cle, on, lab) => `<label class="rc-l"><input type="checkbox"${on ? ' checked' : ''} onchange="recapUI('${quoi}', '${_escJsAttr(cle)}', this.checked)"> <span>${lab}</span></label>`;
   const blocs = [];
-  // Rattachement
-  const sans = L.filter(l => !l.sid);
-  const opts = l => `<option value="">— ignorer —</option>${cls.eleves.map(id => S.eleves[id]).filter(Boolean).map(s => `<option value="${_escAttr(s.id)}"${l.sid === s.id ? ' selected' : ''}>${_escName(s.nom + ' ' + s.prenom)}</option>`).join('')}`;
-  if (sans.length) blocs.push(`<div class="al al-w"><strong>${_pl(sans.length, 'nom')} à rattacher</strong> (introuvable${sans.some(l => l.homonyme) ? ' ou homonymes' : ''}) — choisissez l'élève, ou laissez « ignorer » :
-    <div class="rc-grid">${sans.map(l => `<span>${_escName(l.nom)} · page ${l.page}</span><select onchange="recapUI('rattacher', '${_escJsAttr(String(l.page))}', this.value)" style="max-width:100%">${opts(l)}</select>`).join('')}</div></div>`);
+  // Rattachement — la liste garde ce qui a été choisi à la main : on peut revenir dessus
+  const autre = _recapAutreClasse(cls, R.lu);
+  if (autre) blocs.push(`<div class="al al-w">⚠️ Ce récapitulatif porte la classe <strong>« ${_escName(autre.label)} »</strong>, et la classe ouverte est <strong>« ${_escName(cls.nom)} »</strong> : vérifiez avant d'appliquer.</div>`);
+  const aVoir = L.filter(l => !l.sid || R.manuel[l.page] !== undefined), sans = aVoir.filter(l => !l.sid);
+  const nomPdf = l => { const e = _recapNom(l.nom); return e.nom + ' ' + e.prenom; };
+  const opts = l => `<option value="">— ignorer —</option><option value="+"${l.nouveau ? ' selected' : ''}>➕ Ajouter à la classe : ${_escName(nomPdf(l))}</option>${cls.eleves.map(id => S.eleves[id]).filter(Boolean).map(s => `<option value="${_escAttr(s.id)}"${l.sid === s.id ? ' selected' : ''}>${_escName(s.nom + ' ' + s.prenom)}</option>`).join('')}`;
+  if (aVoir.length) {
+    const proches = new Map(aVoir.map(l => [l.page, _recapProches(cls, l)])), surs = sans.filter(l => !l.homonyme && !proches.get(l.page).length);
+    blocs.push(`<div class="al${sans.length ? ' al-w' : ''}"><strong>${sans.length ? `${_pl(sans.length, 'élève')} du PDF introuvable${sans.length > 1 ? 's' : ''} dans la classe` : `${_pl(aVoir.length, 'élève')} rattaché${aVoir.length > 1 ? 's' : ''} ou ajouté${aVoir.length > 1 ? 's' : ''} par votre choix`}</strong>${sans.some(l => l.homonyme) ? ' (ou homonymes)' : ''} — ajoutez l'élève, choisissez qui c'est, ou laissez « ignorer ».
+    ${surs.length > 1 ? `<button class="btn btn-g btn-sm" onclick="recapUI('ajouterTous')">➕ Ajouter ces ${surs.length} élèves à la classe</button>` : ''}
+    <div class="rc-grid">${aVoir.map(l => `<span>${_escName(l.nom)} · page ${l.page}${!l.sid && proches.get(l.page).length ? `<br><span class="tb-hint">ressemble à ${proches.get(l.page).map(s => _escName(s.nom + ' ' + s.prenom)).join(', ')}</span>` : ''}</span><select onchange="recapUI('rattacher', '${_escJsAttr(String(l.page))}', this.value)" style="max-width:100%" aria-label="Élève de la page ${l.page}">${opts(l)}</select>`).join('')}</div></div>`);
+  }
   const absents = cls.eleves.filter(id => S.eleves[id] && _isStudentActive(S.eleves[id]) && !bil.sids.includes(id));
   if (absents.length) blocs.push(`<div class="tb-hint">Élèves de la classe absents du récapitulatif : ${absents.map(id => _escName(nom(id))).join(', ')}.</div>`);
   const liste = (items, f) => items.length ? `<div class="rc-list">${items.map(f).join('')}</div>` : '';
@@ -7880,12 +8010,20 @@ function _recapRender() {
   // Fiche
   blocs.push(`<section class="rc-sec"><h3>🪪 Compléter les fiches <span class="tb-hint">— seulement ce qui est vide dans l'app</span></h3>${bil.fiche.length
     ? liste(bil.fiche, f => ck('fiche', f.cle, C.fiche.has(f.cle), `${_escName(nom(f.sid))} · ${_escName(f.label)} : <strong>${_escName(f.texte)}</strong>${f.champ === 'tags' ? ` <span class="tb-hint">(${f.apres.filter(a => !tagByAbbr(a)).length ? 'les options inconnues seront ajoutées au catalogue' : 'options déjà au catalogue'})</span>` : ''}`))
-    : '<p class="tb-hint">Rien à compléter.</p>'}</section>`);
-  const n = _recapPrevu(bil, C);
+    : '<p class="tb-hint">Rien à compléter.</p>'}${bil.diff.length
+    ? `<details style="margin-top:6px"${bil.diff.some(f => R.diffOn.has(f.cle)) ? ' open' : ''}><summary>${_pl(bil.diff.length, 'différence')} entre l'app et le PDF — rien n'est remplacé sans être coché</summary>${liste(bil.diff, f => ck('diff', f.cle, C.diff.has(f.cle), `${_escName(nom(f.sid))} · ${_escName(f.label)} : ${_escName(f.avantTexte)} ${f.champ === 'tags' ? '' : '→ '}<strong>${_escName(f.texte)}</strong>`))}</details>` : ''}</section>`);
+  // Photos
+  const P = bil.photos, prises = new Set(C.photos.map(x => x.page));
+  if (P.items.length || P.defaut || P.illisibles) blocs.push(`<section class="rc-sec"><h3>📷 Photos</h3>${!pjDirHandle && P.items.length
+    ? `<div class="al al-w">⚠️ Aucun dossier des pièces jointes n'est choisi : les photos y sont rangées, dans <code>${PHOTOS_SUBDIR}/</code>. <button class="btn btn-p btn-sm" onclick="recapDossierUI()">📂 Choisir le dossier</button></div>` : ''}
+    ${P.items.length ? `<div class="tb-hint">Cochées : celles à enregistrer. Une photo déjà enregistrée est gardée, sauf si vous la cochez.${pjDirHandle ? ` <button class="btn btn-g btn-sm" onclick="recapUI('photosTout', '', true)">Tout cocher</button> <button class="btn btn-g btn-sm" onclick="recapUI('photosTout', '', false)">Tout décocher</button>` : ''}</div>
+    <div class="rc-ph">${P.items.map(x => `<label class="${prises.has(x.page) ? '' : 'off'}"><img src="${_escAttr(R.urls.get(x.page) || '')}" alt=""><span><input type="checkbox"${prises.has(x.page) ? ' checked' : ''}${pjDirHandle ? '' : ' disabled'} onchange="recapUI('photo', '${_escJsAttr(String(x.page))}', this.checked)"> ${_escName(nom(x.sid))}</span>${_photoHas(x.sid) ? `<span class="tb-hint">${prises.has(x.page) ? '🔁 remplace' : 'a déjà une photo'}</span>` : ''}</label>`).join('')}</div>` : ''}
+    ${P.defaut ? `<p class="tb-hint">${_pl(P.defaut, 'page')} avec la même image pour plusieurs élèves (sans doute la silhouette par défaut) : non reprise.</p>` : ''}${P.illisibles ? `<p class="tb-hint">${_pl(P.illisibles, 'photo')} illisible${P.illisibles > 1 ? 's' : ''}.</p>` : ''}</section>`);
+  const nPh = C.photos.length, n = _recapPrevu(bil, C) + nPh;
   const haut = box.querySelector('.rc-body')?.scrollTop || 0;   // cocher une case ne renvoie pas la liste en haut
   box.innerHTML = intro + `<div class="tb-hint" style="margin-bottom:8px">📄 ${_escName(R.fichier)} · ${_pl(R.lu.eleves.length, 'élève')} lu${R.lu.eleves.length > 1 ? 's' : ''}${per ? ` · évènements du ${_escName(_fmtDateFr(per.a))} au ${_escName(_fmtDateFr(per.b))}` : ''}${(t => t ? ` · ⚠️ ${_pl(t, 'ligne')} illisible${t > 1 ? 's' : ''}, écartée${t > 1 ? 's' : ''}` : '')(R.lu.eleves.reduce((a, e) => a + e.illisibles, 0))}</div>
     <div class="rc-body">${blocs.join('')}</div>
-    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${choix.replace('btn-p', 'btn-g').replace('Choisir le récapitulatif (PDF)…', 'Un autre fichier…')}</span>
+    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Un autre fichier…')}</span>
       <button class="btn btn-g" onclick="closeMod2('mrecap')">Annuler</button>
       <button class="btn btn-p" onclick="recapAppliquerUI()"${n ? '' : ' disabled'}>${n ? '✓ Appliquer' : 'Rien à faire'}</button></div>`;
   const rb = box.querySelector('.rc-body'); if (rb && haut) rb.scrollTop = haut;
@@ -7894,16 +8032,25 @@ function recapAppliquerUI() {
   const cls = getCls();
   if (!_recap?.lu || !cls) return;
   const bil = _recapBilan(cls, _recap.lu, _recap.manuel), C = _recapChoix(bil);
-  if (!_recapPrevu(bil, C)) return toast('Rien à appliquer.', 'info');
-  pushUndo();
-  const n = _recapAppliquer(bil, C);
-  save();
+  const nDon = _recapPrevu(bil, C);
+  if (!nDon && !C.photos.length) return toast('Rien à appliquer.', 'info');
+  let n = null;
+  if (nDon) { pushUndo(); n = _recapAppliquer(bil, C); save(); }
+  const vrai = sid => n?.ids.get(sid) || sid;
+  const photos = C.photos.map(x => ({ ...x, sid: vrai(x.sid) })), forcees = new Set(C.photos.filter(x => _recap.photo[x.page] === true && _photoHas(x.sid)).map(x => x.sid));
   closeMod2('mrecap');
-  renderCarnets();
-  if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
-  if (document.querySelector('.tab.on')?.id === 'tab-donnees') renderDonnees();
-  toast(`✓ Récapitulatif : ${[n.obs && _pl(n.obs, 'observation'), n.pun && _pl(n.pun, 'incident'), n.abs && `${n.abs} absence(s) ou retard(s)`, n.maj && `${n.maj} mis à jour`,
-    n.fiche && `${n.fiche} complément(s) de fiche`, (n.retObs + n.retAbs) && `${n.retObs + n.retAbs} retiré(s)`].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
+  if (nDon) {
+    if (n.eleves) refreshSelector();
+    renderCarnets();
+    if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
+    if (document.querySelector('.tab.on')?.id === 'tab-donnees') renderDonnees();
+    toast(`✓ Vie scolaire : ${[n.eleves && `${_pl(n.eleves, 'élève')} ajouté${n.eleves > 1 ? 's' : ''}`, n.obs && _pl(n.obs, 'observation'), n.pun && _pl(n.pun, 'incident'), n.abs && (n.abs > 1 ? `${n.abs} absences et retards` : '1 absence ou retard'), n.maj && `${n.maj} mis à jour`,
+      n.fiche && `${_pl(n.fiche, 'information')} de fiche`, (n.retObs + n.retAbs) && _pl(n.retObs + n.retAbs, 'retrait')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
+  }
+  if (photos.length) return _recapPhotosEcrire(photos, forcees).then(r => {
+    if (!r) return appAlert('Photos non enregistrées', `L'autorisation d'écrire dans le dossier des pièces jointes n'a pas été accordée.${nDon ? ' Le reste de l\'import est fait.' : ''}`, 'error');
+    toast(`📷 ${_pl(r.ok, 'photo')} enregistrée${r.ok > 1 ? 's' : ''}${r.gardees ? `, ${r.gardees} déjà là, gardée${r.gardees > 1 ? 's' : ''}` : ''}${r.ko ? `, ${r.ko} en échec (voir la console)` : ''}.`, r.ko ? 'warn' : undefined);
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8157,13 +8304,26 @@ function _bullCampHTML(cls, camp) {
     <div style="margin:10px 0 2px"><button class="btn btn-s" onclick="avisBilansUI('${_escJsAttr(camp.id)}')" title="Un bilan par élève pour le conseil, les appréciations sous les yeux — ◀ ▶ ou Ctrl+Entrée pour passer d'un élève à l'autre">✍️ Noter mes bilans pour ${_escName(_avisObjectif(cls, camp).long)}</button></div>
     <div class="ma"><button class="btn btn-d btn-sm" onclick="avisSupprimerUI('${_escJsAttr(camp.id)}')" title="Oublier ces appréciations (le bulletin, lui, reste dans Mon Bureau Numérique)">🗑 Supprimer</button></div>`;
 }
+// Empreinte d'une image (FNV-1a, et sa taille) : la silhouette de MBN est la MÊME image chez plusieurs élèves. PUR.
+function _recapSig(u8) { let h = 2166136261; for (let i = 0; i < u8.length; i++) h = Math.imul(h ^ u8[i], 16777619); return u8.length + ':' + (h >>> 0).toString(36); }
 // Les pages d'un PDF, lues comme l'outil 🔍 les lit. Navigateur ET harnais.
-async function _recapPages(u8) {
+// `photos` : aussi les images du haut de la page (60 premiers mm) qui ont la taille et la forme d'un portrait, celle à
+// gauche du nom (x < 33 mm) d'abord. `_recapPhotos` choisit : une image répétée d'un élève à l'autre (logo, silhouette) n'est pas une photo.
+async function _recapPages(u8, photos) {
   const doc = await _pdfOpen(u8), fc = new Map(), out = [];
   for (const p of _pdfPages(doc)) {
     const { glyphs, images } = await _pdfScanPage(doc, p, fc);
     const [x0, y0, x1, y1] = p.mb.map(Number);
-    out.push({ w: x1 - x0, h: y1 - y0, x0, y1, images: images.length, lines: _trombiLines(glyphs, 0.6) });
+    const page = { w: x1 - x0, h: y1 - y0, x0, y1, images: images.length, lines: _trombiLines(glyphs, 0.6) };
+    if (photos) {
+      const mm = v => v * 25.4 / 72, aire = i => (i.x1 - i.x0) * (i.y1 - i.y0);
+      const L = i => mm(i.x1 - i.x0), H = i => mm(i.y1 - i.y0), gauche = i => mm((i.x0 + i.x1) / 2 - x0) < 33;
+      const ims = images.filter(i => L(i) >= 8 && H(i) >= 8 && L(i) <= 50 && H(i) <= 60 && H(i) / L(i) >= 0.8 && H(i) / L(i) <= 2 && mm(y1 - i.y1) < 60)
+        .sort((a, b) => gauche(b) - gauche(a) || aire(b) - aire(a)).slice(0, 4);
+      page.photos = [];
+      for (const im of ims) { let jpeg = null; try { jpeg = await _pdfImageJpeg(doc, im.o); } catch (_) {} page.photos.push({ jpeg, sig: jpeg ? _recapSig(jpeg) : null }); }
+    }
+    out.push(page);
   }
   return out;
 }
@@ -9412,7 +9572,7 @@ function _fichePdcHint(cls) {
   const importe = !!(cls && cls.pdcImportAt) || Object.keys(S.salles || {}).some(id => String(id).startsWith('pdc_'));
   if (!importe) return '';
   const quand = cls && cls.pdcImportAt ? ` (dernier import le ${_escName(_fmtDateFr(cls.pdcImportAt))})` : '';
-  return `<div class="fi-pdc">🪑 Cette classe se met à jour depuis <em>Plan de classe</em>${quand} : un nouvel import remplacera cette valeur — corrigez-la aussi là-bas.</div>`;
+  return `<div class="fi-pdc">🪑 Cette classe se met à jour depuis <em>Plan de classe</em>${quand} : un nouvel import remplacera cette valeur par celle de là-bas (un groupe ou des options vides là-bas n'effacent rien) — corrigez-la aussi là-bas.</div>`;
 }
 // Les deux boutons de pied de fiche mènent aux écrans de saisie, et y REVIENNENT :
 // on ouvre une fiche, on corrige un détail, on retombe sur la fiche.
@@ -15147,7 +15307,8 @@ function _pdcImport(d, classIds) {
         // n'en avait pas. Civilité et dates : la valeur de la source si elle en a une, sinon
         // celle d'ici est gardée (et comptée, pour que le compte rendu le dise).
         else if (k === 'civilite') { if (v === 'M' || v === 'F') stu[k] = v; else if (stu[k] === 'M' || stu[k] === 'F') stats.gardes++; else stu[k] = null; }
-        else if (k === 'groupe') stu[k] = [1, 2, 3].includes(v) ? v : null;
+        // Groupe et options : même règle depuis la v1.100.0 (le récapitulatif de MBN les remplit ici).
+        else if (k === 'groupe') { if ([1, 2, 3].includes(v)) stu[k] = v; else if ([1, 2, 3].includes(stu[k])) stats.gardes++; else stu[k] = null; }
         else if (k === 'arrivalDate' || k === 'departureDate' || k === 'naissance') {
           if (_ymdValid(v)) stu[k] = v;   // « 2013-02-31 » est illisible : jamais stockée
           else if (_ymdValid(stu[k])) stats.gardes++;
@@ -15155,7 +15316,8 @@ function _pdcImport(d, classIds) {
         }
         else stu[k] = v === true;
       }
-      stu.tags = (Array.isArray(src.tags) ? src.tags : []).map(mapTag).filter(Boolean).filter((t, i, a) => a.indexOf(t) === i);
+      const tags = (Array.isArray(src.tags) ? src.tags : []).map(mapTag).filter(Boolean).filter((t, i, a) => a.indexOf(t) === i);
+      if (tags.length || !Array.isArray(stu.tags) || !stu.tags.length) stu.tags = tags; else stats.gardes++;
       if (stu.classe_id !== lid) {
         const old = _pdcHas(S.classes, stu.classe_id) ? S.classes[stu.classe_id] : null;
         if (old) old.eleves = old.eleves.filter(x => x !== stu.id);
@@ -15272,7 +15434,7 @@ async function _pdcConfirm() {
   // « mis à jour » de « le fichier n'en portait pas ».
   if (st.places) parts.push(`${st.places} place${st.places > 1 ? 's' : ''} à jour`);
   if (st.patterns) parts.push(`${st.patterns} ordre${st.patterns > 1 ? 's' : ''} de ramassage`);
-  if (st.gardes) parts.push(`${st.gardes} date${st.gardes > 1 ? 's' : ''} ou civilité${st.gardes > 1 ? 's' : ''} gardée${st.gardes > 1 ? 's' : ''} (vide${st.gardes > 1 ? 's' : ''} dans Plan de classe)`);
+  if (st.gardes) parts.push(`${st.gardes} information${st.gardes > 1 ? 's' : ''} gardée${st.gardes > 1 ? 's' : ''} (vide${st.gardes > 1 ? 's' : ''} dans Plan de classe)`);
   toast('✅ ' + parts.join(' · ') + '. Annulable par Ctrl+Z.'
     + (st.places ? '' : ' Aucun placement dans ce fichier : le tri par place reste indisponible.'));
 }
@@ -15974,7 +16136,7 @@ function renderCarnets() {
 
   const toolbar = `<div class="tb">
       <button class="btn btn-p btn-sm" onclick="openReleveNew()" title="Ajouter une colonne : la date du jour où vous relevez les carnets">+ Relever les carnets</button>
-      <button class="btn btn-g btn-sm" onclick="openObsMbnImport()" title="Reprendre les observations saisies par les collègues dans Mon Bureau Numérique (export .xlsx) : comptées à part, à côté du carnet">📥 Importer depuis MBN…</button>
+      <button class="btn btn-g btn-sm" onclick="openRecapImport()" title="Le récapitulatif vie scolaire de la classe (PDF) ou l'export des observations (.xlsx) : observations comptées à part, à côté du carnet ; le PDF porte aussi punitions, absences, retards, photos et fiches">📥 Importer depuis MBN…</button>
       ${_ordrePassageHTML('carnet', cls)}
       <label class="tb-hint" style="display:flex;align-items:center;gap:5px;cursor:pointer">
         <input type="checkbox"${_carnetShowGone ? ' checked' : ''} onchange="setCarnetShowGone(this.checked)"> élèves partis
@@ -25567,14 +25729,15 @@ function _trombiMatch(names, students) {
   }
   return props;
 }
+// « 6e A », « 6ème A » → « 6a ». ⚠️ L'ordinal ne s'ôte que s'il est SUIVI d'une lettre : « 5E » est la 5e E, pas « 5 » (v1.100.0). PUR.
+function _trombiClasseCle(s) { return _trombiNorm(s).replace(/(\d+)\s*(?:e|eme|ere|nde|de)\s+(?=[a-z0-9])/g, '$1').replace(/[^a-z0-9]/g, ''); }
 // Classe désignée par l'en-tête (« 6A », « 6e A », « 6ème A ») : id, nom, puis forme compacte.
 function _trombiResolveClass(label) {
   if (!label) return null;
   const direct = _impResolveClass(label);
   if (direct) return direct;
-  const compact = s => _trombiNorm(s).replace(/(\d+)\s*(?:e|eme|ere|nde|de)\b/g, '$1').replace(/[^a-z0-9]/g, '');
-  const k = compact(label);
-  for (const c of Object.values(S.classes || {})) if (compact(c.id) === k || compact(c.nom) === k) return c.id;
+  const k = _trombiClasseCle(label);
+  for (const c of Object.values(S.classes || {})) if (_trombiClasseCle(c.id) === k || _trombiClasseCle(c.nom) === k) return c.id;
   return null;
 }
 

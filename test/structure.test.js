@@ -50,7 +50,7 @@ test('PDF : pages, rangées en mm, colonnes et tailles ; aucun nom en clair', as
 
 test('l\'outil est dans 💾 Données ▸ Imports et ne garde rien dans S', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'suivi pp.html'), 'utf8');
-  assert.match(src, /b\('openStructure\(\)', '🔍 Ouvrir…'\)/);
+  assert.match(src, /onclick="openStructure\(\)">🔍 Décrire un fichier sans ses données…</);
   const f = src.slice(src.indexOf('function openStructure('), src.indexOf('async function structCopier('));
   assert.ok(!/\bS\.|pushUndo|save\(\)/.test(f), 'aucune écriture dans les données');
 });

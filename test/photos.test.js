@@ -58,6 +58,7 @@ test('trombinoscope : classe désignée par « 6A », « 6e A », « 6ème A »'
     const r = [_trombiResolveClass('6A'), _trombiResolveClass('6ème A'), _trombiResolveClass('5B'), _trombiResolveClass('4C')];
     S.classes = old; return JSON.stringify(r); })()`));
   assert.deepStrictEqual(r, ['6A', '6A', 'X5B', null]);
+  assert.strictEqual(ev(`(() => { const old = S.classes; S.classes = { k: { id: 'k', nom: '5ème E', eleves: [] } }; const r = _trombiResolveClass('5E'); S.classes = old; return r; })()`), 'k', '« 5E » n\'est pas « 5e » tout court');
 });
 
 // Un dossier en mémoire, à la forme de File System Access (comme l'OPFS du navigateur, sans permission).
@@ -171,7 +172,7 @@ test('grilles des observations et des moyennes : la vignette devant chaque nom',
   assert.match(src, /function _moyTableauHTML\([^)]*\) \{\n  const avecPh = cls\.eleves\.some\(_photoHas\);/, 'Moyennes');
   // Les deux grilles posent les photos après chaque rendu (une saisie re-rend la grille du carnet).
   for (const fn of ['renderCarnets', 'renderMoyennes']) {
-    const body = src.slice(src.indexOf(`function ${fn}(`), src.indexOf(`function ${fn}(`) + 9000);
+    const deb = src.indexOf(`function ${fn}(`), body = src.slice(deb, src.indexOf('\n}\n', deb) + 2);   // la fonction entière
     assert.match(body, /keep\(\);\n  _trombiPhotosPoser\(el\);/, fn);
   }
 });

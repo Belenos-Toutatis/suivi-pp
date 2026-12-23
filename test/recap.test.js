@@ -105,7 +105,6 @@ test('absences : le compte d\'une période, la colonne seulement quand la classe
   assert.ok(r.any);
   assert.match(SRC, /c\.key !== 'abs' \|\| _absMbnClasseAny\(cls\)/);
   assert.match(SRC, /b\('openRecapImport\(\)', '📥 Importer…'\)/);
-  assert.match(SRC, /onclick="closeMod2\('mobsmbn'\);openRecapImport\(\)"/);
   // Une entrée abîmée est écartée au chargement.
   ev(`(() => { const s = S.eleves[getCls().eleves[0]]; s.absMbn = [{ kind: 'absence', debut: '2025-09-01' }, { kind: 'zzz', debut: '2025-09-01' }, 'x', { kind: 'retard', debut: 'n/a' }]; postLoadHook(); })()`);
   assert.strictEqual(ev(`S.eleves[getCls().eleves[0]].absMbn.length`), 1);

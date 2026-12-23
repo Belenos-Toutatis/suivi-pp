@@ -75,7 +75,7 @@
     ['observations · touches de saisie', () => { onglet('carnets'); const i = document.querySelector('#tab-carnets input.rel-inp'); if (i) { i.focus(); _relSugShow(i); } }],
     ['fenêtre · nouveau relevé', () => { onglet('carnets'); openReleveNew(); }],
     ['fenêtre · imprimer le carnet', () => { onglet('carnets'); openCarnetPrint(); }],
-    ['fenêtre · observations MBN', () => { onglet('carnets'); openObsMbnImport(); }],
+    ['fenêtre · observations MBN', () => { onglet('carnets'); _obsMbnImp = null; _obsMbnRender(); openMod('mobsmbn'); }],
     ['fenêtre · récapitulatif MBN (PDF)', () => { onglet('carnets'); openRecapImport(); }],
     // 📈 Moyennes
     ['moyennes · tableau', () => { onglet('moyennes'); setMoyVue('tableau'); }],
