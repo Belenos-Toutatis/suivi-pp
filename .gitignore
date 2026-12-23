@@ -25,3 +25,5 @@ desktop.ini
 # Fiches de suivi : sorties des tests (captures, PDF, profils Chrome)
 fiches-suivi/sorties/
 fiches-suivi/resultats*.txt
+# Récapitulatif vie scolaire de MBN (nom d'office du fichier) : données d'élèves
+fiches_eleves_*.pdf
