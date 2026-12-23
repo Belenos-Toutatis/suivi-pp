@@ -6441,8 +6441,30 @@ const remiseCycle = c => [...c.jours].reverse().find(d => !sansCours(S, d)) || c
 const impBilanChoix = {};
 const bilanImprime = (ind, c) => impBilanChoix[ind.id + "|" + c.fin] ?? aujourdhui() >= remiseCycle(c);
 document.addEventListener("change", e => { const t = e.target; if (S && t.dataset && t.dataset.impBilan !== undefined) impBilanChoix[t.dataset.impBilan] = t.checked; });
+/** Dernière fiche d'un suivi ARRÊTÉ (« Jusqu'au », ou départ de l'élève) : aucune fiche ne suit, on n'en annonce donc pas (2026-12-23). Un suivi sans
+    date de fin n'est pas concerné : sa dernière fiche est celle de la fin de la période, comme avant. */
+const suiviArrete = (ind, c) => { const cy = finIndiv(ind) ? cyclesIndiv(ind) : []; return !!(c && cy.length && cy[cy.length - 1].fin === c.fin); };
+/** Un modèle de consigne sans ce qui annonce la fiche suivante : la proposition (entre deux signes de ponctuation) qui porte [reprise] ou [premier
+    enseignant]. Si elle dit aussi la remise ([jour], [dernier enseignant]), on ne retire que ce qui suit le dernier « et » ; à défaut elle reste. */
+function sansReprise(texte) {
+  const suite = /\[(?:reprise|premi[eè]re? (?:enseignant|enseignante|prof))\]/i, remise = /\[(?:jour|derni[eè]re? (?:enseignant|enseignante|prof))\]/i;
+  return String(texte || "").split("\n").map(l => {
+    const m = l.match(/[^.;:,!?]+|[.;:,!?]+\s*/g) || [], bouts = [];   // propositions et ponctuations, dans l'ordre
+    for (const x of m) if (/^[.;:,!?]/.test(x) && bouts.length) bouts[bouts.length - 1].p += x; else bouts.push({ t: x, p: "" });
+    const garde = [];
+    for (const b of bouts) {
+      if (!suite.test(b.t)) { garde.push(b); continue; }
+      const i = b.t.lastIndexOf(" et ");
+      if (remise.test(b.t)) { if (i > 0 && !suite.test(b.t.slice(0, i))) b.t = b.t.slice(0, i); garde.push(b); continue; }
+      const d = garde[garde.length - 1];
+      if (d && !/[.!?]/.test(d.p)) { d.t = d.t.trimEnd(); d.p = b.p; }   // « …, une nouvelle fiche… . » : le point final reste
+    }
+    return garde.map(b => b.t + b.p).join("").trim();
+  }).filter(Boolean).join("\n");
+}
 /** Date (AAAA-MM-JJ) où l'élève reçoit la fiche suivante : 1er jour de cours après la remise (lundi après un vendredi, rentrée après des vacances) ; "" si introuvable. */
 function repriseDateIndiv(ind, c) {
+  if (suiviArrete(ind, c)) return "";
   const cy = cyclesIndiv(ind), k = cy.findIndex(x => x.fin === c.fin), suiv = k >= 0 && cy[k + 1], d1 = suiv && suiv.jours.find(d => !sansCours(S, d));
   if (d1) return d1;
   if (suiv) c = suiv;                 // fiche suivante sans aucun jour de cours : on cherche après elle
@@ -6475,7 +6497,8 @@ const heureCours = x => (x ? horaire(x.p, jourIdx(x.d)).split(" – ")[0] : "");
 const modeleConsigneIndiv = ind => (ind && ind.consigne && S.consignesIndiv[ind.consigne - 1]) || S.consignesIndiv[S.consigneIndivChoisie] || S.consignesIndiv[0] || {};
 function consigneIndiv(ind, c) {   /* casse et accents indifférents */
   let r = null; const rel = () => r || (r = relaisIndiv(ind, c));
-  return (modeleConsigneIndiv(ind).texte || "").replace(/\[reprise\]/gi, () => repriseIndiv(ind, c)).replace(/\[r[ée]f[ée]rent\]/gi, S.referent || "le professeur principal")
+  const texte = modeleConsigneIndiv(ind).texte || "";
+  return (suiviArrete(ind, c) ? sansReprise(texte) : texte).replace(/\[reprise\]/gi, () => repriseIndiv(ind, c)).replace(/\[r[ée]f[ée]rent\]/gi, S.referent || "le professeur principal")
     .replace(/\[jour\]/gi, () => fmtLong(remiseCycle(c)).replace(/ \d{4}$/, ""))
     .replace(/\[premi[eè]re? (?:enseignant|enseignante|prof)\]/gi, () => enseignantCours(rel().premier, "premier cours"))
     .replace(/\[derni[eè]re? (?:enseignant|enseignante|prof)\]/gi, () => enseignantCours(rel().dernier, "dernier cours"));
@@ -6517,10 +6540,10 @@ function relaisIndivHTML(ind, c, court = false) {
   const r = relaisIndiv(ind, c), pp = String(S.referent || "").trim(), moi = x => !!(x && pp && x.prof.trim() === pp);
   const nomJ = d => [...JOURS_REMISE, "samedi", "dimanche"][jourSemaine(d) - 1], jourC = d => `${nomJ(d)} ${fmtDM(d)}`;
   const qui = x => (x ? `${x.prof ? `<b>${esc(x.prof)}</b>, ` : ""}${esc(x.mat)}${heureCours(x) ? ` à ${heureCours(x)}` : ""}${x.salle ? `, <b>${esc(salleTxt(x.salle))}</b>` : ""}` : "<i>emploi du temps inconnu ce jour-là</i>");
-  if (court) return r.reprise ? `<div class="ic-relais small" title="Nouvelle fiche\nPremier cours de l’élève le ${jourC(r.reprise)}, d’après l’emploi du temps : la fiche peut être déposée la veille dans le casier de cet enseignant.">📥 nouvelle fiche → ${r.premier ? `${esc(r.premier.prof || r.premier.mat)} (${nomJ(r.reprise).slice(0, 3)}. ${fmtDM(r.reprise)}${heureCours(r.premier) ? ", " + heureCours(r.premier) : ""}${r.premier.salle ? ", " + esc(salleTxt(r.premier.salle)) : ""})` : jourC(r.reprise)}</div>` : "";
+  if (court) return r.reprise ? `<div class="ic-relais small" title="Nouvelle fiche\nPremier cours de l’élève le ${jourC(r.reprise)}, d’après l’emploi du temps : la fiche peut être déposée la veille dans le casier de cet enseignant.">📥 nouvelle fiche → ${r.premier ? `${esc(r.premier.prof || r.premier.mat)} (${nomJ(r.reprise).slice(0, 3)}. ${fmtDM(r.reprise)}${heureCours(r.premier) ? ", " + heureCours(r.premier) : ""}${r.premier.salle ? ", " + esc(salleTxt(r.premier.salle)) : ""})` : jourC(r.reprise)}</div>` : suiviArrete(ind, c) ? `<div class="ic-relais small" title="Dernière fiche\nLe suivi s’arrête le ${jourC(finIndiv(ind))} (« Jusqu’au » dans ses réglages, ou départ de l’élève) : aucune nouvelle fiche à préparer.">🏁 dernière fiche : le suivi s’arrête le ${fmtDM(finIndiv(ind))}</div>` : "";
   return `<h3 style="margin-top:14px">D’une fiche à la suivante</h3><ul class="relais">
     <li>📤 <b>Remise le ${jourC(r.remise)}</b> · dernier cours : ${qui(r.dernier)}${moi(r.dernier) ? " — c’est vous" : ""}</li>
-    ${r.reprise ? `<li>📥 <b>Nouvelle fiche le ${jourC(r.reprise)}</b> · premier cours : ${qui(r.premier)}${moi(r.premier) ? " — c’est vous : donnez-la directement à l’élève" : r.premier && r.premier.prof ? ` — à déposer la veille dans son casier si vous ne voyez pas l’élève avant` : ""}</li>` : ""}</ul>`;
+    ${r.reprise ? `<li>📥 <b>Nouvelle fiche le ${jourC(r.reprise)}</b> · premier cours : ${qui(r.premier)}${moi(r.premier) ? " — c’est vous : donnez-la directement à l’élève" : r.premier && r.premier.prof ? ` — à déposer la veille dans son casier si vous ne voyez pas l’élève avant` : ""}</li>` : suiviArrete(ind, c) ? `<li>🏁 Dernière fiche : le suivi s’arrête le ${jourC(finIndiv(ind))}.</li>` : ""}</ul>`;
 }
 /** Fiche individuelle. famille = true : jointe au bilan pour la famille, sans le pied (bilan et visa déjà en page 1). */
 /** Semaine(s) d'une fiche individuelle : « semaine 45 (B) », ou « semaines 47 et 48 » si elle est à cheval ; court : « S45 », « S47-48 ». */

@@ -234,6 +234,7 @@ Demandé le 2026-10-23, après l'essai réel de toute la classe :
   réécrite (`_iaAvecForme`, « cette longueur prime sur toute autre indiquée plus haut »), dans ce qui est copié,
   téléchargé et envoyé (`_iaContenuEleve`, `_iaLotConstruire`, `_iaClConstruire`). L'avertissement « plus long que
   demandé » de la synthèse de la classe suit la longueur choisie (`max`).
+- **Au conseil, la longueur du bulletin** (arbitré le 2026-12-23) : la synthèse y devient l'appréciation, d'office « Appréciation du bulletin — 600 caractères au plus » (`_iaLongueurs`, limite lue dans `_appreciationMax`), pour un élève et pour toute la classe. Un autre choix fait au conseil se retient à part (`longueurConseil`) ; les autres moments et la synthèse DE la classe gardent leur réglage.
 - **Pas de valeurs chiffrées** (*« il a tendance à mettre des valeurs chiffrées des notes ; on les a dans un tableau à
   part ; il peut parler du niveau atteint, de la progression, de résultats satisfaisants, très bons, médiocres, d'un
   élève en grande difficulté »*) : case *Sans notes ni chiffres — le niveau et la progression, en mots*, cochée

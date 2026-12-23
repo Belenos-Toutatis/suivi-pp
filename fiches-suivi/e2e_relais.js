@@ -59,6 +59,21 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await go("#indiv");
   ok(await p.evaluate(() => [...document.querySelectorAll(".ic-relais")].length === S.individuels.length && document.querySelector('a[href="#indiv/demo-mostowski"] .ic-relais').textContent.includes("📥 nouvelle fiche →")), "cartes : une ligne « 📥 nouvelle fiche → … » par suivi");
 
+  // ----- suivi arrêté : plus de « nouvelle fiche » (2026-12-23) -----
+  const arr = await p.evaluate(() => { const ind = S.individuels.find(i => i.id === "demo-mostowski"), cy0 = cyclesIndiv(ind), avant = CONSIGNES_INDIV_DEFAUT.map(([, t]) => t);
+    ind.fin = cy0[2].fin; const cy = cyclesIndiv(ind), der = cy[cy.length - 1], cons = S.consignesIndiv.map((m, k) => consigneIndiv({ ...ind, consigne: k + 1 }, der));
+    const r = { n: cy.length, reprise: repriseDateIndiv(ind, der), prec: repriseDateIndiv(ind, cy[1]), page: relaisIndivHTML(ind, der), carte: relaisIndivHTML(ind, der, true), cartePrec: relaisIndivHTML(ind, cy[1], true),
+      cons, consPrec: consigneIndiv(ind, cy[1]), fiche: indivHTML(ind, der, false),
+      perso: sansReprise("Je rends la fiche le [jour] et je reçois la suivante le [reprise].\nLa suite vient de [premier enseignant]"), intact: avant.filter(t => !/\[(reprise|premier)/.test(t)).every(t => sansReprise(t) === t) };
+    ind.fin = ""; r.sansFin = relaisIndivHTML(ind, der, true); return r; });
+  ok(arr.n === 3 && arr.reprise === "" && !!arr.prec, "suivi arrêté : pas de reprise après la dernière fiche, celle d’avant en garde une");
+  ok(!/ouvelle fiche/.test(arr.page) && arr.page.includes("Dernière fiche") && !/nouvelle fiche →/.test(arr.carte) && arr.carte.includes("le suivi s’arrête le"), "page et carte : « dernière fiche », pas « nouvelle fiche »");
+  ok(arr.cartePrec.includes("📥 nouvelle fiche →") && /nouvelle fiche/i.test(arr.consPrec), "la fiche d’avant annonce toujours la suivante");
+  ok(arr.cons.every(t => !/nouvelle fiche|undefined|\[| [.,]|jour de cours suivant/i.test(t) && /[.]$/.test(t)), "les 8 modèles, dernière fiche : plus de nouvelle fiche, phrases bien terminées\n        " + arr.cons.map(t => t.split("\n").pop()).join("\n        "));
+  ok(arr.cons.every((t, k) => /remet|rend|dépos/i.test(t)) && !/nouvelle fiche/i.test(arr.fiche), "la remise reste dite ; la fiche imprimée aussi est corrigée");
+  ok(arr.perso === "Je rends la fiche le [jour]." && arr.intact, `consigne personnelle : la remise reste (« ${arr.perso} ») ; un modèle sans reprise n’est pas touché`);
+  ok(arr.sansFin.includes("nouvelle fiche →"), "date de fin retirée : l’annonce revient");
+
   // ----- choisir la consigne d'un suivi dans ses réglages -----
   await go("#indiv/demo-bridge"); await p.evaluate(() => { document.querySelector("details.reg-ind").open = true; }); await wait(150);
   ok(await p.$$eval('select[data-num="individuels.0.consigne"] option', o => o.length === 9 && o[0].textContent.startsWith("comme les réglages")), "réglages du suivi : « Consigne » = comme les réglages + les 8 modèles");

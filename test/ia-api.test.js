@@ -204,7 +204,7 @@ test('les cases cochées d’office : celles choisies par l’utilisateur (v1.73
 
 test('la forme : longueur choisie et « sans chiffres » ajoutés après la consigne, dans ce qui est copié comme envoyé', () => {
   ev(DEMO);
-  ev(`localStorage.removeItem(LS_IA_FORME)`);
+  ev(`localStorage.removeItem(LS_IA_FORME); _ia = null; _iaLot = null;`);   // aucune fenêtre ouverte : pas de moment
   // D'office : moyenne, sans chiffres — pour les trois fenêtres.
   for (const s of ['eleve', 'lot', 'synthese']) assert.deepStrictEqual(evObj(`_iaForme('${s}')`), { longueur: 'moyenne', sansChiffres: true }, s);
   assert.match(ev(`_iaFormeTexte('eleve')`), /cinq à huit lignes[^]*N'écrivez aucune note ni valeur chiffrée[^]*niveau atteint et la progression/);
@@ -216,6 +216,9 @@ test('la forme : longueur choisie et « sans chiffres » ajoutés après la cons
   // Dans le JSON de toute la classe (copié, téléchargé, envoyé : la même construction).
   ev(ELS);
   ev(`(() => { const cls = getCls(), col = _ficheMoments(cls).find(c => c.key === 'bil:conseil:0'); _iaLotOuvrir(cls, col); })()`);
+  // Au conseil, la longueur est celle de l'appréciation du bulletin (2026-12-23), jusqu'à un autre choix fait là.
+  assert.match(ev(`_iaLotConstruire(_iaLot).consigne`), /600 caractères au plus, espaces compris/);
+  ev(`iaFormeUI('lot', 'longueur', 'tres-courte')`);
   const j = JSON.parse(JSON.stringify(ev(`_iaLotConstruire(_iaLot)`)));
   assert.ok(j.consigne.startsWith(ev(`_iaConsigneClasse().trim()`)), 'la consigne d’abord');
   assert.match(j.consigne, /une ou deux lignes au plus[^]*aucune note ni valeur chiffrée/);

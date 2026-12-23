@@ -139,7 +139,7 @@ S = {
   documents:  { [docId]: doc },
   elections:  { [classId]: { [electionId]: election } },
   moyennes:   { [classId]: { [importId]: releveMoy } },   // un import = une photographie
-  matieres:   { [mid]: { id, nom, norm, ord, disc? } },   // catalogue qui réaligne les colonnes ; disc = discipline (avis)
+  matieres:   { [mid]: { id, nom, norm, ord, disc?, alias? } },   // catalogue qui réaligne les colonnes ; disc = discipline (avis) ; alias = autres noms de la même matière
   avis:       { [classId]: { [campId]: campagne } },     // avis des collègues : une feuille du Nuage par période
   fichesSuivi:{ [classId]: { etat, noms, demo? } },     // 📋 Suivis : l'état (opaque) de l'app des fiches de suivi
   disciplines:{ [did]: { id, nom, onglet, actif, ord, builtin, code? } },   // les onglets de cette feuille ; code = l'option (v1.62.0)
