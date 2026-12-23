@@ -108,12 +108,12 @@ cochés, **Suivi PP seulement** (la fiche autonome n'a pas le bouton).
 Demandé : « une solution pour faire toute la classe en une seule fois — avec un JSON anonymisé ». Bouton *🤖 Synthèses par une IA…* de la barre de 👥 Élèves (`openSynthIAClasse`), et *Toute la classe d'un coup…* dans la fenêtre d'un élève (`iaVersClasseUI`). Fenêtre `miac`, mêmes trois étapes ; **la relecture est COMMUNE** aux deux fenêtres : `_iaActif` = l'état de la fenêtre ouverte (`_ia` ou `_iaLot`), qui porte `ids` (son texte, sa vérification), `personnes()` et `apres()` — `iaTexteSaisi`, `_iaVerifRender`, `iaFuitesUI`, `iaMasquerUI`, `iaIgnorerUI` servent aux deux.
 
 - **Repères tirés au hasard** : `_iaLotCodes` (Fisher-Yates) donne 1…N dans un ordre MÉLANGÉ — ⚠️ jamais l'ordre de la liste, qui se décoderait avec elle. `_iaPersonnes(cls, stu, codes)` : chaque élève du lot a SON repère `[Élève n]` (et `[Nom de l'élève n]`), **le même partout**, dans sa section comme quand un camarade le cite ; l'élève de la section passe devant (deux « Lucas »).
-- **Élèves** : présents pendant la période, ordre de la liste (`_iaLotEleves` sur `_fichePrintEleves`) ; *Seulement les élèves sans synthèse pour ce moment* pour redemander les oubliés (nouveaux repères). Moment au choix (local à la fenêtre, ne touche pas `_ficheMoment`) ; blocs partagés avec la fenêtre d'un élève.
+- **Élèves** : présents pendant la période, ordre de la liste (`_iaLotEleves` sur `_fichePrintEleves`) ; *Seulement les élèves sans synthèse pour ce moment* pour redemander les oubliés — au conseil, où la réponse se range dans le bilan, « sans synthèse » devient « sans bilan » (`_iaLotEleves(…, dest)`) ; `st.sids` = les élèves demandés, `st.codes` = TOUTE la classe. Moment au choix (local à la fenêtre, ne touche pas `_ficheMoment`) ; blocs partagés avec la fenêtre d'un élève.
 - **Un texte relu** (`_iaLotTexte`) : le moment une fois en tête, puis une section `### [Élève n]` par élève, dans l'ordre des repères (`_iaDonnees(…, repere)` écrit le repère et tait le moment). Correspondances repère → élève dans un volet, sur ce poste seulement (un clic mène à la section, `iaLotAllerUI`).
 - **Le JSON est bâti À LA SORTIE** (`_iaLotSections` → `_iaLotJSON`) : `{ consigne, commun, eleves: [{ eleve, donnees: [lignes] }], reponse_attendue: { syntheses: [{ eleve, synthese }] } }` — rien d'autre que le texte relu. *📋 Copier le JSON* / *💾 Télécharger le JSON* (`synthese-ia-<moment>.json`, à supprimer ensuite), après la même question qu'en individuel si un nom connu est encore là ; une ligne « ### » effacée est signalée. Consigne propre (`IA_CONSIGNE_CLASSE`, réécrite = `S.prefs.iaConsigneClasse`, même `iaConsigneUI(v, true)`) : chaque élève pour lui-même, sans comparaison, réponse en JSON.
 - **La réponse** (`_iaLotLire`, pur) : JSON (`{ syntheses: […] }`, un tableau, ou `{ "[Élève 3]": "…" }` ; clés tolérées : eleve/code/id/repère, synthese/texte/résumé ; préambule et bloc de code ignorés), sinon du texte avec un TITRE par élève (« ### [Élève 3] », « **[Élève 7]** : … », « Élève 8 : ») — ⚠️ une phrase qui COMMENCE par le repère (« [Élève 3] progresse ») n'est pas un titre. Collée ou ouverte depuis un fichier (`iaLotFichierUI`).
 - **Revue** (`_iaLotRevue`) : par élève, nouvelle / remplace celle rangée le … / déjà rangée telle quelle (non cochable), noms remis ; oubliés nommés (et comment les redemander), repères inconnus laissés de côté, doublons (la dernière retenue). *Ranger n synthèses* (`iaLotRangerUI`) : **un seul cran d'undo** pour tout le lot.
-- ⚠️ **La table repère → élève est gardée sur CE poste** (`localStorage` `suiviPP_iaLot`, le dernier lot : classe, moment, repères, table ; `_iaLotGarder` / `_iaLotSauve`) : un rechargement entre l'envoi et la réponse ne perd rien — les repères sont repris tant qu'ils couvrent les mêmes élèves, avec les repères posés à la main. Jamais dans `S`, jamais dans la sync.
+- ⚠️ **La table repère → élève est gardée sur CE poste** (`localStorage` `suiviPP_iaLot`, les quatre derniers lots, un par classe et moment : repères, table ; `_iaLotGarder` / `_iaLotSauve`) : un rechargement entre l'envoi et la réponse ne perd rien — les repères sont repris, avec ceux posés à la main. ⚠️ **Un numéro ne change JAMAIS une fois tiré** (`_iaCodesPour`, audit du 2026-12-23) : cocher puis décocher « Seulement… » les retirait au sort, et une réponse déjà copiée se rangeait chez d'autres élèves, prénom remis — 25 textes faux sur 25, invisibles à la relecture. Même règle pour 🎓 : `suiviPP_rg` s'écrit dès le tirage. Jamais dans `S`, jamais dans la sync.
 - Tests : `test/synthese-ia-classe.test.js` (repères, texte et JSON sans aucun nom connu avec méta-test, formes de réponse, revue et rangement, rechargement, relecture commune).
 - Pièces communes aux fenêtres de lot : `_iaPret(construire, suite)` (relire, demander pour un nom connu, puis le JSON), `_iaTelecharger`, `_iaCorrRender(id)` / `iaAllerUI(n)` (correspondances, saut à une section), `_iaTexteRemplir` (texte posé curseur au début).
 
@@ -292,3 +292,19 @@ classe. Une ligne par élève : ses données à gauche, la remarque à droite. E
   (`st.relus[sid]`, qui repart mot pour mot) ET si la remarque actuelle et la demande n'ont aucun mot suspect. Sinon la fenêtre s'ouvre
   et montre ces mots. Sans clé : la demande est copiée, la réponse se colle.
 - Repères et versions : 7 jours, sur ce poste seulement (`suiviPP_rg`), jamais dans `S`.
+
+### Anonymat et retour des noms : ce que l'audit du 2026-12-23 a changé
+
+- `_iaPlie` rend toutes les apostrophes droites (« N’Diaye » venu de Collabora ou d'un PDF partait en clair) ; `_iaFormesNom` ajoute
+  le nom d'un seul tenant (« Benali » pour BEN ALI) et sans apostrophe.
+- **Le nom d'un camarade a son repère à lui** (`[Nom de camarade n]`, rendu tel qu'il était écrit) : sous un seul repère rendu par le
+  prénom, « Mme Martin » revenait « Mme Léo ».
+- **Mots courants** (`IA_MOTS_COMMUNS` : petit, claire, rose…) : en minuscules, ils restent dans le texte et sont SIGNALÉS (« mot
+  courant ? », `_iaCommuns`), avec *masquer* (`force: true`). Avec une majuscule, ils sont remplacés comme tout nom.
+- **Élision** au retour (`_iaElide`) : « de [Élève 3] » → « d'Emma », « d'[Élève 3] » → « de Lucas ». Rien devant un h ni un y.
+- 🎨 : un passage se cherche avec les écritures que son repère a remplacées (`_tonTrouve(…, table)`), pas avec le prénom remis.
+- ⚠️ **La consigne part sans aucun remplacement** : `_consigneOk(k, suite)` demande un oui (une fois par texte et par séance) si elle porte
+  un nom connu ou un mot à majuscule inconnu, avant toute copie ou tout envoi, retouches comprises ; `_consigneAlerte` le dit dès
+  l'enregistrement ou le chargement. Toute nouvelle consigne réécrivable s'ajoute à `CONSIGNES` et `CONSIGNES_PROPOSEES`.
+- 🎓 : un texte corrigé à la main se garde par choix d'élèves (`st.corriges`) ; une retouche dont la fenêtre a été fermée se pose quand même.
+- Tests : `test/audit-1223-ia.test.js`.

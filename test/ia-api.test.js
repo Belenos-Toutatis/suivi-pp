@@ -77,7 +77,7 @@ test('le flux : morceaux coupés n’importe où, \\r\\n, réflexion ignorée, u
   assert.strictEqual(e2.texte, 'Texte du second.');
   assert.strictEqual(e2.secours, 'claude-opus-5');
   const e3 = evObj(`_iaFlux(_iaFluxInit(), { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } })`);
-  assert.strictEqual(e3.erreur, 'Overloaded');
+  assert.strictEqual(e3.erreur, 'Le service est surchargé : réessayez dans quelques minutes.');
 });
 
 test('le coût : au tarif du modèle, mis en mots ; le journal compte le mois, sans aucune donnée d’élève', () => {

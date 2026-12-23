@@ -62,7 +62,7 @@ const APP_FILE = 'suivi pp.html';
 function loadApp(htmlPath) {
   // htmlPath (optionnel) : charger une AUTRE version du fichier — servira au
   // générateur de fixtures de rétrocompatibilité.
-  const html = fs.readFileSync(htmlPath || path.join(__dirname, '..', APP_FILE), 'utf8');
+  const html = fs.readFileSync(htmlPath || process.env.SUIVI_HTML || path.join(__dirname, '..', APP_FILE), 'utf8');
   const blocks = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
   let code = blocks[blocks.length - 1]; // le gros script applicatif
 

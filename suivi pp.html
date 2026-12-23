@@ -2911,7 +2911,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <h2 id="miac-title">🤖 Synthèses par une IA — toute la classe</h2>
     <div class="tb-hint">Une seule demande pour toute la classe : chaque élève reçoit un repère tiré au hasard ([Élève 14]), le même partout. Rien ne part sans votre geste « Copier », « Télécharger » ou « Envoyer à Claude » — et l'envoi direct vous montre une dernière fois tout ce qui part.</div>
     <div class="ia-etape"><span class="ia-n">1</span>Le moment, les élèves, les données<button class="ia-b ia-lien" onclick="iaVersRemarquesUI()" id="miac-rg" title="Pour un conseil de classe : la remarque du bulletin, sa mention et les avertissements, élève par élève">🎓 Remarques du bulletin…</button><button class="ia-b ia-lien" style="margin-left:0" onclick="iaVersSynthClasseUI()" title="Une synthèse DE la classe, courte : ambiance de travail, situation des élèves, esprit de la classe — à partir de vos bilans">Une synthèse de la classe…</button></div>
-    <div class="ia-row"><label class="ia-bloc">Moment <select id="miac-mom" onchange="iaLotMomentUI(this.value)"></select></label><label class="ia-bloc"><input type="checkbox" id="miac-seul" onchange="iaLotSeulUI(this.checked)">Seulement les élèves sans synthèse pour ce moment</label><span id="miac-n" class="tb-hint"></span></div>
+    <div class="ia-row"><label class="ia-bloc">Moment <select id="miac-mom" onchange="iaLotMomentUI(this.value)"></select></label><label class="ia-bloc"><input type="checkbox" id="miac-seul" onchange="iaLotSeulUI(this.checked)"><span id="miac-seul-l">Seulement les élèves sans synthèse pour ce moment</span></label><span id="miac-n" class="tb-hint"></span></div>
     <div id="miac-blocs" class="ia-blocs"></div>
     <div id="miac-forme" class="ia-row ia-forme"></div>
     <details class="ia-cons">
@@ -8806,7 +8806,7 @@ function _bulAnnotBilan(cls, L, pIdx) {
     const lignes = e.pages.flatMap(p => L.pages[p].lines), tout = texte ? _bulPlie(lignes.map(l => l.text).join('')) : '';
     const deja = lignes.some(l => _BUL_GENERALE.test(l.text)) || (!!texte && tout.includes(_bulPlie(texte)));
     if (deja) uniq(out.deja, e.sid); else if (!texte) uniq(out.sansBilan, e.sid); else { out.aEcrire++; if (texte.length > max) uniq(out.longs, e.sid); }
-    out.eleves.push({ sid: e.sid, pages: e.pages, bandes, texte: deja ? '' : texte });
+    out.eleves.push({ sid: e.sid, nom: `${S.eleves[e.sid].nom} ${S.eleves[e.sid].prenom}`.trim(), pages: e.pages, bandes, texte: deja ? '' : texte });
   }
   return out;
 }
@@ -8817,10 +8817,10 @@ function _bulBas(pg) {
   const ims = pg.ims.filter(i => mm(i.y1 - i.y0) < 150).map(i => mm(pg.y1 - i.y0)).filter(y => y < 284);
   return Math.max(0, ...ys.map(y => y + 11), ...ims);
 }
-function _bulCadre(pg, haut, texte, corps) {   // → { ops, bas } : le bandeau et son texte, aux couleurs du bulletin
+function _bulCadre(pg, haut, texte, corps, titre = 'Appréciation générale proposée') {   // → { ops, bas } : le bandeau et son texte, aux couleurs du bulletin
   const L = _bulCouper(texte, corps, _bulMm(184)), pas = corps * 1.28, Y = mm => pg.y1 - _bulMm(mm), X = mm => pg.x0 + _bulMm(mm);
   const h = L.length * pas * 25.4 / 72 + 4, bas = haut + 6.5 + h;
-  const titre = 'Appréciation générale proposée', tl = _bulLargeur(titre, 10) * 1.06;
+  const tl = _bulLargeur(titre, 10) * 1.06;
   return { bas, ops: `q 0 0.57 0.85 rg ${_bulN(X(5))} ${_bulN(Y(haut + 5.6))} ${_bulN(_bulMm(200))} ${_bulN(_bulMm(5.6))} re f 0.88 0.94 0.98 rg ${_bulN(X(8.5))} ${_bulN(Y(bas))} ${_bulN(_bulMm(193))} ${_bulN(_bulMm(h))} re f\n`
     + `BT 1 g /SPPgr 10 Tf ${_bulN(X(105) - tl / 2)} ${_bulN(Y(haut + 4.1))} Td ${_bulHex(titre)} Tj ET\nBT 0 g /SPPro ${corps} Tf ${_bulN(pas)} TL ${_bulN(X(12))} ${_bulN(Y(haut + 8.5) - corps * 0.8)} Td ${L.map(l => `${_bulHex(l)} Tj T*`).join(' ')} ET Q\n` };
 }
@@ -8847,7 +8847,7 @@ function _bulAnnoter(L, bil, o = {}) {
     const d = e.pages[e.pages.length - 1], haut = _bulBas(pages[d]) + 4;
     let c = null;
     for (const corps of [9, 8, 7.5]) { c = _bulCadre(pages[d], haut, e.texte, corps); if (c.bas <= 283) break; }
-    if (c.bas <= 283) ajoute(d, c.ops); else nouvelles.push({ apres: d, ops: _bulCadre(pages[d], 14, e.texte, 9).ops });
+    if (c.bas <= 283) ajoute(d, c.ops); else nouvelles.push({ apres: d, ops: _bulCadre(pages[d], 14, e.texte, 9, `Appréciation générale proposée${e.nom ? ` — ${e.nom}` : ''}`).ops });   // seule sur sa page : elle dit de qui elle parle
   }
   if (!plus.size && !nouvelles.length) return null;
   const gs = neuf({ val: { Type: 'ExtGState', BM: 'Multiply' } }), police = n => neuf({ val: { Type: 'Font', Subtype: 'Type1', BaseFont: n, Encoding: 'WinAnsiEncoding' } });
@@ -8963,7 +8963,7 @@ function _bullRender() {
   if (!box || !cls) return;
   const B = _bull;
   const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir le PDF des bulletins… <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="bullFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan, surligné par 🎨, envoyé avec les synthèses. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
+  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan${_iaOn() ? ', surligné par 🎨, envoyé avec les synthèses' : ''}. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button></div>`;
   if (!B) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (B.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(B.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
@@ -11204,7 +11204,7 @@ const IA_MOTS_OK = new Set(('m mme mmes mlle mr me dr monsieur madame mademoisel
 function _iaPlie(s) {
   let r = '';
   for (const c of String(s ?? '')) {
-    let x = c;
+    let x = c === '’' || c === 'ʼ' || c === '‘' || c === '´' ? "'" : c;   // « N’Diaye » (Collabora, un PDF, un téléphone) = « N'Diaye »
     if (c.length === 1) { const b = c.normalize('NFD')[0]; if (/[A-Za-z]/.test(b)) x = b; }
     const l = x.toLowerCase();
     r += l.length === x.length ? l : x;
@@ -11215,13 +11215,27 @@ const _IA_LETTRE = /[\p{L}\p{N}]/u;
 const _IA_REPERE = /\[[^\[\]\n]{1,60}\]/g;
 // Un mot d'un nom composé n'est une forme à lui seul qu'au-delà de deux lettres et hors des particules.
 const _IA_PARTICULES = new Set(['de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'ben', 'bin', 'el', 'al', 'da', 'di', 'do', 'dos', 'das', 'del', 'della', 'mac', 'mc', 'et', 'y']);
+// Des noms et prénoms qui sont AUSSI des mots courants (pliés) : écrits en minuscules (« un petit relâchement », « une
+// consigne claire »), ils ne sont pas remplacés — la réponse revenait avec « un Lucas relâchement » —, mais signalés.
+const IA_MOTS_COMMUNS = new Set(('petit petite grand grande gros grosse long longue court courte bon bonne beau bel belle joli jolie gentil gentille '
+  + 'blanc blanche noir noire brun brune roux rousse gris vert rose violette clair claire sage doux douce franc franche fort forte leger legere vif vive '
+  + 'constant constance prudent prudence patience modeste parfait parfaite juste sauvage simple content heureux gai gaie clement clemence honore desire aime aimee fidele '
+  + 'jeune vieux ancien nouveau neuf premier second dernier moyen seul haut bas droit droite cher chere vrai '
+  + 'pierre roche rocher pont mur porte tour page place chapelle eglise moulin maison chateau village ville pre prairie champ champs bois foret arbre buisson riviere fontaine lac mer '
+  + 'montagne mont colline val vallee plaine soleil lune aurore ciel ocean printemps hiver ete automne mars avril mai juin noel dimanche '
+  + 'fleur olive prune cerise marguerite iris capucine jasmin muguet ambre jade perle opale corail safran '
+  + 'berger boucher boulanger charpentier chevalier marchand marin marine meunier macon tailleur potier pecheur chasseur roi reine prince comte duc baron pape moine abbe eveque '
+  + 'loup renard lion chat coq mouton poulain faucon corbeau merle pinson rossignol poisson '
+  + 'grace espoir esperance victoire gloire joie ange melodie harmonie carole faure barre lance sac pot bouton collet').split(/\s+/));
 const _IA_CIV = /^(M\.|Mr\.?|MM\.|Mme\.?|Mmes|Mlle\.?|Madame|Monsieur|Mademoiselle|Dr\.?)\s+/i;
 // Les formes d'un nom : tel quel, trait d'union ↔ espace, et chaque mot d'un nom composé.
 function _iaFormesNom(s) {
   const t = String(s ?? '').trim().replace(/\s+/g, ' ');
   if (!t) return [];
   const f = new Set([t, t.replace(/-/g, ' '), t.replace(/ /g, '-')]);
-  t.split(/[\s-]+/).forEach(w => { if (w.length >= 3 && !_IA_PARTICULES.has(_iaPlie(w))) f.add(w); });
+  // Écrit d'un seul tenant, ou sans son apostrophe : « Benali » pour BEN ALI, « Ndiaye », « N Diaye ».
+  for (const x of [t.replace(/[\s-]+/g, ''), t.replace(/['’]/g, ''), t.replace(/['’]/g, ' '), t.replace(/[\s'’-]+/g, '')]) if (x.length >= 3) f.add(x);
+  t.split(/[\s'’-]+/).forEach(w => { if (w.length >= 3 && !_IA_PARTICULES.has(_iaPlie(w))) f.add(w); });
   return [...f];
 }
 // Un adulte (« Mme Zoé DURAND ») : la chaîne entière, puis le nom sans civilité et ses mots.
@@ -11247,14 +11261,15 @@ function _iaPseudo(texte, ctx, avant) {
   // « (+33)6… » et « 0033… » compris.
   for (const [re, jeton] of [[/[\p{L}\p{N}_.+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu, '[courriel]'], [/(?<!\d)(?:\(?\+33\)?\s?(?:\(0\)\s?)?|0033\s?(?:\(0\)\s?)?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)/g, '[téléphone]']])
     for (const m of src.matchAll(re)) { const a = m.index, b = a + m[0].length; if (libre(a, b)) { pris.push([a, b]); trouves.push({ a, b, id: jeton, fixe: jeton, original: m[0] }); } }
-  const formes = [];
+  const formes = [], communs = new Map();
   ((ctx && ctx.personnes) || []).forEach((p, rang) => (p.formes || []).forEach(f => { const pf = _iaPlie(f).trim(); if (pf.length >= 2) formes.push({ pf, p, rang }); }));
   formes.sort((x, y) => y.pf.length - x.pf.length || x.rang - y.rang);
   for (const { pf, p } of formes) {
     if (ign.has(pf)) continue;
+    const commun = !p.force && IA_MOTS_COMMUNS.has(pf);
     for (let i = plie.indexOf(pf); i >= 0; i = plie.indexOf(pf, i + 1)) {
       const j = i + pf.length;
-      if ((i === 0 || !_IA_LETTRE.test(plie[i - 1])) && (j >= plie.length || !_IA_LETTRE.test(plie[j])) && libre(i, j)) { pris.push([i, j]); trouves.push({ a: i, b: j, id: p.id, original: src.slice(i, j) }); }
+      if ((i === 0 || !_IA_LETTRE.test(plie[i - 1])) && (j >= plie.length || !_IA_LETTRE.test(plie[j])) && libre(i, j)) { if (commun && src[i] === src[i].toLowerCase()) { if (!communs.has(pf)) communs.set(pf, new Set()); communs.get(pf).add(i); continue; } pris.push([i, j]); trouves.push({ a: i, b: j, id: p.id, original: src.slice(i, j) }); }
     }
   }
   const reCiv = /(?<![\p{L}])(M\.|Mr\.?|MM\.|Mme\.?|Mmes|Mlle\.?|Madame|Monsieur|Mademoiselle|Dr\.?|Docteur|Maître)\s+((?:\p{Lu}[\p{L}'’-]*)(?:\s+\p{Lu}[\p{L}'’-]*){0,2})/gu;
@@ -11280,13 +11295,21 @@ function _iaPseudo(texte, ctx, avant) {
   }
   let out = '', k = 0;
   for (const t of trouves) { out += src.slice(k, t.a) + t.jeton; k = t.b; }
-  return { texte: out + src.slice(k), table };
+  return { texte: out + src.slice(k), table, communs };   // `communs` : les mots courants laissés, à signaler
 }
 // Le nom à remettre pour un repère : son `retour` (le prénom de l'élève, d'un camarade), sinon la forme
 // la plus vue dans le texte (« Guérin », pas « GUÉRIN »), sinon son `defaut`.
 function _iaRetourDe(e) {
   if (!e) return '';
   return e.retour || Object.entries(e.vus || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || e.defaut || '';
+}
+// Le petit mot avant un nom remis : « de [Élève 3] » → « d'Emma », « qu'[Élève 3] » → « que Lucas », « l'[Élève 3] » →
+// « Lucas ». Devant un h ou un y, rien ne change (« de Hugo » et « d'Hugo » s'écrivent tous les deux). PUR.
+function _iaElide(avant, nom) {
+  const c = _iaPlie(String(nom || '').trim())[0] || '';
+  if (/[aeiou]/.test(c)) return avant.replace(/(?<![\p{L}\p{N}])(d|(?:jus|lors|puis|quoi)?qu)e[ \u00a0]$/iu, "$1'");
+  if (!c || /[hy]/.test(c)) return avant;
+  return avant.replace(/(?<![\p{L}\p{N}])(d|(?:jus|lors|puis|quoi)?qu)['’]$/iu, '$1e ').replace(/(?<![\p{L}\p{N}])l['’]$/iu, '');
 }
 // La réponse de l'IA, en morceaux : [{ t }] du texte, [{ t, nom }] un repère qu'on sait rendre.
 // Tolérant : « [élève] », « [ Eleve ] ». Un repère inconnu reste tel quel.
@@ -11298,7 +11321,8 @@ function _iaRestaureParts(texte, table) {
   for (const m of src.matchAll(/\[\s*([^\[\]\n]{1,60}?)\s*\]/g)) {
     const c = _iaPlie(m[1]).replace(/\s+/g, ' ').trim();
     if (!Object.prototype.hasOwnProperty.call(par, c) || !par[c]) continue;
-    if (m.index > k) out.push({ t: src.slice(k, m.index) });
+    const avant = _iaElide(src.slice(k, m.index), par[c]);
+    if (avant) out.push({ t: avant });
     out.push({ t: m[0], nom: par[c] });
     k = m.index + m[0].length;
   }
@@ -11310,6 +11334,10 @@ function _iaRestaure(texte, table) { return _iaRestaureParts(texte, table).map(p
 function _iaNettoie(t) {
   return String(t ?? '').replace(/\r\n/g, '\n').replace(/^\s*```[^\n]*\n?/gm, '').replace(/\*\*|__/g, '')
     .replace(/^\s{0,3}#{1,6}\s+/gm, '').replace(/^(\s*)[*•]\s+/gm, '$1– ').replace(/\n{3,}/g, '\n\n').trim();
+}
+// Les mots courants, en minuscules, qui sont aussi un nom connu : [{ mot, n, commun }], hors `ignores`.
+function _iaCommuns(texte, personnes, ignores) {
+  return [..._iaPseudo(texte, { personnes, ignores }).communs].map(([mot, ou]) => ({ mot, n: ou.size, commun: true }));
 }
 // Les noms connus ENCORE présents (après une correction à la main) : [{ mot, n }], hors `ignores`.
 function _iaFuites(texte, personnes, ignores) {
@@ -11364,7 +11392,8 @@ function _iaPersonnes(cls, stu, codes) {
   }
   const autres = Object.values(S.eleves || {}).filter(s => _isPlainObj(s) && !dedans.has(s.id))
     .sort((a, b) => (b.classe_id === cls.id) - (a.classe_id === cls.id));
-  for (const s of autres) { const p = eleve(s, null, '[Camarade {n}]'); p.formes.push(..._iaFormesNom(s.nom)); P.push(p); }
+  // Le NOM d'un camarade a son propre repère (comme pour l'élève) : sous un seul, « Mme Martin » revenait « Mme Léo ».
+  for (const s of autres) { P.push(eleve(s, null, '[Camarade {n}]')); P.push({ id: 'n:' + s.id, jeton: null, famille: '[Nom de camarade {n}]', defaut: String(s.nom || '').trim(), formes: _iaFormesNom(s.nom) }); }
   const adulte = (s, jeton, famille) => {
     const sans = _iaPlie(String(s || '').replace(_IA_CIV, '')).replace(/\s+/g, ' ').trim();
     if (sans.length < 2 || vus.has(sans)) return;
@@ -11638,11 +11667,12 @@ function _iaVerifRender() {
   const txt = st.txt || '', ign = new Set(st.ignores);
   st.fuites = _iaFuites(txt, st.personnes(), ign);
   st.suspects = _iaSuspects(txt, new Set([...IA_MOTS_OK, ...st.ok, ...st.fuites.map(f => _iaPlie(f.mot))]), ign);   // un nom connu n'est dit qu'une fois
+  st.suspects.push(..._iaCommuns(txt, st.personnes(), ign));
   const n = x => x.n > 1 ? ` ×${x.n}` : '';
   const rempl = Object.entries(st.table?.jetons || {}).filter(([j, e]) => txt.includes(j) && Object.keys(e.vus).length)
     .map(([j, e]) => `<span class="ia-chip">${_escName(Object.keys(e.vus).join(', '))} → <strong>${_escName(j)}</strong></span>`);
   box.innerHTML = (st.fuites.length ? `<div class="ia-vl"><span class="ia-vt">⚠ Noms connus encore là</span>${st.fuites.map((f, i) => `<span class="ia-chip f">${_escName(f.mot)}${n(f)}<button class="ia-b" onclick="iaIgnorerUI('f',${i})" title="Ce mot n'est pas le nom d'une personne ici : le laisser">ce n'est pas un nom</button></span>`).join('')}<button class="ia-b ia-bp" onclick="iaFuitesUI()">Remplacer</button></div>` : '')
-    + `<div class="ia-vl"><span class="ia-vt">À vérifier</span>${st.suspects.length ? st.suspects.map((s, i) => `<span class="ia-chip s">${_escName(s.mot)}${n(s)}<button class="ia-b" onclick="iaMasquerUI(${i})" title="Le remplacer partout par un repère [Nom n]">masquer</button><button class="ia-b" onclick="iaIgnorerUI('s',${i})" title="Il ne fait reconnaître personne : le laisser">laisser</button></span>`).join('') : '<span class="ia-ok">aucun mot à majuscule inconnu en milieu de phrase</span>'}</div>`
+    + `<div class="ia-vl"><span class="ia-vt">À vérifier</span>${st.suspects.length ? st.suspects.map((s, i) => `<span class="ia-chip s"${s.commun ? ' title="Un mot courant, mais aussi le nom ou le prénom de quelqu\'un : laissé tel quel, sauf si vous le masquez"' : ''}>${_escName(s.mot)}${s.commun ? ' (mot courant ?)' : ''}${n(s)}<button class="ia-b" onclick="iaMasquerUI(${i})" title="Le remplacer partout par un repère [Nom n]">masquer</button><button class="ia-b" onclick="iaIgnorerUI('s',${i})" title="Il ne fait reconnaître personne : le laisser">laisser</button></span>`).join('') : '<span class="ia-ok">aucun mot à majuscule inconnu en milieu de phrase</span>'}</div>`
     + (rempl.length ? `<div class="ia-vl"><span class="ia-vt">Remplacés</span>${rempl.join('')}</div>` : '')
     + `<div class="tb-hint">⚠️ Un prénom que l'app ne connaît pas, placé en début de phrase, n'est pas repéré : relisez tout le texte.</div>`;
 }
@@ -11662,7 +11692,7 @@ function iaFuitesUI() {
 function iaMasquerUI(i) {
   const st = _iaActif, s = st && st.suspects && st.suspects[i];
   if (!s) return;
-  _iaTexteMaj(_iaPseudo(document.getElementById(st.ids.txt).value, { personnes: [{ id: 'm:' + _iaPlie(s.mot), famille: '[Nom {n}]', retour: s.mot, formes: [s.mot] }] }, st.table));
+  _iaTexteMaj(_iaPseudo(document.getElementById(st.ids.txt).value, { personnes: [{ id: 'm:' + _iaPlie(s.mot), famille: '[Nom {n}]', retour: s.mot, formes: [s.mot], force: true }] }, st.table));
 }
 function iaIgnorerUI(sorte, i) {
   const st = _iaActif, x = st && (sorte === 'f' ? st.fuites : st.suspects)?.[i];
@@ -11671,7 +11701,8 @@ function iaIgnorerUI(sorte, i) {
   _iaVerifRender();
 }
 // Copier : la consigne, puis le texte relu. Un nom connu encore là → on demande avant.
-function iaCopierUI() {
+function iaCopierUI() { if (_ia) _consigneOk('eleve', _iaCopierRelu); }
+function _iaCopierRelu() {
   const ta = document.getElementById('mia-txt');
   if (!_ia || !ta) return;
   _ia.txt = ta.value; _iaVerifRender();
@@ -11703,6 +11734,7 @@ function iaConsigneUI(v, sorte) {
   pushUndo();
   _prefs()[cle] = n;
   save();
+  if (n) _consigneAlerte(sorte === 'synthese' ? 'synthese' : sorte ? 'classe' : 'eleve');
   const cons = document.getElementById(ta);
   if (cons && v === null) cons.value = defaut;
   _iaConsigneRaz();
@@ -12200,9 +12232,11 @@ let _iaLot = null, _iaLotRevueT = null;
 function _iaConsigneClasse() { const c = _prefs().iaConsigneClasse; return typeof c === 'string' && c.trim() ? c : IA_CONSIGNE_CLASSE; }
 // Les élèves d'un lot : présents pendant la période, dans l'ordre de la liste ; `seul` = ceux qui n'ont pas encore de
 // synthèse pour ce moment (redemander ceux que l'assistant a oubliés).
-function _iaLotEleves(cls, col, seul) {
-  const mode = { type: col.type, date: col.date };
-  return _fichePrintEleves(cls, col).filter(sid => S.eleves[sid] && (!seul || !_synthIACible(cls, sid, mode)));
+// `dest` = où se rangera la réponse : au conseil, « sans synthèse » veut dire sans BILAN (audit du 2026-12-23 — la case
+// redemandait les élèves dont on venait de ranger le bilan).
+function _iaLotEleves(cls, col, seul, dest) {
+  const mode = { type: col.type, date: col.date }, a = sid => dest === 'bilan' ? String(_bilanCible(cls, sid, mode)?.texte || '').trim() : _synthIACible(cls, sid, mode);
+  return _fichePrintEleves(cls, col).filter(sid => S.eleves[sid] && (!seul || !a(sid)));
 }
 // Un repère par élève : 1…N dans un ordre MÉLANGÉ (Fisher-Yates ; `alea` pour les tests).
 function _iaLotCodes(sids, alea) {
@@ -12210,15 +12244,25 @@ function _iaLotCodes(sids, alea) {
   for (let i = n.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [n[i], n[j]] = [n[j], n[i]]; }
   return Object.fromEntries(sids.map((sid, i) => [sid, n[i]]));
 }
+// ⚠️ Un numéro NE CHANGE JAMAIS une fois tiré (audit du 2026-12-23) : une réponse peut être en route ou déjà affichée, et
+// un nouveau tirage la rangerait chez d'autres élèves, le prénom de chacun remis dedans — invisible à la relecture. On tire
+// pour TOUTE la classe, on ne fait ensuite qu'ajouter un numéro à qui n'en a pas.
+function _iaCodesPour(garde, sids) {
+  if (!_isPlainObj(garde) || !Object.keys(garde).length) return _iaLotCodes(sids);
+  const codes = { ...garde }, manque = sids.filter(s => !codes[s]), n0 = Math.max(0, ...Object.values(codes).map(Number).filter(Number.isFinite));
+  for (const [s, k] of Object.entries(_iaLotCodes(manque))) codes[s] = n0 + k;
+  return codes;
+}
 // Le texte relu : le moment, puis une section par élève, dans l'ordre des repères. → { texte, table, ok }.
-function _iaLotTexte(cls, col, codes, blocs) {
+// `seuls` : les élèves demandés (tous ceux de `codes` sinon). `avant` : la table d'une version précédente, ses repères gardés.
+function _iaLotTexte(cls, col, codes, blocs, seuls, avant) {
   const b = _ficheBornes(cls, col), ok = new Set();
-  const sids = Object.keys(codes).filter(sid => S.eleves[sid]).sort((x, y) => codes[x] - codes[y]);
+  const sids = (seuls || Object.keys(codes)).filter(sid => S.eleves[sid] && codes[sid]).sort((x, y) => codes[x] - codes[y]);
   const debut = _debutUtile(b.start) < b.end ? _debutUtile(b.start) : b.start, jm = d => _fmtDateFr(d).slice(0, 5);
   const niv = /^\s*(\d)/.exec(cls.nom || '');
   String(col.long).split(/[^\p{L}\p{N}]+/u).forEach(w => { if (w) ok.add(_iaPlie(w)); });
   const parts = [`Moment : ${col.long}, du ${jm(debut)} au ${jm(b.end)}.${niv ? ` Classe de ${niv[1]}e,` : ''} ${sids.length} élève${sids.length > 1 ? 's' : ''}.`];
-  let table = null;
+  let table = avant || null;
   for (const sid of sids) {
     const stu = S.eleves[sid], d = _iaDonnees(cls, stu, col, blocs, `[Élève ${codes[sid]}]`);
     d.ok.forEach(w => ok.add(w));
@@ -12227,7 +12271,7 @@ function _iaLotTexte(cls, col, codes, blocs) {
     parts.push(`### [Élève ${codes[sid]}]\n${r.texte}`);
   }
   table = table || { jetons: {}, par: {} };
-  for (const sid of sids) { const j = `[Élève ${codes[sid]}]`; table.jetons[j] = table.jetons[j] || { retour: String(S.eleves[sid].prenom || '').trim(), vus: {} }; table.par['e:' + sid] = j; }
+  for (const sid of Object.keys(codes)) if (S.eleves[sid]) { const j = `[Élève ${codes[sid]}]`; table.jetons[j] = table.jetons[j] || { vus: {} }; table.jetons[j].retour = String(S.eleves[sid].prenom || '').trim(); table.par['e:' + sid] = j; }
   return { texte: parts.join('\n\n'), table, ok };
 }
 // Le texte relu, découpé : ce qui précède la première section (« commun »), puis une entrée par « ### [repère] ».
@@ -12305,7 +12349,7 @@ function _iaLotRevue(st) {
   const lignes = [], manquants = [];
   for (const sid of _fichePrintEleves(cls, col).filter(x => st.codes[x])) {
     const n = st.codes[sid];
-    if (!vus.has(n)) { manquants.push(sid); continue; }
+    if (!vus.has(n)) { if (!st.sids || st.sids.includes(sid)) manquants.push(sid); continue; }
     const texte = _iaRestaure(_iaNettoie(vus.get(n)), st.table).trim().slice(0, 10000);
     // Le bilan du moment (v1.76.0 — pour un conseil, l'appréciation du bulletin), ou la synthèse IA (au-dessus du bilan).
     const avant = _iaLotDest(st, col) === 'bilan' ? _bilanCible(cls, sid, mode) : _synthIACible(cls, sid, mode);
@@ -12318,15 +12362,26 @@ function _iaLotRevue(st) {
 function _iaLotDest(st, col) { return st && (st.dest === 'bilan' || st.dest === 'synthese') ? st.dest : col && col.type === 'conseil' ? 'bilan' : 'synthese'; }
 // Cochée d'office : tout ce qui change, sauf un texte trop long pour le bulletin (on le raccourcit d'abord).
 function _iaLotCoche(st, l) { return l.etat !== 'identique' && (st.coches[l.sid] !== undefined ? st.coches[l.sid] !== false : !l.trop); }
-function iaLotDestUI(v) { if (!_iaLot) return; _iaLot.dest = v === 'bilan' ? 'bilan' : 'synthese'; _iaLot.coches = {}; _iaLotRevueRender(); }
-function _iaLotCol(st) { const cls = st && S.classes[st.cid]; return cls ? _chaleurMomentsTous(cls).find(c => c.key === st.colKey) || _ficheMoments(cls).find(c => c.key === st.colKey) || null : null; }
-function _iaLotSauve(cid, colKey) {
-  try { const o = JSON.parse(localStorage.getItem(LS_IA_LOT) || 'null'); return _isPlainObj(o) && o.cid === cid && o.colKey === colKey && _isPlainObj(o.codes) ? o : null; } catch (_) { return null; }
+function iaLotDestUI(v) {
+  if (!_iaLot) return;
+  _iaLot.dest = v === 'bilan' ? 'bilan' : 'synthese'; _iaLot.coches = {};
+  if (_iaLot.seul && !_iaLot.modifie) _iaLotGenerer(); else _iaLotBlocsRender();   // « sans bilan » ou « sans synthèse » : la liste suit
+  _iaLotRevueRender();
 }
+function _iaLotCol(st) { const cls = st && S.classes[st.cid]; return cls ? _chaleurMomentsTous(cls).find(c => c.key === st.colKey) || _ficheMoments(cls).find(c => c.key === st.colKey) || null : null; }
+// Un lot par classe et moment, les quatre derniers (avant le 2026-12-23, un seul : ouvrir un autre moment effaçait les
+// numéros d'une réponse en route). L'ancienne forme se relit.
+function _iaLots() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(LS_IA_LOT) || 'null'); } catch (_) {}
+  const l = !_isPlainObj(o) ? [] : Array.isArray(o.lots) ? o.lots : [o];
+  return l.filter(x => _isPlainObj(x) && _isPlainObj(x.codes));
+}
+function _iaLotSauve(cid, colKey) { return _iaLots().find(x => x.cid === cid && x.colKey === colKey) || null; }
 function _iaLotGarder() {
   const st = _iaLot;
   if (!st || !st.codes) return;
-  try { localStorage.setItem(LS_IA_LOT, JSON.stringify({ cid: st.cid, colKey: st.colKey, codes: st.codes, table: st.table, ts: Date.now() })); } catch (_) {}
+  const l = [{ cid: st.cid, colKey: st.colKey, codes: st.codes, table: st.table, ts: Date.now() }, ..._iaLots().filter(x => x.cid !== st.cid || x.colKey !== st.colKey)];
+  try { localStorage.setItem(LS_IA_LOT, JSON.stringify({ lots: l.slice(0, 4) })); } catch (_) {}
 }
 
 // ── La fenêtre « toute la classe » ──
@@ -12368,18 +12423,15 @@ function _iaLotOuvrir(cls, col) {
   _iaOuvertureMaj();
   if (_suivisAUnSuivi(cls) && !_suivisPret) _suivisPretAttendre().then(() => { if (_iaLot === st && !st.modifie) _iaLotGenerer(); });
 }
-// `nouveaux` : retirer les repères (la liste des élèves a changé). Sinon, ceux d'avant — la session, puis ce poste —
-// tant qu'ils couvrent les mêmes élèves : une réponse peut être en route.
-function _iaLotGenerer(nouveaux) {
+// Les repères d'avant — la session, puis ce poste — sont TOUJOURS repris (`_iaCodesPour`) : une réponse peut être en route.
+function _iaLotGenerer() {
   const st = _iaLot, cls = st && S.classes[st.cid], col = _iaLotCol(st);
   if (!col) return;
-  const sids = _iaLotEleves(cls, col, st.seul), sauve = _iaLotSauve(st.cid, st.colKey);
-  const garde = nouveaux ? null : st.codes || (sauve && sauve.codes);
-  const memes = garde && Object.keys(garde).length === sids.length && sids.every(s => garde[s]);
-  st.codes = memes ? garde : _iaLotCodes(sids);
-  const r = _iaLotTexte(cls, col, st.codes, _iaBlocs());
-  // Les repères posés à la main (« masquer ») au lot d'avant : la réponse peut en porter.
-  if (memes && sauve && _isPlainObj(sauve.table?.jetons)) for (const [j, e] of Object.entries(sauve.table.jetons)) if (!r.table.jetons[j]) r.table.jetons[j] = e;
+  const sauve = _iaLotSauve(st.cid, st.colKey), avant = st.table || (_isPlainObj(sauve?.table) ? sauve.table : null);
+  st.sids = _iaLotEleves(cls, col, st.seul, _iaLotDest(st, col));
+  st.codes = _iaCodesPour(st.codes || sauve?.codes, _iaLotEleves(cls, col));
+  // La table d'avant aussi : les repères des autres personnes, et ceux posés à la main (« masquer »).
+  const r = _iaLotTexte(cls, col, st.codes, _iaBlocs(), st.sids, avant);
   Object.assign(st, { txt: r.texte, table: r.table, ok: [...r.ok], modifie: false });
   _iaTexteRemplir('miac-txt', r.texte);
   _iaLotGarder();
@@ -12388,8 +12440,9 @@ function _iaLotGenerer(nouveaux) {
 function _iaLotBlocsRender() {
   const box = document.getElementById('miac-blocs'), on = _iaBlocs();
   if (box) box.innerHTML = IA_BLOCS.map(x => `<label class="ia-bloc"${x.t ? ` title="${_escAttr(x.t)}"` : ''}><input type="checkbox"${on.has(x.k) ? ' checked' : ''} onchange="iaLotBlocUI('${x.k}',this.checked)">${_escName(x.l)}</label>`).join('');
-  const n = document.getElementById('miac-n'), k = _iaLot && _iaLot.codes ? Object.keys(_iaLot.codes).length : 0;
-  if (n) n.textContent = `${k} élève${k > 1 ? 's' : ''}${_iaLot && _iaLot.seul ? ' sans synthèse pour ce moment' : ' présents pendant la période'}`;
+  const n = document.getElementById('miac-n'), k = _iaLot && _iaLot.sids ? _iaLot.sids.length : 0, quoi = _iaLot && _iaLotDest(_iaLot, _iaLotCol(_iaLot)) === 'bilan' ? 'bilan' : 'synthèse';
+  if (n) n.textContent = `${k} élève${k > 1 ? 's' : ''}${_iaLot && _iaLot.seul ? ` sans ${quoi} pour ce moment` : ' présents pendant la période'}`;
+  const sl = document.getElementById('miac-seul-l'); if (sl) sl.textContent = `Seulement les élèves sans ${quoi} pour ce moment`;
 }
 // Ce qui refait le texte demande d'abord si on l'a corrigé à la main.
 function _iaLotRefaire(faire, annuler) {
@@ -12398,7 +12451,7 @@ function _iaLotRefaire(faire, annuler) {
   _uiConfirm({ title: 'Refaire le texte à envoyer ?', message: 'Il est refait à partir des données cochées : vos corrections à la main seront perdues.', okLabel: 'Refaire', onOk: faire, onCancel: annuler });
 }
 function iaLotBlocUI(k, oui) { _iaLotRefaire(() => { if (oui) _iaBlocs().add(k); else _iaBlocs().delete(k); _iaLotGenerer(); }, _iaLotBlocsRender); }
-function iaLotSeulUI(oui) { _iaLotRefaire(() => { _iaLot.seul = oui; _iaLotGenerer(true); }, () => { document.getElementById('miac-seul').checked = !!_iaLot.seul; }); }
+function iaLotSeulUI(oui) { _iaLotRefaire(() => { _iaLot.seul = oui; _iaLotGenerer(); }, () => { document.getElementById('miac-seul').checked = !!_iaLot.seul; }); }
 function iaLotRefaireUI() { _iaLotRefaire(() => _iaLotGenerer()); }
 function iaLotMomentUI(k) {
   const cls = _iaLot && S.classes[_iaLot.cid], col = cls && _chaleurMomentsTous(cls).find(c => c.key === k);
@@ -12410,7 +12463,7 @@ function _iaCorrRender(id) {
   const box = document.getElementById(id), st = _iaActif;
   if (!box || !st || !st.codes) return;
   box.innerHTML = `<div style="width:100%;margin-bottom:4px"><button type="button" class="btn btn-g btn-sm" onclick="iaCorrFenetreUI()" title="Une fenêtre à poser à côté de la conversation : repère → photo et nom, recherche par numéro, un clic ouvre la fiche">🖥 Fenêtre des correspondances</button></div>`
-    + Object.entries(st.codes).filter(([sid]) => S.eleves[sid]).sort((a, b) => a[1] - b[1])
+    + Object.entries(st.codes).filter(([sid]) => S.eleves[sid] && (!st.sids || st.sids.includes(sid))).sort((a, b) => a[1] - b[1])
     .map(([sid, n]) => `<button class="ia-b" onclick="iaAllerUI(${n})">[Élève ${n}] ${_escName(S.eleves[sid].nom)} ${_escName(S.eleves[sid].prenom)}</button>`).join('');
   _iaCorrWinMaj();
 }
@@ -12447,7 +12500,7 @@ function _iaCorrWinMaj() {
   const box = w.document.getElementById('cw'), st = _iaActif;
   if (!box) return;
   const cls = st && S.classes[st.cid], col = st && (st === _iaLot ? _iaLotCol(st) : st === _iaCl ? _iaClCol(st) : null);
-  const L = st && st.codes ? Object.entries(st.codes).filter(([sid]) => S.eleves[sid]).sort((a, b) => a[1] - b[1]) : [];
+  const L = st && st.codes ? Object.entries(st.codes).filter(([sid]) => S.eleves[sid] && (!st.sids || st.sids.includes(sid))).sort((a, b) => a[1] - b[1]) : [];
   const q = w.document.getElementById('cw-q')?.value || '';
   box.innerHTML = !L.length ? '<p class="tb-hint">Ouvrez « Toute la classe d\'un coup » ou « Synthèse de la classe » dans Suivi PP : les repères de ce texte s\'afficheront ici.</p>'
     : `<p class="cw-t">🔑 Correspondances des repères</p><p class="tb-hint">${_escName(cls ? cls.nom : '')}${col ? ' · ' + _escName(col.long) : ''} — restent sur ce poste. <strong>Ne recopiez rien d'ici dans la conversation.</strong> Un clic ouvre la fiche.</p>
@@ -12476,7 +12529,8 @@ function iaAllerUI(n) {
 }
 // Avant de copier ou de télécharger (fenêtre ouverte : `_iaActif`) : relire, demander si un nom connu est encore là,
 // puis `construire(st)` → l'objet du JSON (null : rien ne part), et `suite(json)`.
-function _iaPret(construire, suite) {
+function _iaPret(construire, suite) { _consigneOk(construire === _iaLotConstruire ? 'classe' : 'synthese', () => _iaPretTexte(construire, suite)); }
+function _iaPretTexte(construire, suite) {
   const st = _iaActif, ta = st && document.getElementById(st.ids.txt);
   if (!ta) return;
   st.txt = ta.value; _iaVerifRender();
@@ -12485,7 +12539,7 @@ function _iaPret(construire, suite) {
   aller();
 }
 function _iaLotConstruire(st) {
-  const n = _iaLotSections(st.txt).eleves.length, k = Object.keys(st.codes || {}).length;
+  const n = _iaLotSections(st.txt).eleves.length, k = (st.sids || Object.keys(st.codes || {})).length;
   if (!n) { toast('⚠️ Aucune section « ### [Élève n] » dans le texte : refaites-le (↺ Refaire le texte).', 'warn'); return null; }
   if (n !== k) toast(`⚠️ ${n} sections pour ${k} élèves : une ligne « ### » a-t-elle été effacée ?`, 'warn');
   _iaLotGarder();
@@ -12531,10 +12585,10 @@ function _iaLotRevueRender() {
     : (l.etat === 'nouvelle' ? 'nouvelle' : l.etat === 'identique' ? 'déjà rangée telle quelle' : `remplace celle rangée le ${_fmtDateFr(_todayYmd(new Date(l.avant || Date.now())))}`);
   const long = l => conseil && dest === 'bilan' ? ` · <span class="bil-n${l.trop ? ' trop' : ''}">${_escName(_bilanCompteHTML(l.texte.length))}</span>` : '';
   const trop = R.lignes.filter(l => l.trop).length;
-  box.innerHTML = (R.lignes.length ? `<div class="ia-vt">${R.lignes.length} texte${R.lignes.length > 1 ? 's' : ''} lu${R.lignes.length > 1 ? 's' : ''} sur ${Object.keys(st.codes).length} élève${Object.keys(st.codes).length > 1 ? 's' : ''} — décochez ce que vous ne voulez pas ranger${trop ? ` · ⚠️ ${trop} trop long${trop > 1 ? 's' : ''} pour le bulletin, décoché${trop > 1 ? 's' : ''} : raccourcissez-le${trop > 1 ? 's' : ''} dans la conversation, ou cochez pour ranger quand même` : ''}</div>`
+  box.innerHTML = (R.lignes.length ? `<div class="ia-vt">${R.lignes.length} texte${R.lignes.length > 1 ? 's' : ''} lu${R.lignes.length > 1 ? 's' : ''} sur ${(st.sids || Object.keys(st.codes)).length} élève${(st.sids || Object.keys(st.codes)).length > 1 ? 's' : ''} — décochez ce que vous ne voulez pas ranger${trop ? ` · ⚠️ ${trop} trop long${trop > 1 ? 's' : ''} pour le bulletin, décoché${trop > 1 ? 's' : ''} : raccourcissez-le${trop > 1 ? 's' : ''} dans la conversation, ou cochez pour ranger quand même` : ''}</div>`
       + R.lignes.map((l, i) => `<div class="ia-rv"><label class="ia-rv-h"><input type="checkbox"${_iaLotCoche(st, l) ? ' checked' : ''}${l.etat === 'identique' ? ' disabled' : ''} onchange="iaLotCocheUI(${i},this.checked)"><strong>${_escName(nom(l.sid))}</strong><span class="pf-mu">[Élève ${l.n}] · ${_escName(etat(l))}</span>${long(l)}</label>${l.etat === 'remplace' && dest === 'bilan' ? `<div class="ia-rv-a"><span class="pf-mu">Bilan écrit :</span> ${_escName(l.avantTexte)}</div>` : ''}<div class="ia-rv-t">${_escName(l.texte)}</div></div>`).join('')
       : '<div class="tb-hint">⚠️ Aucune synthèse reconnue : la réponse doit porter les repères ([Élève 3]), en JSON ou sous un titre par élève.</div>')
-    + (R.manquants.length ? `<div class="tb-hint">Pas de synthèse dans la réponse pour : ${_escName(R.manquants.map(nom).join(', '))}. Après avoir rangé les autres, cochez « Seulement les élèves sans synthèse » pour les redemander.</div>` : '')
+    + (R.manquants.length ? `<div class="tb-hint">Pas de synthèse dans la réponse pour : ${_escName(R.manquants.map(nom).join(', '))}. Après avoir rangé les autres, cochez « Seulement les élèves sans ${dest === 'bilan' ? 'bilan' : 'synthèse'} » pour les redemander.</div>` : '')
     + (R.inconnus.length ? `<div class="tb-hint">Repères inconnus dans ce lot, laissés de côté : ${_escName(R.inconnus.map(x => `[Élève ${x}]`).join(', '))}.</div>` : '')
     + (R.doubles.length ? `<div class="tb-hint">Deux synthèses pour ${_escName(R.doubles.map(x => `[Élève ${x}]`).join(', '))} : la dernière est retenue.</div>` : '');
 }
@@ -13134,7 +13188,7 @@ function _iaFlux(e, ev) {
     }
     case 'content_block_delta': if (ev.delta && ev.delta.type === 'text_delta') { e.texte += ev.delta.text || ''; e.reflexion = false; } break;
     case 'message_delta': if (ev.delta && ev.delta.stop_reason) e.stop = ev.delta.stop_reason; u(ev.usage); break;
-    case 'error': e.erreur = (ev.error && ev.error.message) || 'Erreur pendant la réponse.'; break;
+    case 'error': e.erreur = ev.error && ev.error.type === 'overloaded_error' ? _iaErreurTexte(529, ev) : ev.error && ev.error.type === 'rate_limit_error' ? _iaErreurTexte(429, ev) : `Erreur pendant la réponse${ev.error && ev.error.message ? ` (${ev.error.message})` : ''} : réessayez.`; break;
   }
   return e;
 }
@@ -13192,7 +13246,8 @@ async function _iaEnvoyer(st, cle, progres) {
 // ── Les fenêtres ──
 let _iaEnvoi = null, _iaEnvoiT = null;
 function _iaContenuEleve() { return _iaAvecForme(_iaConsigne(), 'eleve') + '\n\n' + String(_ia.txt || '').trim() + '\n'; }
-function iaEnvoyerUI() {
+function iaEnvoyerUI() { if (_ia) _consigneOk('eleve', _iaEnvoyerRelu); }
+function _iaEnvoyerRelu() {
   const ta = document.getElementById('mia-txt');
   if (!_ia || !ta) return;
   _ia.txt = ta.value; _iaVerifRender();
@@ -13201,7 +13256,7 @@ function iaEnvoyerUI() {
   if (_ia.fuites.length) return _uiConfirm({ title: 'Des noms connus sont encore dans le texte', message: `${_ia.fuites.map(f => f.mot).join(', ')} : ils partiraient tels quels. Les remplacer d'abord ?`, okLabel: 'Remplacer et continuer', onOk: () => { iaFuitesUI(); aller(); } });
   aller();
 }
-function iaLotEnvoyerUI() { _iaPret(_iaLotConstruire, j => _iaEnvoiOuvrir('lot', j, 'miac', Object.keys(_iaLot.codes || {}).length)); }
+function iaLotEnvoyerUI() { _iaPret(_iaLotConstruire, j => _iaEnvoiOuvrir('lot', j, 'miac', _iaLotSections(_iaLot.txt).eleves.length)); }
 function iaClEnvoyerUI() { _iaPret(_iaClConstruire, j => _iaEnvoiOuvrir('synthese', j, 'mias', 1)); }
 function _iaEnvoiOuvrir(sorte, contenu, origine, n) {
   if (!_iaCle()) return _uiConfirm({ title: 'Aucune clé d\'API sur ce poste', message: 'Pour envoyer directement à Claude, il faut d\'abord une clé d\'API, collée dans 💾 Données ▸ 🤖 Intelligence artificielle : la rubrique explique, étape par étape, comment la créer (une fois, quelques minutes). Le texte relu est gardé : vous le retrouverez en revenant ici. Sans clé, « Copier » reste possible.', okLabel: 'Ouvrir le réglage', onOk: iaVersReglageUI });
@@ -13412,12 +13467,13 @@ function _rgStock() {
   const lim = Date.now() - RG_JOURS * 864e5;
   return Object.fromEntries(Object.entries(_isPlainObj(o) ? o : {}).filter(([, x]) => _isPlainObj(x) && +x.ts > lim && _isPlainObj(x.codes)));
 }
-function _rgGarder() {
-  const st = _rg;
+// ⚠️ Écrit dès le TIRAGE des numéros, pas seulement à la première remarque (audit du 2026-12-23) : une page rechargée entre la
+// copie et le collage retirait les numéros, et la réponse se posait chez d'autres élèves.
+function _rgGarder(st = _rg) {
   if (!st || !st.codes) return;
   try {
     const o = _rgStock(), el = Object.fromEntries(Object.entries(st.el).filter(([, e]) => e.v.length));
-    if (Object.keys(el).length || Object.keys(st.relus).length) o[st.cid + '|' + st.colKey] = { codes: st.codes, table: st.table, el, relus: st.relus, ts: Date.now() };
+    o[st.cid + '|' + st.colKey] = { codes: st.codes, table: st.table, el, relus: st.relus, ts: Date.now() };
     localStorage.setItem(LS_RG, JSON.stringify(o));
   } catch (_) {}
 }
@@ -13469,7 +13525,8 @@ function _rgAlertes(stu, t, texte, max, interdits) {
   if (/\[[^\[\]\n]{1,60}\]/.test(texte)) A.push('un repère entre crochets est resté');
   if (/\b(avertissement|blame|exclusion|retenue)s?\b/.test(p)) A.push('parle d\'une sanction, qui n\'a pas à figurer au bulletin');
   if (stu.prenom && !p.includes(_iaPlie(stu.prenom))) A.push('le prénom n\'y est pas');
-  const vus = interdits.filter(x => p.includes(_iaPlie(x)));
+  // Le mot ENTIER (« retravail » n'est pas dans « retravailler »), au pluriel aussi.
+  const vus = interdits.filter(x => new RegExp(`(?<![\\p{L}\\p{N}])${_iaPlie(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[sx]?(?![\\p{L}\\p{N}])`, 'u').test(p));
   if (vus.length) A.push(`expression que votre consigne interdit : ${vus.map(x => `« ${x} »`).join(', ')}`);
   return A;
 }
@@ -13495,6 +13552,9 @@ function _rgOuvrir(cls, col, qui) {
     }
   }
   _rg = st;
+  // Le texte corrigé à la main se garde, par choix d'élèves (toute la classe, un seul…) : fermer la fenêtre le perdait.
+  st.corriges = st.corriges || {};
+  if (st.modifie) st.corriges[st.qui] = st.txt;
   st.qui = qui;
   st.ids = { txt: 'mrg-txt', verif: 'mrg-verif' };
   st.personnes = () => _iaPersonnes(cls, null, st.codes || {});
@@ -13508,7 +13568,7 @@ function _rgOuvrir(cls, col, qui) {
   document.getElementById('mrg-qui').innerHTML = [['tous', 'Toute la classe'], ['sans', 'Ceux qui n\'ont pas de remarque'], ...(s1 ? [[qui, n1 + ' seulement']] : [])].map(([v, l]) => `<option value="${_escAttr(v)}"${v === qui ? ' selected' : ''}>${_escName(l)}</option>`).join('');
   document.getElementById('mrg-cons').value = _rgConsigne();
   _rgConsRaz();
-  _rgGenerer();
+  if (typeof st.corriges[qui] === 'string') { st.txt = st.corriges[qui]; st.modifie = true; _iaTexteRemplir('mrg-txt', st.txt); _rgBlocsRender(); _iaVerifRender(); } else _rgGenerer();
   _rgRender();
   _iaApiLigneMaj();
   const d = document.getElementById('mrg-dem');
@@ -13526,8 +13586,7 @@ function _rgGenerer() {
   if (!col) return;
   // Les repères valent pour TOUTE la classe et ne changent plus (une réponse peut être en route) ; un nouvel élève en reçoit un de plus.
   const tous = _rgSids(st);
-  if (!st.codes) st.codes = _iaLotCodes(tous);
-  else { let n = Math.max(0, ...Object.values(st.codes).map(Number)); for (const s of tous) if (!st.codes[s]) st.codes[s] = ++n; }
+  st.codes = _iaCodesPour(st.codes, tous);
   const b = _ficheBornes(cls, col), ok = new Set(), debut = _debutUtile(b.start) < b.end ? _debutUtile(b.start) : b.start, jm = d => _fmtDateFr(d).slice(0, 5), niv = /^\s*(\d)/.exec(cls.nom || '');
   const pers = _iaPersonnes(cls, null, st.codes), sids = _rgVus(st).slice().sort((x, y) => st.codes[x] - st.codes[y]);
   for (const t of [col.long, ..._mentions().map(x => x.label)]) String(t).split(/[^\p{L}\p{N}]+/u).forEach(w => { if (w) ok.add(_iaPlie(w)); });
@@ -13544,7 +13603,9 @@ function _rgGenerer() {
   table = table || { jetons: {}, par: {} };
   for (const sid of tous) { const j = `[Élève ${st.codes[sid]}]`; table.jetons[j] = table.jetons[j] || { retour: String(S.eleves[sid].prenom || '').trim(), vus: {} }; table.jetons[j].retour = String(S.eleves[sid].prenom || '').trim(); table.par['e:' + sid] = j; }
   Object.assign(st, { txt: parts.join('\n\n'), table, ok: [...ok], modifie: false });
+  if (st.corriges) delete st.corriges[st.qui];
   _iaTexteRemplir('mrg-txt', st.txt);
+  _rgGarder();
   _rgBlocsRender(); _iaVerifRender();
 }
 function _rgBlocsRender() {
@@ -13566,7 +13627,7 @@ function rgMomentUI(k) {
 // La consigne, écrite ici ou dans 💾 Données ▸ Conseil de classe : la même. `null` = celle proposée.
 function rgConsigneUI(v) {
   const t = v === null ? '' : String(v).replace(/\r\n/g, '\n').slice(0, RG_MAX_CONSIGNE), n = t.trim() === '' || t.trim() === RG_CONSIGNE.trim() ? '' : t;
-  if ((_prefs().rgConsigne || '') !== n) { pushUndo(); _prefs().rgConsigne = n; save(); toast(n ? '✓ Consigne enregistrée : elle vaut pour les prochaines demandes.' : '↺ Consigne proposée remise — Ctrl+Z rend la vôtre.'); }
+  if ((_prefs().rgConsigne || '') !== n) { pushUndo(); _prefs().rgConsigne = n; save(); if (!n || !_consigneAlerte('remarque')) toast(n ? '✓ Consigne enregistrée : elle vaut pour les prochaines demandes.' : '↺ Consigne proposée remise — Ctrl+Z rend la vôtre.'); }
   for (const id of ['mrg-cons', 'rg-cons-reg']) { const a = document.getElementById(id); if (a) a.value = _rgConsigne(); }
   _rgConsRaz();
   if (_rg) { _rg.interdits = null; _rgListeRender(); }
@@ -13579,6 +13640,29 @@ const CONSIGNES = {
   classe: { nom: 'synthèses de toute la classe', max: IA_MAX_CONSIGNE, champs: ['miac-cons'], lire: () => _iaConsigneClasse(), ecrire: v => iaConsigneUI(v, true) },
   synthese: { nom: 'synthèse de la classe', max: IA_MAX_CONSIGNE, champs: ['mias-cons'], lire: () => _iaConsigneSynthClasse(), ecrire: v => iaConsigneUI(v, 'synthese') },
 };
+// ⚠️ La consigne part TELLE QUELLE, sans remplacement (audit du 2026-12-23) : un vrai nom laissé dans un exemple partait sans un
+// mot. Les noms qu'elle porte peut-être : ceux que l'app connaît, puis les mots à majuscule inconnus. Rien sur la consigne proposée.
+const CONSIGNES_PROPOSEES = { remarque: () => RG_CONSIGNE, eleve: () => IA_CONSIGNE, classe: () => IA_CONSIGNE_CLASSE, synthese: () => IA_CONSIGNE_SYNTH_CLASSE };
+const _consignesVues = new Set();
+function _consigneNoms(k) {
+  const t = CONSIGNES[k].lire(), cls = getCls(), prop = CONSIGNES_PROPOSEES[k]();
+  if (!cls || t.trim() === prop.trim()) return [];
+  const ok = new Set(IA_MOTS_OK), mot = s => String(s).split(/[^\p{L}\p{N}]+/u).forEach(w => { if (w) ok.add(_iaPlie(w)); });
+  mot(prop); mot(_mentions().map(x => x.label).join(' ')); mot(_disciplinesAll().map(d => d.nom).join(' ')); mot('Élève Mention Avertissement Passage JSON IA Claude ChatGPT Markdown Exemple Exemples');
+  const connus = _iaFuites(t, _iaPersonnes(cls, null, null).filter(p => !/^(c:|etab)/.test(p.id))).map(x => x.mot), pl = new Set(connus.map(_iaPlie));
+  return [...connus, ..._iaSuspects(t, ok).map(x => x.mot).filter(m => !pl.has(_iaPlie(m)))];
+}
+// Avant de copier ou d'envoyer : `suite` tout de suite, ou après un oui (demandé une fois par texte et par séance).
+function _consigneOk(k, suite) {
+  const noms = _consigneNoms(k), t = CONSIGNES[k].lire();
+  if (!noms.length || _consignesVues.has(t)) return suite();
+  _uiConfirm({ title: 'Un nom dans votre consigne ?', message: `${noms.slice(0, 12).join(', ')}${noms.length > 12 ? '…' : ''} : la consigne part telle quelle, sans que les noms y soient remplacés. Si c'est quelqu'un de réel, annulez et remplacez-le par un prénom inventé.`, okLabel: 'Personne de réel : continuer', onOk: () => { _consignesVues.add(t); suite(); } });
+}
+function _consigneAlerte(k) {
+  const noms = _consigneNoms(k);
+  if (noms.length) toast(`⚠️ Consigne enregistrée, mais relisez-la : ${noms.slice(0, 8).join(', ')}${noms.length > 8 ? '…' : ''}. Elle part telle quelle, sans que les noms y soient remplacés.`, 'warn');
+  return noms.length > 0;
+}
 // Le fichier = le texte tel quel, sous une ligne de commentaire (invisible une fois mis en forme) qui dit de quelle consigne
 // il s'agit. PURS.
 function _consigneMd(k, texte, ymd) { return `<!-- Suivi PP · consigne ${k} · ${ymd} -->\n\n${String(texte).trim()}\n`; }
@@ -13615,7 +13699,7 @@ async function consigneFichierUI(input) {
   const poser = () => {
     if (l.texte === c.lire().trim()) return toast('Cette consigne est déjà en place : rien n\'a changé.');
     c.ecrire(l.texte); _consignesAligner();
-    toast(`✓ Consigne chargée depuis ${f.name} — Ctrl+Z rend la précédente.`, 5000);
+    if (!_consigneAlerte(k)) toast(`✓ Consigne chargée depuis ${f.name} — Ctrl+Z rend la précédente.`, 5000);
   };
   if (l.sorte && l.sorte !== k) return _uiConfirm({ title: 'Une autre consigne', message: `Ce fichier contient la consigne « ${CONSIGNES[l.sorte].nom} ». La charger quand même pour « ${c.nom} » ?`, okLabel: 'Charger quand même', onOk: poser });
   poser();
@@ -13676,7 +13760,7 @@ function _rgLigneHTML(st, sid) {
     <div class="rg-fin" data-fin>${_rgFinHTML(st, sid)}</div>
     <div class="rg-r"><span class="rg-lb">Au bulletin</span>${_mentionBoutonsHTML(sid, 'pos', t.pos ? [t.pos] : [], 'rgMentionUI')}${pass ? `<label class="ia-bloc"><input type="checkbox"${t.sansPassage ? '' : ' checked'} onchange="rgPassageUI('${j}',this.checked)">${_escName(pass.replace(/\.$/, ''))}</label>` : ''}</div>
     <div class="rg-r"><span class="rg-lb">Hors bulletin</span>${_mentionBoutonsHTML(sid, 'neg', t.neg, 'rgMentionUI')}</div>
-    ${t.motif ? `<div class="rg-mo">Raison donnée par l'IA (pour vous seul) : ${_escName(t.motif)}</div>` : ''}
+    ${t.motif && _iaOn() ? `<div class="rg-mo">Raison donnée par l'IA (pour vous seul) : ${_escName(t.motif)}</div>` : ''}
     <div class="rg-r">${vers}<span data-etat>${_rgEtatHTML(st, sid)}</span><button type="button" class="btn btn-s btn-sm rg-ok" data-ok onclick="rgEnregistrerUI('${j}')"${_rgChange(st, sid) ? '' : ' hidden'}>✓ Enregistrer</button></div>
     ${_iaOn() && t.corps.trim() ? `<div class="rg-r rg-re"><span class="rg-lb">Retoucher</span>${RG_TONS.map(x => `<button type="button" class="rg-ch" onclick="rgTonUI('${j}','${x.k}')"${enc ? ' disabled' : ''}>${_escName(x.l)}</button>`).join('')}
       <input type="text" class="rg-ask" maxlength="400" placeholder="ou dites ce qui ne va pas, ce qu'il faut changer…" aria-label="Ce qu'il faut changer dans la remarque de ${_escAttr(stu.prenom)}" onkeydown="if(event.key==='Enter'){event.preventDefault();rgDemandeUI('${j}',this)}"${enc ? ' disabled' : ''}><button type="button" class="btn btn-g btn-sm" onclick="rgDemandeUI('${j}',this.previousElementSibling)"${enc ? ' disabled' : ''} title="${cle ? 'Seul cet élève part, sans nom' : 'Sans clé d\'API : la demande est copiée, à coller dans votre assistant'}">${enc ? '⏳ en cours…' : cle ? '↻ Refaire' : '📋 Copier la demande'}</button></div>` : ''}
@@ -13729,7 +13813,8 @@ function rgEnregistrerUI(sid) {
 }
 // ── Demander à l'IA ──
 // Relu une dernière fois, puis `suite(contenu, sids)`.
-function _rgPret(suite) {
+function _rgPret(suite) { if (_rg) _consigneOk('remarque', () => _rgPretTexte(suite)); }
+function _rgPretTexte(suite) {
   const st = _rg, ta = document.getElementById('mrg-txt');
   if (!st || !ta) return;
   st.txt = ta.value; _iaVerifRender();
@@ -13815,7 +13900,8 @@ function _rgRetoucheContenu(st, sid, demande) {
     deja.length ? `### Déjà demandé (à respecter toujours)\n${deja.map(x => '- ' + anon(x)).join('\n')}` : '', `### Ce qu'il faut changer maintenant\n${anon(demande)}`].filter(Boolean).join('\n\n');
   return { neuf, contenu: { systeme: _rgSysteme(), garder: true, message: `Retouche de la remarque d'un seul élève : ne changez que ce qui est demandé, gardez le reste.\n${_rgCadre(cls, col)}\n\n${donnees}\n\n${neuf}\n` } };
 }
-async function _rgRetoucher(sid, demande) {
+function _rgRetoucher(sid, demande) { return _consigneOk('remarque', () => _rgRetoucherOk(sid, demande)); }
+async function _rgRetoucherOk(sid, demande) {
   const st = _rg;
   if (!st || st.encours[sid] || _iaRefuse()) return;
   if (!_rgTravail(st, sid).corps.trim()) return toast('⚠️ Pas encore de remarque à retoucher.', 'warn');
@@ -13835,11 +13921,13 @@ async function _rgRetoucher(sid, demande) {
   const e = await _iaEnvoyer({ sorte: 'rgr', contenu }, _iaCle());
   delete st.encours[sid];
   const prix = _iaEnvoiNoter('rgr', e), echec = _iaEnvoiEchec(e);
-  if (_rg !== st) return;
-  if (echec) { _rgLigneRender(sid); return toast(`⚠️ ${echec}`, 'warn'); }
+  // Fenêtre fermée entre-temps : la réponse est payée, elle se pose quand même, et on le dit.
+  const ici = _rg === st;
+  if (echec) { if (ici) _rgLigneRender(sid); return toast(`⚠️ ${echec}`, 'warn'); }
+  if (!S.classes[st.cid] || !S.eleves[sid] || !_rgCol(st)) return toast(`⚠️ La réponse est arrivée, mais cet élève n'est plus là : rien n'est posé. ${prix}`, 'warn');
   const r = _rgPoser(st, e.texte.trim(), demande);
-  _rgGarder(); _rgLigneRender(sid);
-  toast(r.n ? `↻ Nouvelle version pour ${S.eleves[sid].prenom} — « ‹ » rend la précédente. ${prix}` : `⚠️ Réponse illisible : rien n'est changé. ${prix}`, r.n ? 'info' : 'warn');
+  _rgGarder(st); if (ici) _rgLigneRender(sid);
+  toast(r.n ? `↻ Nouvelle version pour ${S.eleves[sid].prenom} — ${ici ? '« ‹ » rend la précédente' : 'elle vous attend dans 🎓 Remarques du bulletin'}. ${prix}` : `⚠️ Réponse illisible : rien n'est changé. ${prix}`, r.n ? 'info' : 'warn');
 }
 // ── La fiche élève : la mention et les avertissements d'un conseil, sous le bilan ──
 function _ficheMentionsHTML(cls, stu, col) {
@@ -13932,7 +14020,7 @@ function rgImprimerUI() {
 // ── 💾 Données ▸ 🎓 Conseil de classe ──
 function _mentionsTableHTML(sens) {
   const pos = sens === 'pos', l = _mentions().filter(x => x.sens === sens), ch = (x, k, ph, max) => `<input type="text" value="${_escAttr(x[k])}" maxlength="${max}" placeholder="${_escAttr(ph)}" aria-label="${_escAttr(ph)}" onchange="mentionDefUI('${_escJsAttr(x.id)}',{${k}:this.value})">`;
-  return `<div class="rel-wrap" style="max-width:1000px;margin-bottom:6px"><table class="dt inst-table"><thead><tr><th title="Proposée pour les élèves">Existe</th><th>${pos ? 'Mention' : 'Avertissement ou blâme'}</th>${pos ? '<th>Écrit à la fin de la remarque</th>' : ''}<th>Quand le proposer (lu par l'IA)</th><th></th></tr></thead><tbody>${l.map(x => `<tr${x.actif ? '' : ' class="inactive"'}>
+  return `<div class="rel-wrap" style="max-width:1000px;margin-bottom:6px"><table class="dt inst-table"><thead><tr><th title="Proposée pour les élèves">Existe</th><th>${pos ? 'Mention' : 'Avertissement ou blâme'}</th>${pos ? '<th>Écrit à la fin de la remarque</th>' : ''}<th>Quand le proposer${_iaOn() ? ' (lu par l\'IA)' : ''}</th><th></th></tr></thead><tbody>${l.map(x => `<tr${x.actif ? '' : ' class="inactive"'}>
       <td style="text-align:center"><input type="checkbox"${x.actif ? ' checked' : ''} aria-label="${_escAttr(x.label)} existe dans mon établissement" onchange="mentionDefUI('${_escJsAttr(x.id)}',{actif:this.checked})"></td>
       <td style="min-width:170px">${ch(x, 'label', 'Nom', 60)}</td>${pos ? `<td style="min-width:210px">${ch(x, 'phrase', 'Phrase de fin', 120)}</td>` : ''}<td style="width:99%;min-width:200px">${ch(x, 'quand', 'Critère, à votre main', 240)}</td>
       <td style="white-space:nowrap">${x.office ? '<span class="tb-hint">d\'office</span>' : `<button class="btn btn-d btn-sm" onclick="mentionDefRemoveUI('${_escJsAttr(x.id)}')"${_mentionUsee(x.id) ? ' disabled title="Donnée à un élève au moins : décochez-la plutôt"' : ''}>🗑 Supprimer</button>`}</td></tr>`).join('')}</tbody></table></div>
@@ -14279,7 +14367,7 @@ function _iaEnvoiVerifRender() {
   // Une retouche (v1.104.0) : les mots à vérifier de ce qui n'a pas encore été relu (la remarque, la demande).
   if (_iaEnvoi && _iaEnvoi.sorte === 'rgr') { const l = _iaEnvoi.suspects || []; b.innerHTML = l.length ? `<div class="ia-vl"><span class="ia-vt">À vérifier dans la remarque et la demande</span>${l.map(x => `<span class="ia-chip s">${_escName(x.mot)}</span>`).join('')}<span class="tb-hint">Un nom de personne ? Annulez et changez votre texte.</span></div>` : ''; return; }
   if (!_iaEnvoi || _iaEnvoi.sorte !== 'tons' || !st) { b.innerHTML = ''; return; }
-  const ign = new Set(st.ignores), sus = _iaSuspects(st.json.avis.map(a => a.texte).join('\n'), new Set([...st.ok, ...ign]));
+  const ign = new Set(st.ignores), tout = st.json.avis.map(a => a.texte).join('\n'), sus = [..._iaSuspects(tout, new Set([...st.ok, ...ign])), ..._iaCommuns(tout, S.classes[st.cid] ? _iaPersonnes(S.classes[st.cid], null, {}) : [], ign)];
   st.suspects = sus;
   b.innerHTML = `<div class="ia-vl"><span class="ia-vt">À vérifier</span>${sus.length ? sus.map((x, i) => `<span class="ia-chip s">${_escName(x.mot)} <button type="button" class="ia-b ia-bp" onclick="iaEnvoiMasquerUI(${i})">masquer</button> <button type="button" class="ia-b" onclick="iaEnvoiIgnorerUI(${i})">laisser</button></span>`).join('') : '<span class="ia-ok">aucun mot à majuscule inconnu en milieu de phrase</span>'}</div>`;
 }
@@ -14293,7 +14381,7 @@ function _iaEnvoiTonsMaj() {
 function iaEnvoiMasquerUI(i) {
   const st = _tonsLot, x = st && st.suspects && st.suspects[i];
   if (!x || !_iaEnvoi || _iaEnvoi.encours) return;
-  const pers = [{ id: 'm:' + _iaPlie(x.mot), famille: '[Nom {n}]', retour: x.mot, formes: [x.mot] }];
+  const pers = [{ id: 'm:' + _iaPlie(x.mot), famille: '[Nom {n}]', retour: x.mot, formes: [x.mot], force: true }];
   for (const a of st.json.avis) { const r = _iaPseudo(a.texte, { personnes: pers }, st.table); a.texte = r.texte; st.table = r.table; }
   _iaEnvoiTonsMaj();
 }
@@ -14310,9 +14398,16 @@ function _tonsLire(t) {
 }
 // Pur : un extrait retrouvé dans le texte d'origine (à partir de `depuis`, sinon n'importe où) → [d, f] ou null.
 // Souple sur les espaces, les apostrophes et la casse (un nom remis peut différer d'écriture).
-function _tonTrouve(texte, extrait, depuis) {
+// `table` (facultative) : un repère vaut n'importe laquelle des écritures qu'il a remplacées (« Lucas Petit », « PETIT »).
+function _tonTrouve(texte, extrait, depuis, table) {
   const x = String(extrait ?? '').trim(), t = String(texte ?? '');
   if (!x) return null;
+  if (table && /\[[^\[\]\n]{1,60}\]/.test(x)) {
+    const lit = s => s.split(/(\s+)/).map(w => /^\s+$/.test(w) ? '\\s+' : w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]")).join('');
+    const motif = x.split(/(\[[^\[\]\n]{1,60}\])/).map(p => { const v = Object.keys(table.jetons?.[p]?.vus || {}); return v.length ? `(?:${v.sort((a, b) => b.length - a.length).map(lit).join('|')})` : lit(p); }).join('');
+    try { const re = new RegExp(motif, 'giu'); re.lastIndex = depuis || 0; let m = re.exec(t); if (!m) { re.lastIndex = 0; m = re.exec(t); } if (m) return [m.index, m.index + m[0].length]; } catch (_) {}
+    return null;
+  }
   let i = t.indexOf(x, depuis || 0);
   if (i < 0) i = t.indexOf(x);
   if (i >= 0) return [i, i + x.length];
@@ -14342,7 +14437,7 @@ function _tonsAppliquer(st, reponse) {
     for (const q of r.passages) {
       const v = +(_isPlainObj(q) ? q.ton : NaN);
       if (!TONS_V.includes(v)) continue;
-      const pos = _tonTrouve(it.texte, _iaRestaure(String(q.extrait ?? ''), st.table), cur);
+      const pos = _tonTrouve(it.texte, q.extrait, cur, st.table) || _tonTrouve(it.texte, _iaRestaure(String(q.extrait ?? ''), st.table), cur);
       if (!pos) { out.perdus++; continue; }
       cur = pos[1];
       auto.push({ d: pos[0], f: pos[1], v });

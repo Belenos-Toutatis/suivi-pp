@@ -73,7 +73,7 @@ test('fenêtre : repères gardés sur le poste (un rechargement ne perd rien), r
     const codes = evObj(`_iaLot.codes`), cls = evObj(`(() => { const c = getCls(); return { e: c.eleves, p: c.eleves.map(s => S.eleves[s].prenom) }; })()`);
     assert.strictEqual(Object.keys(codes).length, 25);
     assert.match(ev(`__els.get('miac-txt').value`), /^Moment : Conseil de classe S1/);
-    assert.deepStrictEqual(evObj(`JSON.parse(localStorage.getItem(LS_IA_LOT)).codes`), codes, 'gardés sur le poste');
+    assert.deepStrictEqual(evObj(`JSON.parse(localStorage.getItem(LS_IA_LOT)).lots[0].codes`), codes, 'gardés sur le poste');
     // « Rechargement » : la séance est perdue, les repères reviennent du poste.
     ev(`closeMod2('miac'); for (const k in _iaLotEtats) delete _iaLotEtats[k]; openSynthIAClasse();`);
     assert.deepStrictEqual(evObj(`_iaLot.codes`), codes);
@@ -98,9 +98,9 @@ test('fenêtre : repères gardés sur le poste (un rechargement ne perd rien), r
     assert.strictEqual(ev(`_synthIACible(getCls(), ${JSON.stringify(cls.e[1])}, ${mode}).texte`), `${cls.p[1]} reste calme.`);
     assert.match(ev(`_synthIACible(getCls(), ${JSON.stringify(cls.e[0])}, ${mode}).texte`), /premier semestre difficile/, 'décochée : pas touchée');
     assert.strictEqual(ev(`undoStack.length`), 1);
-    // Redemander les oubliés : de nouveaux repères, pour les seuls élèves sans synthèse.
+    // Redemander les oubliés : les mêmes repères, pour les seuls élèves sans synthèse.
     ev(`openSynthIAClasse(); iaLotSeulUI(true);`);
-    const n2 = evObj(`Object.keys(_iaLot.codes)`);
+    const n2 = evObj(`_iaLot.sids`);
     assert.strictEqual(n2.length, 23);
     assert.ok(!n2.includes(cls.e[0]) && !n2.includes(cls.e[1]));
     ev(`closeMod2('miac'); undoLast();`);
