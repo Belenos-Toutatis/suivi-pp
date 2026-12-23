@@ -4285,8 +4285,10 @@ function _frappeRecuperer() {
   try { const r = document.getElementById('fi-rem-edit'); if (r && typeof r.defaultValue === 'string' && r.value !== r.defaultValue) ficheSaveRemarque(); } catch (_) {}
   try { const a = document.activeElement; if (a && _isTextEntryTarget(a) && typeof a.blur === 'function') a.blur(); } catch (_) {}
 }
+let _saveN = 0;   // combien d'enregistrements : la fiche sait ainsi si elle montre l'état du moment (`_ficheSuivre`)
 function save() {
   let autre = null;
+  _saveN++;
   try {
     // Horodatage interne de la version des données : voyage DANS le JSON. Permet,
     // à l'ouverture sur une autre machine, de repérer un fichier plus récent.
@@ -4727,9 +4729,12 @@ function _modalSetA11y(el) {
       if (e.key !== 'Tab') return;
       const focusables = el.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]),'
-        + ' select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        + ' select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
       );
+      // `checkVisibility` : un bouton rangé dans une partie repliée a une taille mais ne prend pas le focus — Tab y restait
+      // coincé (la dernière décision tapée n'était pas enregistrée).
       const visible = Array.from(focusables).filter(f => {
+        if (typeof f.checkVisibility === 'function' && !f.checkVisibility()) return false;
         const r = f.getBoundingClientRect();
         return r.width > 0 && r.height > 0;
       });
@@ -9198,6 +9203,10 @@ function _bilanColonnes(cls, pIdx, ajout) {
   cls.eleves.forEach(sid => _bilansOf(sid).forEach(e => {
     if (e.date >= p.start && e.date <= p.end) add(_bilanType(e.type).key, String(e.date).slice(0, 7), e.date);
   }));
+  // Une décision seule compte aussi : sans bilan écrit à la mi-période, elle n'avait ni colonne ni point.
+  cls.eleves.forEach(sid => _decisionsOf(sid).forEach(e => {
+    if (e.date >= p.start && e.date <= p.end && !m.has(e.type === 'mois' ? _moisCle(p, pIdx, String(e.date).slice(0, 7)) : `bil:${e.type}:${pIdx}`)) add(_bilanType(e.type).key, String(e.date).slice(0, 7), e.date);
+  }));
   for (const k of ajout || []) {
     const x = /^bil:(miperiode):(\d+)$/.exec(k) || /^bil:(mois):(\d{4}-\d{2})(?::(\d+))?$/.exec(k);
     if (!x) continue;
@@ -9232,7 +9241,7 @@ function _bilanColonnesListe(cls, pCour, ajout) {
   const out = [];
   for (let i = 0; i <= pCour; i++) {
     const cols = _bilanColonnes(cls, i, i === pCour ? ajout : null).map(c => ({ ...c, pIdx: i }));
-    out.push(...(i === pCour ? cols : cols.filter(c => cls.eleves.some(sid => _bilanDeColonne(cls, sid, c)))));
+    out.push(...(i === pCour ? cols : cols.filter(c => cls.eleves.some(sid => _bilanDeColonne(cls, sid, c) || _decisionCible(cls, sid, { type: c.type, date: c.date })))));
   }
   return out;
 }
@@ -9843,6 +9852,7 @@ function _elevesChaleurHTML(cls, rowsData, bcols) {
 function renderStudents() {
   const el = document.getElementById('eleves-body');
   if (!el) return;
+  _ficheSuivre();   // la fiche ouverte à côté suit ce qui s'écrit depuis la liste
   const cls = getCls();
   const tb = document.getElementById('eleves-tb');
   if (tb) tb.style.display = Object.keys(S.classes).length ? '' : 'none';
@@ -10061,7 +10071,7 @@ function _elevesIndicHTML(cls, rowsData, bcols, campCour) {
     td.bilans = () => `<span class="el-bdots">${bcols.map((c, i) => {
       const b = _bilanDeColonne(cls, sid, c), dc = _decisionCible(cls, sid, { type: c.type, date: c.date });
       const t = (b ? `${c.long} — ${_fmtDateFr(b.date)}\n${b.texte}` : `${c.long} : à écrire`) + (dc ? `\nDécisions : ${_mdTexte(dc.texte)}` : '');
-      return `${i && bcols[i - 1].pIdx !== c.pIdx ? '<i class="el-bsep"></i>' : ''}<button class="el-bd${b ? ' f' : ''}${dc ? ' d' : ''}" onclick="elevesBilanOuvrir('${j}','${_escJsAttr(c.key)}')" title="${_escAttr(t)}" aria-label="${_escAttr(c.long + (b ? ' : écrit' : ' : à écrire'))}"></button>`;
+      return `${i && bcols[i - 1].pIdx !== c.pIdx ? '<i class="el-bsep"></i>' : ''}<button class="el-bd${b ? ' f' : ''}${dc ? ' d' : ''}" onclick="elevesBilanOuvrir('${j}','${_escJsAttr(c.key)}')" title="${_escAttr(t)}" aria-label="${_escAttr(c.long + (b ? ' : écrit' : ' : à écrire') + (dc ? ', décision notée' : ''))}"></button>`;
     }).join('')}</span>`;
     td.rem = () => s.remarque ? `<button class="el-rem" onclick="openRemarque('${j}')" title="${_escAttr(_mdTexte(s.remarque))}">${_escName(_mdTexte(s.remarque))}</button>` : dot('Pas de remarque — clic : en écrire une', `openRemarque('${j}')`);
     return `<tr class="${isFuture || isGone ? 'inactive' : ''}${fiche === sid ? ' el-cur' : ''}" onclick="_elevesLigneClic(event,'${j}')">
@@ -10235,6 +10245,7 @@ let _ficheEdit = null;   // 'groupe' | 'options' | 'amen' | 'remarque' | 'contac
 function openFiche(sid) {
   if (!S.eleves[sid]) return;
   if (_suivisAUnSuivi(S.classes[S.eleves[sid].classe_id])) _suivisPreparer();   // 📋 la carte des fiches de suivi a besoin du cadre
+  if (sid !== _ficheSid) _ficheOrdreFige = null;
   _ficheSid = sid;
   _ficheEdit = null;
   _ficheMot = null;
@@ -10317,12 +10328,12 @@ function ficheSetCumul(ymd, inp) {
   pushUndo();
   if (!releveSetCount(cid, ymd, _ficheSid, inp.value)) { _undoAnnulerRefus(); toast(`⚠️ Saisie refusée : un nombre entier, « ${_codeA()} » pour absent, ou rien.`, 'warn'); inp.value = montre; return; }
   save();
-  renderCarnets();
-  _ficheRender();
+  // À la tâche suivante : pendant le `change`, le champ visé par Tab n'a pas encore le focus, il serait remplacé sans lui.
+  setTimeout(() => { renderCarnets(); _ficheRender(); _ficheListe(); }, 0);
 }
 // ── Documents : réponses, date de retour, note — par les fonctions du tableau ──
-function ficheDocReponse(docId, champId, optId) { _docMut(docId, d => docSetReponse(d, _ficheSid, champId, optId)); _ficheRender(); }
-function ficheDocToggle(docId, champId, optId) { _docMut(docId, d => docToggleReponse(d, _ficheSid, champId, optId)); _ficheRender(); }
+function ficheDocReponse(docId, champId, optId) { _docMut(docId, d => docSetReponse(d, _ficheSid, champId, optId)); _ficheRender(); _ficheListe(); }
+function ficheDocToggle(docId, champId, optId) { _docMut(docId, d => docToggleReponse(d, _ficheSid, champId, optId)); _ficheRender(); _ficheListe(); }
 function ficheDocDate(docId, src) {
   const doc = S.documents[docId];
   if (!doc) return;
@@ -10330,13 +10341,13 @@ function ficheDocDate(docId, src) {
   const v = _dateChampLire(src, avant, true);
   if (v === undefined || v === avant) return;
   _docMut(docId, d => docSetDateRetour(d, _ficheSid, v), false);
-  _ficheRender();
+  _ficheRender(); _ficheListe();
 }
 function ficheDocNote(docId, txt) { _docMut(docId, d => docSetNote(d, _ficheSid, txt), false); }
 // ── Contacts : corriger ou supprimer une entrée existante ──
 function ficheJournalEdit(id, txt) {
   if (!String(txt || '').trim()) { toast('⚠️ Un contact sans texte se supprime, il ne se vide pas.', 'warn'); _ficheRender(); return; }
-  pushUndo(); journalSetTexte(_ficheSid, id, txt); save(); renderStudents();
+  pushUndo(); journalSetTexte(_ficheSid, id, txt); save(); _ficheListe();
 }
 function ficheJournalRemove(id) {
   const e = _journalOf(_ficheSid).find(x => x.id === id);
@@ -10372,7 +10383,7 @@ function ficheToggleRendu(docId) {
   if (!doc || !_ficheSid) return;
   const r = _retour(doc, _ficheSid);
   _docMut(docId, d => docSetRendu(d, _ficheSid, !r.rendu));
-  _ficheRender();
+  _ficheRender(); _ficheListe();
 }
 // Ce que corrige la fiche est aussi ce que réécrit un import depuis Plan de classe :
 // groupe, options, aménagements. On le DIT à côté de l'éditeur, sinon la correction
@@ -10404,7 +10415,36 @@ function ficheVersIncident(id) { openIncident(_ficheSid, id || null); _modalRetu
 // ◀ ▶ dans la fenêtre de bilan change d'élève : en la fermant, la fiche suit le dernier.
 function ficheVersBilan(id) { openBilan(_ficheSid, id || null, { nouveau: !id }); _modalReturnTo['mbilan'] = () => { if (_bilanSid && _bilanSid !== _ficheSid && document.getElementById('mfiche')?.classList.contains('on')) openFiche(_bilanSid); else _ficheRedessine(); }; }
 
+// Le même élève redessiné garde sa place : la maçonnerie écrasait la grille un instant et le défilement retombait à 0 à
+// chaque correction ; le champ qui avait le focus le retrouve (Tab dans les relevés, liste ou case d'un papier).
+let _ficheRenduSid = null, _ficheVuN = -1, _ficheRemettre = null;
 function _ficheRender() {
+  const mb = document.querySelector('#mfiche .fi-mb'), box = document.getElementById('mfiche-body');
+  const meme = _ficheRenduSid === _ficheSid, haut = meme && mb ? mb.scrollTop : 0;
+  const a = document.activeElement, sig = meme && a && a !== document.body && box?.contains?.(a) ? _focusSignature(a) : null;
+  let choix = null;
+  try { if (sig && typeof a.selectionStart === 'number') choix = [a.selectionStart, a.selectionEnd]; } catch (_) {}
+  _ficheRemettre = haut ? () => { mb.scrollTop = haut; } : null;
+  _ficheRenduSid = _ficheSid; _ficheVuN = _saveN;
+  _ficheRenderCore();
+  const el = sig ? _focusRetrouver(sig) : null;
+  if (el && choix) { try { el.setSelectionRange(choix[0], choix[1]); } catch (_) {} }
+}
+// Fiche ouverte à côté de la liste : l'une suit l'autre. `_ficheListe` : la fiche vient d'écrire (elle est à jour), la liste
+// se redessine. `_ficheSuivre` (appelée par `renderStudents`) : on a écrit ailleurs, la fiche se redessine — jamais sous un
+// champ en cours de frappe.
+function _ficheListe() { _ficheVuN = _saveN; if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents(); }
+function _ficheSuivre() {
+  const m = document.getElementById('mfiche');
+  if (!_ficheSid || _ficheVuN === _saveN || !m?.classList.contains('on')) return;
+  setTimeout(() => {
+    if (_ficheVuN === _saveN || !S.eleves[_ficheSid] || !m.classList.contains('on')) return;
+    const a = document.activeElement;
+    if (a && m.contains?.(a) && _isTextEntryTarget(a)) return;
+    _ficheRender();
+  }, 0);
+}
+function _ficheRenderCore() {
   const stu = S.eleves[_ficheSid];
   const box = document.getElementById('mfiche-body');
   if (!stu || !box) return;
@@ -10665,6 +10705,7 @@ function _ficheRender() {
   box.querySelectorAll('textarea.pf-ta, textarea.ta-auto').forEach(_autoTaille);
   _ficheCtMesurer(box);
   _pfMasonry(box.querySelector('.pf-grid'));
+  if (_ficheRemettre) _ficheRemettre();   // avant le focus d'un éditeur, qui peut avoir à faire défiler
   _fichePhotoFill(stu.id);
   const f = box.querySelector('[data-fi-focus]');
   if (f) { try { f.focus({ preventScroll: false }); } catch (_) { f.focus(); } }
@@ -10800,9 +10841,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 }
 // ◀ ▶ : dans l'ordre de la liste à l'écran (tri et filtres compris) ; un élève hors de la
 // liste filtrée se place dans l'ordre de la classe.
+// ⚠️ FIGÉ à l'ouverture, comme celui des bilans (`_bilanOrdreFige`) : avec « Sans bilan du conseil », l'élève dont on vient
+// d'écrire le bilan sort de la liste, et ▶ repartait dans l'ordre de la classe. Un autre tri ou filtre le refait.
+let _ficheOrdreFige = null;
 function _ficheOrdre(cls) {
-  const l = _elevesRows(cls).map(x => x.s.id);
-  return l.includes(_ficheSid) ? l : cls.eleves.filter(id => S.eleves[id]);
+  const cle = JSON.stringify([cls.id, eleveSort, [..._elevesFiltres], _eleveFilter]);
+  if (!_ficheOrdreFige || _ficheOrdreFige.cle !== cle || !_ficheOrdreFige.ids.includes(_ficheSid)) {
+    const l = _elevesRows(cls).map(x => x.s.id);
+    _ficheOrdreFige = { cle, ids: l.includes(_ficheSid) ? l : cls.eleves.slice() };
+  }
+  return _ficheOrdreFige.ids.filter(id => S.eleves[id]);
 }
 function ficheNav(k) {
   const stu = S.eleves[_ficheSid], cls = stu && S.classes[stu.classe_id];
@@ -10814,7 +10862,9 @@ function ficheNav(k) {
   if (document.activeElement?.id === 'fi-dec') ficheDecisionSave();
   _ficheSid = n; _ficheEdit = null; _ficheMot = null;
   _ficheRender();
-  if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
+  // Rien n'a changé dans la liste, que la ligne surlignée (ce que ◀ ▶ vient d'enregistrer l'a déjà redessinée).
+  const val = `_elevesLigneClic(event,'${n}')`;
+  document.querySelectorAll('#eleves-body .el-ind tbody tr').forEach(tr => tr.classList.toggle('el-cur', tr.getAttribute('onclick') === val));
 }
 function _ficheKey(e) {
   if (_isTextEntryTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -11140,7 +11190,11 @@ function fichePliUI(el) { if (el && el.dataset && el.dataset.pli) _fichePliSet(e
 // Une partie : `<details>` ouvert sauf si repliée ; l'aperçu (texte brut, échappé ici) ne se voit que replié.
 function _pfPli(k, titre, apercu, corps) {
   const a = String(apercu || '').replace(/\s+/g, ' ').trim();
-  return `<details class="pf-pli" data-pli="${_escAttr(k)}"${_fichePlis()[k] ? '' : ' open'} ontoggle="fichePliUI(this)"><summary><span class="pf-pli-t">${titre}</span>${a ? `<span class="pf-pli-a">${_escName(a.length > 90 ? a.slice(0, 90) + '…' : a)}</span>` : ''}</summary>${corps}</details>`;
+  return `<details class="pf-pli" data-pli="${_escAttr(k)}"${_fichePlis()[k] ? '' : ' open'} ontoggle="fichePliUI(this)"><summary><span class="pf-pli-t">${titre}</span><span class="pf-pli-a">${_escName(a.length > 90 ? a.slice(0, 90) + '…' : a)}</span></summary>${corps}</details>`;
+}
+function _pliApercuMaj(k, texte) {   // le champ s'enregistre sans redessin : l'aperçu de sa partie repliée suit
+  const el = document.querySelector(`#mfiche .pf-pli[data-pli="${k}"] .pf-pli-a`), a = String(texte || '').replace(/\s+/g, ' ').trim();
+  if (el) el.textContent = a.length > 90 ? a.slice(0, 90) + '…' : a;
 }
 // Avant d'écrire dans le bilan (fait inséré, brouillon, synthèse) : sa partie se déplie, sinon le texte arrive caché.
 function _pliOuvrir(el) { const d = el && el.closest && el.closest('details.pf-pli'); if (d && !d.open) { d.open = true; _fichePliSet(d.dataset.pli, false); } }
@@ -11172,18 +11226,29 @@ function ficheDecisionSave() {
   save();
   const etat = document.getElementById('fi-dec-etat');
   if (etat) etat.textContent = r === 'suppr' ? '✓ Retirée — Ctrl+Z la rend' : `✓ Enregistré à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  _pliApercuMaj('dec', _mdTexte(v));
+  _ficheListe();
 }
 // Les AUTRES bilans de l'élève, sous la rédaction (prototype : un liseré violet par bilan) ; une partie repliable.
 function _ficheBilansAutresHTML(cls, stu, col, corps) {
   const h = corps !== undefined ? corps : _ficheBilansAutresListe(cls, stu, col);
   return h ? _pfPli('autres', 'Les autres moments', '', h) : '';
 }
+// Ce qui est écrit pour un moment qui n'a plus sa place à l'écran (décoché dans 🗓 Moments) : bilan et décision ensemble.
+function _bilansHorsMoments(cls, sid, col) {
+  const vus = [col, ..._chaleurMoments(cls)].filter(Boolean), out = [];
+  const hors = (l, trouve) => l.filter(x => !vus.some(c => trouve(cls, sid, { type: c.type, date: c.date }) === x));
+  for (const x of hors(_bilansOf(sid), _bilanCible)) out.push({ label: _bilanLabel(x), date: x.date, bilan: x, dec: null });
+  for (const x of hors(_decisionsOf(sid), _decisionCible)) {
+    const m = out.find(o => !o.dec && o.bilan && _momentEst(cls, o.bilan, { type: x.type, date: x.date }));
+    if (m) m.dec = x; else out.push({ label: _bilanLabel(x), date: x.date, bilan: null, dec: x });
+  }
+  return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
 function _ficheBilansAutresListe(cls, stu, col) {
-  const b = _bilanCible(cls, stu.id, { type: col.type, date: col.date });
   return _ficheMoments(cls).filter(c => c.key !== col.key).map(c => { const x = _bilanCible(cls, stu.id, { type: c.type, date: c.date }), dc = _decisionCible(cls, stu.id, { type: c.type, date: c.date });
     return `<div class="pf-bil"><div class="pf-bil-l">${_escName(c.long)}${x ? ' · ' + _escName(_fmtDateFr(x.date).slice(0, 5)) : ''}</div>${x ? _escName(x.texte) : '<span class="pf-mu">rien d\'écrit</span>'}${dc ? `<div class="pf-dec"><span class="pf-dec-l">Décisions</span> ${_mdMini(dc.texte, true)}</div>` : ''}</div>`; }).join('')
-    + _bilansOf(stu.id).filter(x => x !== b && !_ficheMoments(cls).some(c => _bilanCible(cls, stu.id, { type: c.type, date: c.date }) === x))
-      .map(x => `<div class="pf-bil"><div class="pf-bil-l">${_escName(_bilanLabel(x))} · ${_escName(_fmtDateFr(x.date))}</div>${_escName(x.texte)}</div>`).join('');
+    + _bilansHorsMoments(cls, stu.id, col).map(x => `<div class="pf-bil"><div class="pf-bil-l">${_escName(x.label)} · ${_escName(_fmtDateFr(x.date))}</div>${x.bilan ? _escName(x.bilan.texte) : ''}${x.dec ? `<div class="pf-dec"><span class="pf-dec-l">Décisions</span> ${_mdMini(x.dec.texte, true)}</div>` : ''}</div>`).join('');
 }
 function ficheBilanSave() {
   const ta = document.getElementById('fi-bil');
@@ -11204,8 +11269,11 @@ function ficheBilanSave() {
   else bilanAdd(stu.id, { date: col.date, type: col.type, texte: v });
   save();
   if (etat) etat.textContent = `✓ Enregistré à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-  if (!document.activeElement?.closest?.('#fi-ment')) _ficheMentionsMaj();   // jamais sous le doigt : un bouton remplacé perdrait son clic
-  if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
+  // À la tâche suivante (pendant le `change`, le bouton visé par Tab n'a pas encore le focus), et jamais sous le doigt : un
+  // bouton remplacé perdrait son clic.
+  setTimeout(() => { if (!document.activeElement?.closest?.('#fi-ment')) _ficheMentionsMaj(); }, 0);
+  _pliApercuMaj('bilan', v);
+  _ficheListe();
 }
 function ficheInsererFait(i) {
   const stu = S.eleves[_ficheSid], cls = stu && S.classes[stu.classe_id];
@@ -14064,7 +14132,8 @@ function _ficheBilanMaj(cls, sid, col) {
   const b = _bilanCible(cls, sid, { type: col.type, date: col.date }), ta = document.getElementById('fi-bil');
   if (ta) { ta.value = b ? b.texte : ''; _autoTaille(ta); _bilanCompte(ta, 'fi-bil-n', col.type === 'conseil'); }
   _ficheMentionsMaj();
-  if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
+  _pliApercuMaj('bilan', b ? b.texte : '');
+  _ficheListe();
 }
 // ── 📄 LA FEUILLE DU CONSEIL (v1.104.0) ── l'utilisateur : « les blâmes et avertissements n'apparaissent pas dans le bulletin :
 // il faut un document pour le professeur principal qui travaille sur papier, qui récapitule l'essentiel à présenter ». Une
@@ -14082,7 +14151,8 @@ function _conseilPrintHTML(cls, col) {
     const obs = (r.totalPeriode || 0) + (r.mbn || 0), vs = [r.totalPeriode !== null || r.mbn ? _escName(_pl(obs, 'observation')) : '',
       r.abs && r.abs.n ? `${_escName(_pl(r.abs.n, 'absence'))}${r.abs.min ? ` (${_escName(_absDureeTexte(r.abs.min))})` : ''}${r.abs.nonVal ? `, <strong>${r.abs.nonVal} non val.</strong>` : ''}` : '', r.abs && r.abs.ret ? _escName(_pl(r.abs.ret, 'retard')) : '',
       ...r.incidents.map(e => `${_escName(_fmtDateFr(e.date).slice(0, 5))} ${_escName(_instanceOf(e.type).label)}`)].filter(Boolean);
-    const id = [r.options.join(' '), r.amenagements, r.delegue ? _delMot(_civOf(r.sid)) + (r.delegue === 'titulaire' ? '' : ' ' + _supMot(_civOf(r.sid))) : ''].filter(Boolean).join(' · ');
+    const id = [r.options.join(' '), r.amenagements, r.delegue ? _delMot(_civOf(r.sid)) + (r.delegue === 'titulaire' ? '' : ' ' + _supMot(_civOf(r.sid))) : '',
+      r.arrive ? `arrivé le ${_fmtDateFr(r.arrive).slice(0, 5)}` : '', r.parti ? `parti le ${_fmtDateFr(r.parti).slice(0, 5)}` : ''].filter(Boolean).join(' · ');
     const fin = d ? _rgFin(cls, col, m).join(' ') : '';
     return `<tr><td><span class="pp-nom">${_escName(r.nom)}</span> ${_escName(r.prenom)}${id ? `<small class="pp-l">${_escName(id)}</small>` : ''}</td>
       <td>${mo && mo.generale !== null ? `<span class="pp-big">${typeof mo.generale === 'number' ? _escName(_fmtNote(mo.generale)) : _escName(mo.generale)}</span>${mo.delta && mo.delta.delta ? ` <small>${_escName(_fmtDelta(mo.delta.delta))}</small>` : ''}` : ''}${mo && mo.sous10.length ? `<small class="pp-l">sous 10 : ${mo.sous10.map(x => `${_escName(x.nom)} ${_escName(_fmtNote(x.v))}`).join(', ')}</small>` : ''}</td>
@@ -14880,7 +14950,7 @@ function _ficheTableauHTML(cls, stu, col, ed) {
   return `<div class="pf-grid">
     ${card('', 'Identité et repères', '', ident, `<span class="pf-k"></span><button class="btn btn-g btn-sm" onclick="ficheVersEdition()" title="Tout modifier dans une fenêtre : nom, civilité, groupe, options, régimes, aménagements, dates">✏️ Tout modifier</button><button class="btn btn-d btn-sm" onclick="ficheSupprimer()" title="Supprimer l'élève (récupérable par Ctrl+Z)">🗑 Supprimer</button>`)}
     ${card('', 'Papiers', manq.length ? `${manq.length} à rendre` : 'tout est rendu', ouEdit('papiers') ? `<div class="pf-edbox">${ed.docsHTML}</div>` : docs.length ? docs.map(d => { const r = _retour(d, sid), suivi = d.suiviRetour !== false, ch = choixDoc(d.id);
-      return `<div class="pf-ent"><span class="pf-d">${d.dateDistribution ? _escName(_fmtDateFr(d.dateDistribution).slice(0, 5)) : ''}</span><span>${_escName(d.titre)} · ${!suivi ? '<span class="pf-mu">rien à rendre</span>' : (d.archive && !r.rendu) ? '<span class="pf-mu">(archivé)</span>' /* rangé : pas un manquant (le compteur l'exclut) */ : (!r.rendu && !_papierDistribue(d)) ? '<span class="pf-mu">pas encore distribué</span>' /* à venir : pas un manquant non plus */ : `${d.archive ? '<span class="pf-mu">(archivé)</span> ' : ''}<button class="pf-tog ${r.rendu ? 'ok' : 'ko'}" onclick="ficheToggleRendu('${_escJsAttr(d.id)}')" title="Clic : ${r.rendu ? 'décocher' : 'cocher rendu aujourd\'hui'}">${r.rendu ? `✓ rendu${r.dateRetour ? ' le ' + _escName(_fmtDateFr(r.dateRetour).slice(0, 5)) : ''}` : '☐ pas rendu'}</button>`}${ch ? `<br><span class="pf-mu">${_escName(ch)}</span>` : ''}</span></div>`; }).join('') : '<p class="pf-empty">Aucun papier.</p>', pen('papiers', 'Corriger les réponses, la date de retour, la note — tous les documents, archivés compris'))}
+      return `<div class="pf-ent"><span class="pf-d">${d.dateDistribution ? _escName(_fmtDateFr(d.dateDistribution).slice(0, 5)) : ''}</span><span>${_escName(d.titre)} · ${!suivi ? '<span class="pf-mu">rien à rendre</span>' : (d.archive && !r.rendu) ? '<span class="pf-mu">(archivé)</span>' /* rangé : pas un manquant (le compteur l'exclut) */ : (!r.rendu && !_papierDistribue(d)) ? '<span class="pf-mu">pas encore distribué</span>' /* à venir : pas un manquant non plus */ : `${d.archive ? '<span class="pf-mu">(archivé)</span> ' : ''}<button class="pf-tog ${r.rendu ? 'ok' : 'ko'}" onclick="ficheToggleRendu('${_escJsAttr(d.id)}')" title="Clic : ${r.rendu ? 'décocher' : 'cocher rendu aujourd\'hui'}">${r.rendu ? `✓ rendu${r.dateRetour ? ' le ' + _escName(_fmtDateFr(r.dateRetour).slice(0, 5)) : ''}` : '☐ pas rendu'}</button>`}${ch ? `<br><span class="pf-mu">${_escName(ch)}</span>` : ''}${r.note ? `<br><em>« ${_escName(r.note)} »</em>` : ''}</span></div>`; }).join('') : '<p class="pf-empty">Aucun papier.</p>', pen('papiers', 'Corriger les réponses, la date de retour, la note — tous les documents, archivés compris'))}
     ${absR ? card('', '🕒 Absences et retards', absM.n + absM.ret || '', `<p class="pf-mu" style="margin:0 0 4px">${_escName(_absResumeTexte(absM))}</p>` + (absR.list.length ? absR.list.map(x => `<div class="pf-ent${_ficheAvant(b, x.debut)}"><span class="pf-d">${_escName(_fmtDateFr(x.debut).slice(0, 5))}</span><span>${_escName(_absMbnTexte(x, true))}</span></div>`).join('') : '<p class="pf-empty">Aucune sur la période.</p>')) : ''}
     ${card('incid', 'Incidents', inc.filter(x => dansM(x.date)).length, ouEdit('incidents') ? `<div class="pf-edbox">${ed.incHTML}</div>` : inc.length ? inc.map(x => `<div class="pf-ent pf-clic${_ficheAvant(b, x.date)}" role="button" tabindex="0" onclick="ficheVersIncident('${_escJsAttr(x.id)}')" onkeydown="if(event.key==='Enter')this.click()" title="Modifier cette entrée"><span class="pf-d">${_escName(_fmtDateFr(x.date).slice(0, 5))}</span><span><span class="pf-ty">${_escName(_instanceOf(x.type).label)}</span>${x.pdf ? ` <a href="#" onclick="event.stopPropagation();pjOpenUI('${_escJsAttr(sid)}','${_escJsAttr(x.id)}');return false" title="Ouvrir le PDF joint">📎</a>` : ''}<br>${_escName(x.objet || '')}</span></div>`).join('') : '<p class="pf-empty">Aucun incident sur la période.</p>', add('ficheVersIncident()', 'Noter un incident') + pen('incidents', 'Modifier ou supprimer un incident — toute l\'année, avec les PDF joints'))}
     ${card('obs', avecMbn ? 'Observations' : 'Carnet', avecMbn ? `${(o || 0) + mbnM} sur la période` : o === null ? '' : `${o} sur la période`, _ficheCourbeHTML(cls, stu, col) + (avecMbn ? srcH('carnet', 'Relevés du carnet', o === null ? 0 : o, pen('releves', 'Corriger un cumul relevé — tous les relevés de l\'année')) : `<h3 class="pf-h3b">Relevés du carnet ${pen('releves', 'Corriger un cumul relevé — tous les relevés de l\'année')}<span class="pf-k">${o === null ? 0 : o}</span></h3>`) + (_ficheEdit === 'releves' ? ed.relevesHTML : relevesHTML) + (avecMbn ? srcH('mbn', 'Notées dans MBN', mbnM, pen('mbn', 'Retirer une observation MBN importée par erreur — toute l\'année')) + (ouEdit('mbn') ? `<div class="pf-edbox">${_obsMbnOf(sid).length ? _obsMbnOf(sid).map(x => `<div class="pf-ent"><span class="pf-d">${_escName(_fmtDateFr(x.date).slice(0, 5))}</span><span><span class="pf-ty">${_escName(x.motif || x.type || 'observation')}</span>${x.par ? ' · ' + _escName(x.par) : ''} <button class="btn btn-d btn-sm" onclick="obsMbnRemoveUI('${_escJsAttr(sid)}','${_escJsAttr(x.id)}')" title="Retirer cette observation (Ctrl+Z la rend)">🗑 Supprimer</button></span></div>`).join('') : '<p class="pf-empty">Aucune observation MBN.</p>'}</div>` : mbn.length ? mbn.map(x => `<div class="pf-ent${_ficheAvant(b, x.date)}"><span class="pf-d">${_escName(_fmtDateFr(x.date).slice(0, 5))}</span><span><span class="pf-ty">${_escName(x.motif || x.type || 'observation')}</span>${x.par ? ' · ' + _escName(x.par) : ''}${x.info ? `<br>${_escName(x.info)}` : ''}</span></div>`).join('') : '<p class="pf-empty">Aucune sur la période.</p>') : ''))}
@@ -23129,6 +23199,13 @@ function _printContactHTML(r) {
 // période), colonnes de largeur fixe, une rangée sur deux grisée, en-tête RÉPÉTÉ en haut
 // de chaque page (thead) et aucune rangée coupée entre deux pages.
 const _ELEVES_PRINT_PT = 8.5;
+// Le tri de la liste, en clair (sous-titre de la feuille).
+function _elevesTriNom(cls) {
+  const c = String(eleveSort.col), col = ELEVES_COLS.find(x => x.key === c || (x.key === 'carnet' && c === 'cumul'));
+  if (col) return col.label.toLowerCase();
+  if (c.startsWith('bil:')) return (_bilanColonnesListe(cls, _carnetCurrentPeriodIdx(cls), _bilanColsAjout).find(x => x.key === c)?.court || 'bilan').toLowerCase();
+  return { prenom: 'prénom', nais: 'date de naissance', delta: 'dernière évolution', periode: 'observations de la période', bilan: 'bilan du conseil' }[c] || _sortModes(cls).find(m => m.key === c)?.label || 'autre';
+}
 function _elevesPrintHTML(cls) {
   const rowsData = _elevesRows(cls);
   const rows = rowsData.map(x => x.r);
@@ -23147,6 +23224,9 @@ function _elevesPrintHTML(cls) {
   // qu'on a sous les yeux. Une colonne par moment de bilan, comme à l'écran.
   const avecMbnP = _obsMbnClasseAny(cls);   // Observ. = carnet + MBN, détaillé (v1.46.3)
   const fenP = _obsFenetre(cls);
+  const _decisionDeCol = (sid, c) => _decisionCible(cls, sid, { type: c.type, date: c.date });
+  // La colonne des absences prend sa place au texte libre, jamais aux chiffres (« +15 » s'imprimait « +1 / 5 »).
+  const absP = _absMbnClasseAny(cls) && _elevesPrintVue('abs');
   const cols = [
     { key: 'nom', th: 'Élève', w: 13, td: r => `<span class="pp-nom">${_escName(r.nom)}</span> ${_escName(r.prenom)}${role(r) ? `<small class="pp-l"><em>${_escName(role(r))}</em></small>` : ''}${r.actif ? '' : '<small class="pp-l"><em>parti</em></small>'}` },
     { key: 'grp', th: 'Groupe · options', w: 8, td: (r, sid) => `<small>${_escName([r.groupe ? 'G' + r.groupe : '', ...r.options, _regimeOf(S.eleves[sid]?.regime)?.court || '', S.eleves[sid]?.entree || '', S.eleves[sid]?.sortie || ''].filter(Boolean).join(' · '))}</small>` },
@@ -23160,22 +23240,25 @@ function _elevesPrintHTML(cls) {
     { key: 'moy', th: 'Moy.', w: 6.5, c: 1, td: r => moy(r.moyenne) },
     { key: 'docs', th: 'Non rendus', w: 9, td: r => `<small>${r.nonRendus.map(t => `☐ ${_escName(t)}`).join(' ')}</small>` },
     { key: 'incidents', th: 'Incidents <small>(année)</small>', w: 11.5, td: r => `<small>${r.nbIncidents ? `<strong>${r.nbIncidents}</strong> — ${_escName(jm(r.incident.date))} ${_escName(_instanceOf(r.incident.type).label)}` : ''}</small>` },
-    { key: 'avis', th: 'Avis coll.', w: 4.5, c: 1, td: (r, sid) => { const a = campP ? _avisResume(campP, sid) : null; return a && (a.n || a.cible) ? `${a.n}/${a.total}${a.cible ? ' ★' : ''}` : ''; } },
-    { key: 'rem', th: 'Remarque · contacts', w: 17, rem: 1, td: r => `<small>${_printContactHTML(r)}${_escName(_mdTexte(r.remarque))}</small>` },
+    { key: 'avis', th: 'Avis', w: 4.5, c: 1, td: (r, sid) => { const a = campP ? _avisResume(campP, sid) : null; return a && (a.n || a.cible) ? `${a.n}/${a.total}${a.cible ? ' ★' : ''}` : ''; } },
+    { key: 'contacts', th: 'Contacts', w: 7, td: r => r.contact ? `<small><strong>${r.nbContacts}</strong> — ${_escName(jm(r.contact.date))} ${_escName(_journalType(r.contact.type).label.toLowerCase())}</small>` : '' },
+    { key: 'abs', th: `Abs. <small>${_escName(per)}</small>`, w: 7, td: r => { const a = r.absences; return a && a.list.length ? `<small>${_escName(_absResumeTexte(a))}</small>` : ''; } },
+    { key: 'rem', th: 'Remarque · contacts', w: absP ? 14 : 17, rem: 1, td: r => `<small>${_printContactHTML(r)}${_escName(_mdTexte(r.remarque))}</small>` },
     // ⚠️ Les colonnes de moments ne mangent plus la feuille (audit du 2026-11-22, arbitré) : en vue « Tout », six colonnes
     // presque vides prenaient plus de la moitié de la largeur et coupaient les noms au milieu d'un mot (« BERNAR / D »).
     // → un moment sans AUCUN bilan parmi les élèves imprimés n'a pas de colonne — sauf le conseil de la période
     // courante, gardé pour écrire à la main pendant le conseil — et, au-delà de quatre, elles se partagent la place de quatre.
-    ...(bc => bc.map(c => ({ key: c.key, th: _escName(c.court), w: Math.min(15.5, 62 / bc.length), rem: 1,
-      td: (r, sid) => { const b = _bilanDeColonne(cls, sid, c); return `<small>${b ? _escName(b.texte) : ''}</small>`; } })))(
-      _bilanColsVues(cls, pIdx).filter(c => c.key === 'bil:conseil:' + pIdx || rowsData.some(x => _bilanDeColonne(cls, x.s.id, c)))),
-  ].filter(c => _elevesPrintVue(c.key) && (c.key !== 'avis' || campP));   // pas de feuille d'avis : pas de colonne vide sur le papier
+    ...(bc => bc.map(c => ({ key: c.key, th: _escName(c.court), w: Math.min(15.5, 62 / bc.length) - (absP ? 4 / bc.length : 0), rem: 1,
+      td: (r, sid) => { const b = _bilanDeColonne(cls, sid, c), d = _decisionDeCol(sid, c); return `<small>${b ? _escName(b.texte) : ''}${d ? `${b ? '<br>' : ''}<strong>Décisions :</strong> ${_escName(_mdTexte(d.texte))}` : ''}</small>`; } })))(
+      _bilanColsVues(cls, pIdx).filter(c => c.key === 'bil:conseil:' + pIdx || rowsData.some(x => _bilanDeColonne(cls, x.s.id, c) || _decisionDeCol(x.s.id, c)))),
+  ].filter(c => _elevesPrintVue(c.key) && (c.key !== 'avis' || campP) && (c.key !== 'abs' || absP)
+    && (c.key !== 'contacts' || !_elevesPrintVue('rem')));   // le dernier contact est déjà en tête de « Remarque · contacts »   // pas de feuille d'avis : pas de colonne vide sur le papier
   const tot = cols.reduce((n, c) => n + c.w, 0);
   const colgroup = `<colgroup>${cols.map(c => `<col style="width:${(c.w / tot * 100).toFixed(2)}%">`).join('')}</colgroup>`;
   const body = rows.map((r, i) => `<tr${r.actif ? '' : ' class="pp-parti"'}>${cols.map(c =>
     `<td${c.c ? ' class="c"' : c.rem ? ' class="pp-rem"' : ''}>${c.td(r, rowsData[i].s.id)}</td>`).join('')}</tr>`).join('');
   return `<div class="pp-titre">${_escName(cls.nom)} — ${_escName(cls.annee || '')}</div>
-    <p class="pp-sub">${rows.length} élève${rows.length > 1 ? 's' : ''} · période ${_escName(per)} · imprimé le ${_escName(_fmtDateFr(_todayYmd()))}${eleveSort.col !== 'nom' ? ` · tri : ${_escName(String(eleveSort.col))}` : ''}${_elevesFiltres.size ? ` · filtre : ${_escName(ELEVES_FILTRES.filter(f => _elevesFiltres.has(f.key)).map(f => f.label.toLowerCase()).join(', '))}` : ''}</p>
+    <p class="pp-sub">${rows.length} élève${rows.length > 1 ? 's' : ''} · période ${_escName(per)} · imprimé le ${_escName(_fmtDateFr(_todayYmd()))}${eleveSort.col !== 'nom' ? ` · tri : ${_escName(_elevesTriNom(cls))}` : ''}${_eleveFilter.trim() ? ` · recherche : « ${_escName(_eleveFilter.trim())} »` : ''}${_elevesFiltres.size ? ` · filtre : ${_escName(ELEVES_FILTRES.filter(f => _elevesFiltres.has(f.key)).map(f => f.label.toLowerCase()).join(', '))}` : ''}</p>
     <table class="pp-t pp-el">${colgroup}<thead><tr>${cols.map(c => `<th${c.c ? ' class="c"' : ''}>${c.th}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
 }
 // A3 : le même papier en plus grand — la taille reste FIXE (pas de mesure, cf. v1.36.0).
@@ -26068,7 +26151,7 @@ function _periodePrintHTML(cls, periodIdx, opts) {
   // Les paragraphes d'un avis (Ctrl+Entrée dans la feuille) se voient aussi sur le papier (v1.46.11).
   const avisLigne = a => { const cs = a.cols || AVIS_CRITERES; return cs.filter(c => a[c.key]).map(c => `${cs.length > 1 ? `<em>${_escName(abr(c))}</em> ` : ''}<span class="pp-pl">${_tonHTML(_avisMap(cls.id)?.[a.campId] || null, a.sid, a.did, c.key, a[c.key], { papier: true })}</span>`).join(' · '); };
   const decTxt = r => r.decisions ? `<br><strong>Décisions :</strong> ${_mdMini(r.decisions, true)}` : '';
-  const bilCell = r => (r.bilan ? `${r.bilan.type !== (o.type || 'conseil') ? `<small><em>${_escName(_bilanLabel(r.bilan))} du ${_escName(_fmtDateFr(r.bilan.date))}</em></small><br>` : ''}${_escName(r.bilan.texte)}` : '') + (r.mention && r.mention.neg.length ? `<br><strong>Proposé :</strong> ${_escName(r.mention.neg.join(' · '))}` : '') + decTxt(r);
+  const bilCell = r => (r.bilan ? `${r.bilan.type !== (o.type || 'conseil') ? `<small><em>${_escName(_bilanLabel(r.bilan))} du ${_escName(_fmtDateFr(r.bilan.date))}</em></small><br>` : ''}${_escName(r.bilan.texte)}` : '') + (r.mention && (r.mention.pos || r.mention.neg.length) ? `${r.bilan ? '<br>' : ''}<strong>Proposé :</strong> ${_escName([r.mention.pos, ...r.mention.neg].filter(Boolean).join(' · '))}` : '') + decTxt(r);
   // ── TABLEAU : une page paysage, lisible d'un bout à l'autre ──
   // Colonnes de largeur FIXE (table-layout: fixed) : la hauteur ne dépend plus de ce que
   // le navigateur devine, donc la mesure qui choisit la taille de texte est fiable. Les
@@ -26356,12 +26439,12 @@ function _fichePrintHTML(cls, sid, col, opts, photo) {
     // Un document ARCHIVÉ non rendu n'est pas un manquant (la fiche reste un dossier : il est listé, marqué).
     const etat = d.suiviRetour === false ? 'rien à rendre' : r.rendu ? `✓ rendu${r.dateRetour ? ' le ' + _fmtDateFr(r.dateRetour).slice(0, 5) : ''}${d.archive ? ' (archivé)' : ''}` : d.archive ? '(archivé)' : !_papierDistribue(d) ? 'pas encore distribué' : '☐ pas rendu';
     const ch = (info?.reponses || []).map(x => `${x.champ} : ${x.valeurs.join(', ')}`).join(' · ');
-    return `<div class="fp-ent"><span class="fp-d">${d.dateDistribution ? jm(d.dateDistribution) : ''}</span><span>${_escName(d.titre)} — ${_escName(etat)}${ch ? `<br><span class="fp-mu">${_escName(ch)}</span>` : ''}</span></div>`; }).join('') : vide('Aucun papier.');
+    return `<div class="fp-ent"><span class="fp-d">${d.dateDistribution ? jm(d.dateDistribution) : ''}</span><span>${_escName(d.titre)} — ${_escName(etat)}${ch ? `<br><span class="fp-mu">${_escName(ch)}</span>` : ''}${r.note ? `<br><em>« ${_escName(r.note)} »</em>` : ''}</span></div>`; }).join('') : vide('Aucun papier.');
   // ── Les autres moments de l'année : leurs bilans et décisions, s'ils en ont ──
   const autres = _chaleurMoments(cls).filter(c => c.key !== col.key).map(c => {
     const x = _bilanCible(cls, sid, { type: c.type, date: c.date }), dc = _decisionCible(cls, sid, { type: c.type, date: c.date });
     return x || dc ? `<div class="fp-ent"><span class="fp-d">${_escName(c.court)}</span><span>${x ? pl(x.texte) : ''}${dc ? `${x ? '<br>' : ''}<em>Décisions :</em> ${_mdMini(dc.texte, true)}` : ''}</span></div>` : '';
-  }).join('');
+  }).join('') + _bilansHorsMoments(cls, sid, col).map(x => `<div class="fp-ent"><span class="fp-d">${jm(x.date)}</span><span>${_escName(x.label)}${x.bilan ? ` — ${pl(x.bilan.texte)}` : ''}${x.dec ? `<br><em>Décisions :</em> ${_mdMini(x.dec.texte, true)}` : ''}</span></div>`).join('');
   return `<div class="fp-page">${tete}
     ${on('bilan') ? sec(_escName(col.long), bilanH, 'fp-large') : ''}
     <div class="fp-cols">
@@ -29480,7 +29563,9 @@ function _suivisRecevoir(m) {
   e.noms = b.noms;   // ⚠️ les noms que la fiche a REÇUS (pas ceux d'aujourd'hui : un renommage fait depuis ne partirait plus)
   b.json = json;
   if (cid === _suivisVu.cle) _suivisVu.json = json;
+  const ficheAJour = _ficheVuN === _saveN;
   save();
+  if (ficheAJour) _ficheVuN = _saveN;   // sa carte se complète plus bas : redessiner toute la fiche ferait perdre un clic
   updateUndoRedoUI();
   _suivisPile();
   _suivisCarteMaj();   // la démonstration vient d'être fabriquée, la fiche élève était ouverte : sa carte se complète

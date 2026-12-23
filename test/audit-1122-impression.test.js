@@ -57,8 +57,9 @@ test('liste imprimée : un moment sans aucun bilan n\'a pas de colonne (sauf le 
     // un moment vidé de ses bilans (la démonstration en a partout) : pas le conseil de la période courante
     const vide = cols.find(c => c.key !== 'bil:conseil:' + pIdx);
     for (const sid of cls.eleves) { const b = _bilanDeColonne(cls, sid, vide); if (b) S.eleves[sid].bilans = S.eleves[sid].bilans.filter(x => x !== b); }
+    for (const sid of cls.eleves) { const d = _decisionCible(cls, sid, { type: vide.type, date: vide.date }); if (d) S.eleves[sid].decisions = S.eleves[sid].decisions.filter(x => x !== d); }   // une décision seule garde la colonne
     const avec = entetes(_elevesPrintHTML(cls));
-    for (const s of cls.eleves) delete S.eleves[s].bilans;
+    for (const s of cls.eleves) { delete S.eleves[s].bilans; delete S.eleves[s].decisions; }
     const sans = entetes(_elevesPrintHTML(cls));
     const th = (h, c) => h.includes('>' + _escName(c.court) + '</th>');
     return { nCols: cols.length, nomAvecSix, somme: Math.round(largeurs(tous).reduce((a, b) => a + b, 0)), videImprime: th(avec, vide), autresImprimes: cols.filter(c => c !== vide).every(c => th(avec, c)),
@@ -66,7 +67,7 @@ test('liste imprimée : un moment sans aucun bilan n\'a pas de colonne (sauf le 
   assert.ok(r.nCols >= 5, 'la démonstration montre au moins cinq moments : ' + r.nCols);
   assert.strictEqual(r.videImprime, false, 'un moment sans aucun bilan n\'a pas de colonne');
   assert.strictEqual(r.autresImprimes, true, 'un moment qui a un bilan garde la sienne');
-  assert.deepStrictEqual(r.apresEffacement, [r.courant], 'sans aucun bilan : seul le conseil de la période courante reste, pour écrire à la main');
+  assert.deepStrictEqual(r.apresEffacement, [r.courant], 'sans aucun bilan ni décision : seul le conseil de la période courante reste, pour écrire à la main');
   assert.ok(r.nomAvecSix >= 8, 'colonne des noms avec tous les moments : ' + r.nomAvecSix + ' % (elle tombait à 7 %, les noms se coupaient)');
   assert.strictEqual(r.somme, 100);
 });
