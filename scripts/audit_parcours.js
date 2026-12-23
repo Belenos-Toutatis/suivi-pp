@@ -116,6 +116,16 @@
     ['fenêtre · stratégie de sauvegarde', () => { onglet('donnees'); openBackupSettings(); }],
     ['fenêtre · à propos', () => { onglet('donnees'); openAbout(); }],
     ['fenêtre · mise à jour', () => { onglet('donnees'); openMod('mupdate'); }],
+    // Fenêtres qui ne s'ouvrent d'ordinaire qu'avec un dossier de sauvegarde ou un second poste (ajoutées le 2026-12-23).
+    ['fenêtre · conflit de versions', () => { onglet('donnees'); _openConflictModal({ savedAt: Date.now() - 86400000 }, { lastModified: Date.now() }); }],
+    ['fenêtre · nom du PDF joint', () => { onglet('donnees'); pjChooseName('Compte rendu de la rencontre avec la famille.pdf', '2026-12-23 rencontre.pdf', 'pdf'); }],
+    ['fenêtre · versions du dossier', async () => {
+      onglet('donnees');
+      const avant = dirHandle, f = (n, t) => ({ kind: 'file', getFile: async () => new File([t], n, { lastModified: Date.now() }) });
+      const noms = ['suivi-pp-auto.json', 'suivi-pp-bk-2026-12-22T10-00-00.json', 'suivi-pp-checkpoint-avant-le-conseil-2026-12-23.json', 'suivi-pp-conflit-mienne-2026-12-21T09-00-00.json'];
+      dirHandle = { name: 'Suivi PP', queryPermission: async () => 'granted', requestPermission: async () => 'granted', async *entries() { for (const n of noms) yield [n, f(n, '{}')]; } };
+      try { await listAndShowFiles(); } finally { dirHandle = avant; }
+    }],
     ['fenêtre · confirmation', () => { onglet('donnees'); _uiConfirm({ title: 'Confirmer ?', message: 'Texte de confirmation.', okLabel: 'OK' }); }],
     ['fenêtre · saisie', () => { onglet('donnees'); _uiPrompt({ title: 'Nom ?', message: 'Texte.', value: 'valeur' }); }],
     ['fenêtre · dialogue', () => { onglet('donnees'); appAlert('Titre', 'Un message.', 'warn'); }],

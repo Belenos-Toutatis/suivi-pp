@@ -97,10 +97,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok(!ab[0].absent && ab[0].mat === "Sortie au cinéma" && ab[1].absent, "enseignant de la classe absent : l'activité a lieu pour les inscrits, pas de cours pour les autres");
     await p.evaluate(D => { delete S.jours[D].profAbs[1]; commit(); }, D);
     // les résultats d'un non-inscrit ne bougent pas
-    // réouverture depuis la fiche d'une non-inscrite : la liste des inscrits, pas elle
-    await ouvrir(`td[data-crn="${D}|1"]`);
+    // réouverture depuis la fiche d'un inscrit : la liste des inscrits, ses deux créneaux
+    await go("#indiv/demo-bridge:2026-11-20"); await ouvrir(`td[data-crn="${D}|1"]`);
     ok(await p.evaluate(P => document.querySelector('input[name="crn"]:checked').value === "act" && document.querySelector('input[name="crn-pour"]:checked').value === "eleves" && [...document.querySelectorAll("[data-actel]:checked")].map(x => x.dataset.actel).length === 2 && !document.querySelector(`[data-actel="${P}"]`).checked && [...document.querySelectorAll("[data-actq]:checked")].map(x => x.dataset.actq).join() === "1,2", P), "rouverte : les deux inscrits cochés, ses deux créneaux seulement");
-    await p.evaluate(P => { document.querySelector(`[data-actel="${P}"]`).checked = true; }, P); await valider();
+    await p.click('#boite [data-r="non"]'); await wait(200);
+    // depuis la fiche d'une NON-inscrite (audit du 2026-12-23) : elle seule cochée ; la même activité tapée, elle s'y ajoute
+    await go("#indiv/demo-podeanu:2026-11-20"); await ouvrir(`td[data-crn="${D}|1"]`);
+    ok(await p.evaluate(P => document.querySelector('input[name="crn"]:checked').value === "normal" && [...document.querySelectorAll("[data-actel]:checked")].map(x => x.dataset.actel).join() === P && /Sortie au cinéma/.test(document.querySelector("#crn-autres").textContent), P), "depuis la fiche d'une non-inscrite : elle seule, l'activité des autres signalée");
+    await p.click('#boite input[value="act"]'); await p.type("#crn-act", "Sortie au cinéma"); await p.evaluate(() => { document.querySelector('[data-actq="2"]').checked = true; }); await valider();
+    ok(await p.evaluate(D => [1, 2].every(q => S.jours[D].act[q].noms.length === 3 && S.jours[D].act[q].prof === "M. ROUGET"), D), "… les deux premiers inscrits et l'enseignant restent");
     ok((await cours(P, 1)).mat === "Sortie au cinéma" && (await cours(P, 2)).mat === "Sortie au cinéma" && (await cours(P, 3)).mat !== "Sortie au cinéma", "une inscrite de plus, sur les créneaux de l'activité");
     // passer à toute la classe remplace l'activité d'une partie
     await ouvrir(`td[data-crn="${D}|1"]`); await p.click('#boite input[name="crn-pour"][value="classe"]'); await p.evaluate(() => { document.querySelector('[data-actq="2"]').checked = false; });

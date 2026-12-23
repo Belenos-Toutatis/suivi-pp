@@ -185,3 +185,13 @@ Les quatre grilles à élèves en lignes (Élèves, Observations, tableau d'un d
 - `--topbar-h` est **mesurée** (`_topbarMeasure`, `ResizeObserver` sur `#topbar`) : le bandeau varie (≈ 101 px à 1200 de large, 184 à 700, 303 à 320). Déclarée dans `:root` en repli, sans variante sombre ni impression (pas une couleur).
 - `scroll-margin` sur les champs : une cellule amenée au focus (Entrée, flèches) ne doit pas atterrir SOUS la ligne ou la colonne figée.
 - Sur le papier, le cadre ne borne rien (`max-height: none` dans `@media print`).
+
+### La fiche et la liste se suivent (audit du 2026-12-23)
+
+- **Même élève redessiné : même place.** `_ficheRender` garde le défilement de `.fi-mb` (la maçonnerie écrasait la grille un instant, la fiche remontait en haut à chaque correction) et rend le focus au champ quitté. `_ficheRenderCore` est l'ancien rendu.
+- **À côté de la liste** : `_saveN` compte les enregistrements. `_ficheListe()` après une écriture de la fiche (la liste se redessine) ; `_ficheSuivre()`, appelée par `renderStudents`, redessine la fiche si on a écrit ailleurs, jamais sous un champ en cours de frappe. ⚠️ Un enregistrement qui complète lui-même la fiche (`_suivisRecevoir`) avance `_ficheVuN` : un redessin complet au chargement des Suivis faisait perdre un clic.
+- **◀ ▶** suivent l'ordre figé à l'ouverture (`_ficheOrdreFige`), refait si le tri, le filtre ou la recherche changent. Passer à l'élève suivant ne redessine plus la liste : seule la ligne surlignée change.
+- **Tab** dans une fenêtre : le piège à focus ignore ce qui est rangé dans une partie repliée (`checkVisibility`) et compte les `<summary>` ; sans cela Tab ne sortait plus des décisions, qui n'étaient donc pas enregistrées.
+- **Moment décoché** : `_bilansHorsMoments` rend ses bilans ET ses décisions, à l'écran et sur le papier. Une **décision seule** crée sa colonne de moment et son point.
+- **Liste imprimée** : colonne Abs. (place prise au texte libre), Contacts quand Remarque est masquée, tri et recherche écrits en clair dans le sous-titre.
+- La **note d'un retour** se lit dans la carte Papiers et sur la fiche imprimée. La synthèse imprimée montre la mention proposée même sans bilan ; la feuille du conseil dit « parti le ».

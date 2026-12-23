@@ -277,6 +277,7 @@ jour n'est pas une matière de la classe s'affiche comme activité. Livré vite 
   absent = aucune), les autres gardent leur cours. Lu élève par élève : `creneau()` pose `actEl` (clé `cleNom`), `coursPour(cr, grps,
   nom)` rend l'activité pour un inscrit — ⚠️ tout appel qui calcule le cours d'UN élève passe son nom en 3e argument. Les renommages
   venus de Suivi PP suivent. Depuis une fiche individuelle, la fenêtre coche d'office cet élève seul.
+  Un créneau ne porte qu'UNE activité de ce genre (détail et avertissement : *Audit du 2026-12-23*).
 - **Vérification du 2026-11-27** (`fiches-suivi/e2e_activite.js`, 32 vérifications : trois familles, fiche imprimée, réouverture,
   Ctrl+Z, absence, enseignant absent, relecture, renommage, thème sombre) — trois défauts corrigés (v1.96.2) :
   - ⚠️ rouvrir l'activité d'une PARTIE de la classe cochait tous les créneaux du jour (`j0.mat[q] === j0.mat[p]`, vrai pour deux
@@ -354,3 +355,30 @@ CHAQUE objectif évolue, sans onglet de plus.
   de `avisMaintien` (« ✓ atteint », « ⚠ à surveiller »). « · » : fiche remplie mais rien de noté pour cet objectif.
 - Clic sur une pastille : la fiche. L'impression suit l'affichage. Les courbes restent celles de l'ensemble.
 - Test : `fiches-suivi/e2e_par_objectif.js` (valeurs comparées aux fiches, bascule gardée, impression, 1024 px, thème sombre).
+
+### Audit du 2026-12-23 : dates du suivi, absences, activités
+
+Test : `fiches-suivi/e2e_audit8.js` (un paragraphe par défaut ; `node e2e_audit8.js 5` n'en joue qu'un) ; le cadre : `test/audit-1223-suivis.test.js`.
+
+- **« Jusqu'au » avancé ou départ de l'élève** : le bilan et la marque « envoyé » sont rangés au dernier jour de la fiche, que la fin du
+  suivi vient de lui retirer ; ils disparaissaient. `cyclesIndiv` donne à la dernière fiche ses jours coupés (`c.suite`) et la lecture les
+  y cherche (`joursRanges`) : rien n'est déplacé, la date corrigée tout revient. ⚠️ Un bilan s'écrit par `ecrireBilan` (au dernier jour de
+  la fiche, tout autre exemplaire effacé), jamais par `ind.bilans[…] =`.
+- **Jour de remise changé** : `recalerBilans` déplace aussi `ind.envoyes` (avec sa règle figée), comme le bilan.
+- **Cours annulé puis rétabli** : le code `A` de la fiche de classe reste sous un cours annulé (`viderCodesCl`, `poserAbsences`) ; il ne
+  compte pas (`caseClasseActive`) et revient avec le cours, comme sur les deux autres fiches.
+- **Autre activité** : un créneau décoché en est retiré, même celui d'où l'on ouvre (sauf en passant d'une partie à toute la classe : les
+  créneaux non cochés gardent ce qu'ils avaient). Depuis la fiche d'un élève NON inscrit, la fenêtre part de lui et signale l'activité des
+  autres : la même activité, il s'y ajoute ; une autre, confirmation avant de remplacer (`jours[d].act[p]` n'en porte qu'une).
+- **Activité d'une partie + enseignant absent ou cours annulé** : cela ne concerne que les AUTRES élèves. L'activité, les codes et les
+  cases des inscrits restent (`enActivite`, `coursColl`) ; « Cours normal » retire l'activité.
+- **Bilan pour la famille** : « Cours notés » et l'évolution comptent par la même fonction (`coursNotes`), les remarques par
+  `remarquesIndiv` : un jour devenu « sans cours » ne compte plus et ne donne plus de ligne « Vendredi 20/11,  : ».
+- **Mineurs** : une remarque « au dos » nomme l'activité de l'élève ; une activité de toute la classe n'a plus la salle du cours (une salle
+  tapée pour ce jour reste) ; « Cours normal » pendant une absence longue dit pourquoi le cours reste annulé ; double virgule retirée.
+- ⚠️ **Pas de `title` sur le cadre de l'onglet 📋 Suivis** (`aria-label`) : la bulle restait affichée, la souris passant dans le cadre.
+- **Question ouverte** : un suivi arrêté (« Jusqu'au » ou départ) annonce encore « nouvelle fiche → … » (carte, page, consigne imprimée).
+
+### Résumés demandés par Suivi PP : ne plus figer l'écran (2026-12-23)
+
+En fin d'année, la première fiche élève et chaque Ctrl+Z attendaient les fiches de suivi près d'une seconde. Dans `core.js`, `addDays`, `cleNom` et le rang du jour gardent leur résultat ; pendant `__ficheResumeEleves` seulement, les semaines (`semFige`) et `statsSemaine` (`cacheCalc`) ne se calculent qu'une fois, le suivi ne bougeant pas. ⚠️ Ne jamais modifier le tableau rendu par `semaines()` : il est partagé pendant un résumé. Côté Suivi PP, `_suivisResumes` compare le CONTENU du suivi (`_suivisEtatJson`), car un Ctrl+Z rend un objet neuf au contenu identique. Mesuré sur une année complète, processeur ralenti quatre fois : 3,7 s → 0,5 s, résultats identiques (empreinte).

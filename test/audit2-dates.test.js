@@ -163,7 +163,8 @@ test('_dateChampFermeture : le champ date en cours de saisie est quitté (son bl
     assert.strictEqual(ev(`__inp.b`), 1);
     ev(`window.__t = { tagName:'INPUT', type:'text', b:0, blur(){ this.b++; } }; document.activeElement = __t; _dateChampFermeture()`);
     assert.strictEqual(ev(`__t.b`), 0, 'un autre champ n\'est pas touché');
-    assert.match(SRC, /addEventListener\('beforeunload', \(\) => \{ try \{ _dateChampFermeture\(\); \} catch \(_\) \{\}[^\n]*save\(\)/);
+    assert.match(SRC, /addEventListener\('beforeunload', \(\) => \{[\s\S]{0,400}?_frappeRecuperer\(\);[\s\S]{0,300}?save\(\)/);
+    assert.match(SRC, /function _frappeRecuperer\(\) \{\n  try \{ _dateChampFermeture\(\); \}/);
   } finally { ev(FIN); }
 });
 

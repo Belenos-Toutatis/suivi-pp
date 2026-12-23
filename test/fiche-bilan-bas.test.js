@@ -35,7 +35,7 @@ test('replier une partie : retenu sur le poste, l\'aperçu échappé et coupé',
   const h = redac();
   assert.match(h, /data-pli="bilan" ontoggle/, 'replié : pas d\'attribut open');
   assert.match(h, /data-pli="dec" open/, 'les autres parties ne bougent pas');
-  const ap = h.match(/<span class="pf-pli-a">([^<]*)<\/span>/)[1];
+  const ap = h.match(/data-pli="bilan"[\s\S]*?<span class="pf-pli-a">([^<]*)<\/span>/)[1];
   assert.ok(ap.includes('&lt;b&gt;') && ap.endsWith('…') && ap.length < 140, ap);
   ev(`fichePliUI({ dataset: { pli: 'bilan' }, open: true })`);
   assert.deepStrictEqual(JSON.parse(ev(`localStorage.getItem(_LS_FICHE_PLIS)`)), {});

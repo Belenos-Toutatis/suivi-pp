@@ -34,3 +34,20 @@ Module repris intégralement. À adapter :
   - **Un point nommé** (`avant-import-plan-de-classe`) est écrit avant chaque import quand un dossier de sync est choisi ; s'il échoue, rien n'est importé.
   - **Réparer** : 💾 Données ▸ Sauvegarde et synchronisation → *🩹 Récupérer des dates…* relit une ancienne sauvegarde (export, `suivi-pp-bk-*`, point nommé) et ne remplit QUE les champs vides aujourd'hui (`_recupChamps`, pur : élève par id, sinon classe + nom + prénom sans accents), après confirmation listant ce qui sera rempli ; un cran d'undo.
   - ⚠️ L'écran de choix **annonce le placement AVANT l'import** (« 🪑 25 places · 1 ordre de ramassage » ou « aucun placement ») et le compte rendu le confirme ; sans ce repère, un export sans placement donne un import qui ne change rien et on cherche pourquoi.
+
+## Une classe = un nom ET une année (audit du 2026-12-23)
+
+- À la rentrée, créer ou importer « 5C » tombait dans la 5C de l'an passé (même identifiant). ⚠️ **Un identifiant existant ne bouge jamais** (il indexe relevés, moyennes, élections, avis, fiches de suivi) : c'est la NOUVELLE classe qui reçoit le sien, `_classIdLibre('5C', '2027-28')` → `5C_2027`. Son nom affiché reste « 5C » ; quand deux classes ont le même nom, `_classeNomAn(id)` ajoute l'année.
+- `_classeDeLAn(base, annee)` : la classe de cet identifiant pour cette année (`5C` ou `5C_2027`), une année illisible valant accord. `_impResolveClass` (colonne Classe, trombinoscope) préfère la classe de l'année en cours, puis la plus récente.
+- Liste d'élèves : une classe d'une année PASSÉE dont moins de la moitié des lignes sont déjà connues → nouvelle classe à créer (`opts.autreAn`, seconde passe de `_impAnalyze`). Sinon c'est sa propre liste qu'on complète ; des ajouts à une année passée sont annoncés par un encadré.
+- Plan de classe : `_pdcCible(d, cid)` décide de la classe visée (même année → mise à jour ; autre année mais au moins la moitié des élèves du fichier y sont → la même classe, année mal réglée d'un côté ; sinon nouvelle). `_pdcEleve` : un redoublant entre dans la nouvelle classe SANS sortir de celle de l'an passé (nouvel identifiant).
+- Un réimport identique dit « sans changement », pas « mis à jour ».
+
+## Reconnaissance (audit du 2026-12-23)
+
+- « Né(e) le » se normalise en « ne e le » : il manquait aux synonymes, et la devinette par les valeurs en faisait une date d'ARRIVÉE. Des dates d'il y a six ans ou plus sont des naissances.
+- ⚠️ Une colonne de mots n'est devinée comme nom ou prénom que si aucune autre colonne ne les porte (« LV2 » remplaçait le prénom).
+- Apostrophe droite ou courbe = la même (`norm` de `_impAnalyze`, `_pdcNorm`).
+- `_exportQuoi(entête)` reconnaît un autre export de MBN (observations, punitions, moyennes) : la fenêtre des élèves et celle des moyennes le refusent en disant où l'importer. Un tableau de moyennes sans aucune note est refusé (il vidait la colonne Moy.).
+- Export de plusieurs classes : `_mbnIci(cls, lignes)`, pour les observations, les régimes et les punitions — les autres classes sont laissées de côté et comptées ; un fichier qui ne porte QUE d'autres classes le dit.
+- Les revues d'import sont dans `_MODAL_RERENDER` : sans cela, après Ctrl+Z l'écran annonçait autre chose que ce qui était importé.

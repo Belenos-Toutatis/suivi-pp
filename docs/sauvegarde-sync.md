@@ -39,3 +39,14 @@ Reprendre l'architecture de Plan de classe **sans la simplifier** — chaque pi�
 - Après la sync rétablie, une fenêtre de conflit est possible si un autre poste a écrit pendant le blocage.
 - Test : `test/dossier-mort.test.js` (faux handle dont toutes les méthodes ne répondent jamais, `_fsaWithin` à 10 ms).
 - ⚠️ **Deux dossiers morts : une annonce APRÈS l'autre** (audit du 2026-11-22, `_dirStalledNotice`, file `_dirStalledFile`) : la fenêtre de dialogue n'a pas de file d'attente, et l'annonce du dossier de synchronisation (4 s) écrasait celle des pièces jointes (2,5 s), qui ne revenait plus de la session. Test : `test/audit-1122-donnees.test.js`.
+
+### Ne rien perdre (audit du 2026-12-23)
+
+- **Deux onglets du même poste.** L'horloge vectorielle n'y voit rien (même `_DEVICE_ID`) : un onglet oublié, fermé en dernier, réécrivait son vieil état et la journée faite dans l'autre disparaissait. Chaque `save()` pose un tampon (`suiviPP_onglet`) ; l'événement `storage`, le retour du focus et la fermeture appellent `_ongletVerifier()`, qui reprend l'état enregistré (`_etatRemplacer`) avant de rien faire. ⚠️ Cela tient à une propriété : TOUTE mutation est suivie d'un `save()`, un onglet n'a donc jamais que la frappe en cours à perdre. Filet dans `save()` : un onglet qui n'aurait rien vu passer met la version de l'autre au sommet de la pile d'annulation, et le dit.
+- **Frappe en cours** : `_frappeRecuperer()` (champ date, remarque au crayon, puis `blur()` du champ actif) à la fermeture et avant tout redessin venu d'ailleurs. F5 au milieu d'un bilan perdait le texte.
+- **Accès au dossier à redonner** : bandeau `_dirAccesBandeau` sous les onglets, bouton « Redonner l'accès » (`dirAccesRedonner`), bouton d'en-tête « 🔒 Sync en pause ». Chrome n'accorde rien sans un clic : ⚠️ jamais de `requestPermission` depuis une minuterie, et toujours `readwrite` (📂 Dossier demandait la lecture seule). Dossier supprimé ou débranché : même bandeau, « introuvable » (`_dirExiste`).
+- **La version du dossier se compare AVANT de montrer la liste des fichiers** (📂 Dossier, nouveau choix) ; un nouveau dossier remet `_lastParsedMtime` et `_lastDiskWriteTs` à zéro.
+- Le dossier est relu **toutes les 30 s** si la page est visible, qu'on ne tape pas et qu'aucune question n'est posée (`_dirQuestion`) ; une saisie continue ne repousse l'écriture que de 30 s au plus ; elle part tout de suite quand la page passe en arrière-plan.
+- **Charger une version** ou **le dernier fichier** : `pushUndo()` d'abord (Ctrl+Z revient), et pour une version du dossier un point `avant-chargement` — s'il ne peut pas être écrit, rien n'est chargé.
+- **La démo intacte** (`_demoIntacte` : aucune horloge) ne s'écrit pas dans le dossier et n'est jamais « plus récente » que du travail.
+- Tests : `test/audit-1223-sauvegarde.test.js` (`loadApp(undefined, { lsMap })` : deux onglets d'un même navigateur).
