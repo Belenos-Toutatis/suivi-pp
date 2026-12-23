@@ -7926,6 +7926,7 @@ const MBN_OU = {
   trombi: '<strong>Fiches élèves ▸ Classes / groupes ▸ Télécharger ▸ Trombinoscope</strong>',
   moyennes: '<strong>Évaluations ▸ Conseils de classe</strong>, l\'icône PDF « Télécharger la synthèse de conseil de classe », format de fichier <strong>tableur</strong> (c\'est un fichier CSV), « Masquer les colonnes vides »',
   bulletins: '<strong>Évaluations ▸ Conseils de classe</strong>, l\'icône « Compléter les appréciations générales », puis <strong>Télécharger les bulletins</strong> — ils arrivent par courrier électronique dans MBN',
+  bulletinClasse: 'au même endroit, <strong>Télécharger le bulletin de classe</strong>',
 };
 // La liste des élèves de MBN demande un accès administrateur : le récapitulatif et les régimes la remplacent.
 function _elevesSansListeHTML() {
@@ -9216,7 +9217,7 @@ function _bullRender() {
   if (!box || !cls) return;
   const B = _bull;
   const choix = `<label class="btn btn-p" style="cursor:pointer">📂 Choisir le PDF des bulletins… <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="bullFichierUI(this)"></label>`;
-  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan${_iaOn() ? ', surligné par 🎨, envoyé avec les synthèses' : ''}. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.<br><strong>Ou le PDF « Bulletin de classe »</strong> : ce que vos collègues écrivent sur la classe entière, pour la synthèse de la classe. L'app reconnaît lequel vous lui donnez.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins'));
+  const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, le PDF des <strong>bulletins de la classe</strong>. Chaque appréciation d'un professeur (colonne « Acquisitions, progrès et difficultés éventuelles ») devient un <strong>avis de sa discipline</strong> pour la période : lu dans la fiche, la lecture des avis et la fenêtre de bilan${_iaOn() ? ', surligné par 🎨, envoyé avec les synthèses' : ''}. Les moyennes et le programme sont ignorés. Le fichier est lu sur cet ordinateur ; rien n'est rangé avant que vous ne validiez, et réimporter un bulletin plus complet ajoute et met à jour sans rien retirer.<br><strong>Ou le PDF « Bulletin de classe »</strong> : ce que vos collègues écrivent sur la classe entière, pour la synthèse de la classe. L'app reconnaît lequel vous lui donnez.</div>` + (B?.lu ? '' : _mbnOuHTML('bulletins').replace(/\.<\/div>$/, `. Pour le bulletin de classe : ${MBN_OU.bulletinClasse}.</div>`));
   const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mbull')">Fermer</button></div>`;
   if (!B) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   if (B.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(B.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
@@ -21170,6 +21171,21 @@ function _elStatut(b, el) {
   if (n > (el.nomsParBulletin || 2)) return 'nul';    // repli 2 : les fichiers d'avant le champ ont été créés avec ce défaut-là
   return 'valide';
 }
+// Pourquoi un bulletin est nul : le motif écrit, sinon ce qui se déduit, sinon ''. Au PV depuis la v1.110.0 : les textes des
+// délégués n'en disent rien, le Code électoral (art. L66) veut la cause mentionnée — le droit commun, faute de mieux.
+function _elMotifNul(b, el) {
+  if (_elStatut(b, el) !== 'nul') return '';
+  const m = String(b.motifNul || '').trim(), max = el.nomsParBulletin || 2;
+  if (m) return m;
+  if ((b.voix || []).length > max) return max > 1 ? `plus de ${max} noms` : 'plus d\'un nom';
+  return el.nonCandidat === 'nul' && (b.voix || []).some(id => _elCand(el, id)?.ecrit) ? 'nom d\'un élève non candidat' : '';
+}
+// « plus d'un nom (2) · inscription inappropriée » ; un bulletin sans motif se dit « motif non noté ».
+function _elMotifsNuls(el, tourIdx) {
+  const n = new Map();
+  for (const b of el.tours[tourIdx].bulletins) if (_elStatut(b, el) === 'nul') { const m = _elMotifNul(b, el) || 'motif non noté'; n.set(m, (n.get(m) || 0) + 1); }
+  return [...n].map(([m, k]) => k > 1 ? `${m} (${k})` : m).join(' · ');
+}
 // Ajoute un bulletin au tour. Un nom écrit deux fois compte une voix. null si tour clos.
 function electionAddBulletin(el, tourIdx, voix, extra) {
   const t = el.tours[tourIdx];
@@ -21289,7 +21305,10 @@ function _elResultatTour(el, tourIdx) {
   const cands = t.candidats.filter(id => !_elCand(el, id)?.retire && _elCand(el, id)?.accepte !== false)
     .map(id => ({ id, voix: d.voix[id] || 0 }))
     .filter(c => !absolue || _elAtteintMajorite(c.voix, d.exprimes))
-    .filter(c => c.voix > 0 || !absolue)
+    // Zéro voix n'élit personne, au second tour non plus (v1.110.0, l'utilisateur : « il faut se référer au texte officiel ») :
+    // la majorité RELATIVE, ce sont « les candidats qui obtiennent le plus de voix » (F1370) — sans voix, ni majorité ni égalité à
+    // départager par l'âge, le siège reste vacant. Un tour DÉJÀ clos garde ses élus : son PV est peut-être signé.
+    .filter(c => c.voix > 0 || (t.clos && (el.elus?.titulaires || []).includes(c.id)))
     .sort((a, b) => b.voix - a.voix || (_elCand(el, a.id)?.ordre ?? 0) - (_elCand(el, b.id)?.ordre ?? 0));
   const manuel = (el.departageManuel && el.departageManuel[_elTourCle(t)]) || [];
   const a = _elAttribuer(el, cands, sieges, manuel);
@@ -21334,7 +21353,7 @@ function _elSuppleantsHors(el, tourIdx, titulaires) {
   const t = el.tours[tourIdx], d = _elDepouillement(el, tourIdx);
   const tit = new Set(titulaires || el.elus?.titulaires || []);
   const cands = t.candidats.filter(id => !tit.has(id) && !_elHorsCourse(el, id))
-    .map(id => ({ id, voix: d.voix[id] || 0 }))
+    .map(id => ({ id, voix: d.voix[id] || 0 })).filter(c => c.voix > 0)   // zéro voix : pas suppléant non plus (v1.110.0)
     .sort((a, b) => b.voix - a.voix || (_elCand(el, a.id)?.ordre ?? 0) - (_elCand(el, b.id)?.ordre ?? 0));
   const a = _elAttribuer(el, cands, _elNbSup(el), (el.departageManuel || {})[_elSupCle(t)]);
   const nc = a.egalite ? null : a.elus.map(id => _elCand(el, id)).find(c => c && c.ecrit && c.accepte === undefined);
@@ -21429,7 +21448,7 @@ function electionCloreTour(el, tourIdx) {
     if (el.binome === false) el.elus.suppleants = sup ? sup.elus : [];
     el.clos = true;
     const vac = el.nbTitulaires - el.elus.titulaires.length;
-    if (vac > 0) warnings.push(`${_pl(vac, 'siège')} ${vac > 1 ? 'restés vacants' : 'resté vacant'} : plus de candidat.`);
+    if (vac > 0) warnings.push(`${_pl(vac, 'siège')} ${vac > 1 ? 'restés vacants' : 'resté vacant'} : ${s.libres && s.libres.length ? 'aucune voix pour les candidats restants' : 'plus de candidat'}.`);
     return { bloque: false, warnings };
   }
   // Second tour seulement s'il reste des sièges ET des candidats pour les briguer : sans
@@ -22471,6 +22490,9 @@ function _elCloreEtapes(el, att) {
   const d = _elDepouillement(el, tourIdx);
   const trop = _elTropVotants(el, d.votants);
   const elus = r.elus.map(id => _elCandNom(_elCand(el, id))).join(', ') || 'personne';
+  const sansVoix = !r.absolue && r.siegesRestants > 0 && t.candidats.some(id => !_elHorsCourse(el, id)) ? '\nUn candidat sans aucune voix n\'est pas élu : le siège reste vacant.' : '';
+  const sansMotif = t.bulletins.filter(b => _elStatut(b, el) === 'nul' && !_elMotifNul(b, el)).length;
+  const motifs = sansMotif ? `\n\n⚠️ ${sansMotif > 1 ? `${sansMotif} bulletins nuls` : '1 bulletin nul'} sans motif : écrivez-le avant de clore, il figure au procès-verbal.` : '';
   // Accordé au genre des élus (audit du 2026-10-14), et la majorité du tour telle qu'elle est.
   const civs = r.elus.map(id => _civCand(_elCand(el, id)));
   const eluMot = r.elus.length === 1 ? _acc(civs[0], 'Élu', 'Élue', 'Élu(e)') : r.elus.length ? _accPl(civs, 'Élus', 'Élues') : 'Élu';
@@ -22480,7 +22502,7 @@ function _elCloreEtapes(el, att) {
   const sups = sup && sup.elus.length ? `\n${sup.elus.length > 1 ? _accPl(sup.elus.map(id => _civCand(_elCand(el, id))), 'Suppléants', 'Suppléantes') : _acc(_civCand(_elCand(el, sup.elus[0])), 'Suppléant', 'Suppléante', 'Suppléant(e)')} : ${sup.elus.map(id => _elCandNom(_elCand(el, id))).join(', ')}.` : '';
   _uiConfirm({
     title: `✓ Clore le ${_elTourLabel(el, t)}`,
-    message: `${d.votants} bulletins dépouillés (${d.blancs} blanc${d.blancs > 1 ? 's' : ''}, ${d.nuls} nul${d.nuls > 1 ? 's' : ''}, ${d.exprimes} exprimés — ${r.absolue ? `majorité absolue à ${d.majoriteAbsolue}` : 'majorité relative'}).\n\n${eluMot} : ${elus}.${sups}${suite}${trop ? `\n\n⚠️ ${trop}. Vous pouvez clore, et l'expliquer dans les observations du procès-verbal.` : ''}\n\nClore verrouille la saisie de ce tour.`,
+    message: `${d.votants} bulletins dépouillés (${d.blancs} blanc${d.blancs > 1 ? 's' : ''}, ${d.nuls} nul${d.nuls > 1 ? 's' : ''}, ${d.exprimes} exprimés — ${r.absolue ? `majorité absolue à ${d.majoriteAbsolue}` : 'majorité relative'}).\n\n${eluMot} : ${elus}.${sansVoix}${sups}${suite}${motifs}${trop ? `\n\n⚠️ ${trop}. Vous pouvez clore, et l'expliquer dans les observations du procès-verbal.` : ''}\n\nClore verrouille la saisie de ce tour.`,
     okLabel: '✓ Clore', onOk: () => {
       let w, rep = '';
       _elMut(e => { if (att) e.departageManuel = { ...(e.departageManuel || {}), ...att };
@@ -22569,7 +22591,7 @@ function _elTraceHTML(el, tourIdx) {
   return `<details class="el-trace"${_elTraces.has(cle) ? ' open' : ''} ontoggle="_elTraces[this.open?'add':'delete']('${_escJsAttr(cle)}')"><summary>🔎 ${t.bulletins.length > 1 ? `Les ${t.bulletins.length} bulletins` : 'Le bulletin'}, un par un (lecture seule)</summary>
     <div class="rel-wrap"><table class="dt trace-table"><thead><tr><th>#</th>${cands.map(c => `<th title="${_escAttr(_elCandNom(c))}"><span class="el-swatch" style="background:${_safeColor(c.color)}"></span>${_escName(courts[c.id])}</th>`).join('')}<th>Statut</th></tr></thead><tbody>${t.bulletins.map(b => {
       const st = _elStatut(b, el);
-      return `<tr class="${st}"><td>${+b.n}</td>${cands.map(c => `<td>${b.voix.includes(c.id) ? '✓' : ''}</td>`).join('')}<td><span class="bul-badge ${st}">${st === 'alire' ? 'à lire' : st}</span>${st === 'nul' && b.motifNul ? _escName(b.motifNul) : ''}</td></tr>`;
+      return `<tr class="${st}"><td>${+b.n}</td>${cands.map(c => `<td>${b.voix.includes(c.id) ? '✓' : ''}</td>`).join('')}<td><span class="bul-badge ${st}">${st === 'alire' ? 'à lire' : st}</span>${_escName(_elMotifNul(b, el))}</td></tr>`;
     }).join('')}</tbody></table></div></details>`;
 }
 function _elRenderResultats(el, projete) {
@@ -22852,7 +22874,8 @@ function electionPrintPV() {
     const d = _elDepouillement(el, i), r = _elResultatTour(el, i);
     return `<div class="pv-tour"><h3>${t.siege ? `Siège ${t.siege} — tour ${t.n}` : `Tour ${t.n}${t.n === 2 ? ` — ${t.siegesAPourvoir} siège${t.siegesAPourvoir > 1 ? 's' : ''} restant${t.siegesAPourvoir > 1 ? 's' : ''}` : ''}`}</h3>
       <table class="pv-t"><tr><td>Inscrits</td><td>${el.inscrits}</td><td>Votants</td><td>${d.votants}${Number.isInteger(t.votantsAnnonces) && t.votantsAnnonces !== d.votants ? ` (${t.votantsAnnonces} bulletins comptés dans l'urne)` : ''}</td></tr>
-      <tr><td>Blancs</td><td>${d.blancs}</td><td>Nuls</td><td>${d.nuls}</td></tr>
+      <tr><td>Blancs</td><td>${d.blancs}</td><td>Nuls</td><td>${d.nuls}</td></tr>${d.nuls ? `
+      <tr><td>Motif des nuls</td><td colspan="3">${_escName(_elMotifsNuls(el, i))}</td></tr>` : ''}
       <tr><td>Suffrages exprimés</td><td>${d.exprimes}</td><td>Majorité ${r.absolue ? 'absolue' : 'relative'}</td><td>${r.absolue ? d.majoriteAbsolue + ' voix' : '—'}</td></tr></table>
       <table class="pv-t"><tr><th>Candidat${el.binome !== false ? ' (titulaire / suppléant)' : ''}</th><th>Voix</th><th></th></tr>
       ${t.candidats.map(id => _elCand(el, id)).filter(Boolean).sort((a, b) => (d.voix[b.id] || 0) - (d.voix[a.id] || 0)).map(c => `<tr><td>${_escName(_elCandNom(c))}${_elCandNomSupBulletin(c) ? ` / ${_escName(_elCandNomSupBulletin(c))}` : ''}${_elRetireHTML(el, i, c)}</td><td>${d.voix[c.id] || 0}</td><td>${r.elus.includes(c.id) ? _acc(_civCand(c), 'élu', 'élue', 'élu(e)') : ''}</td></tr>`).join('')}</table>${_elDepartagesHTML(el, i, 'pv-mod')}</div>`;
