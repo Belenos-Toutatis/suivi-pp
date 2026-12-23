@@ -378,3 +378,7 @@ Test : `fiches-suivi/e2e_audit8.js` (un paragraphe par défaut ; `node e2e_audit
   tapée pour ce jour reste) ; « Cours normal » pendant une absence longue dit pourquoi le cours reste annulé ; double virgule retirée.
 - ⚠️ **Pas de `title` sur le cadre de l'onglet 📋 Suivis** (`aria-label`) : la bulle restait affichée, la souris passant dans le cadre.
 - **Question ouverte** : un suivi arrêté (« Jusqu'au » ou départ) annonce encore « nouvelle fiche → … » (carte, page, consigne imprimée).
+
+### Résumés demandés par Suivi PP : ne plus figer l'écran (2026-12-23)
+
+En fin d'année, la première fiche élève et chaque Ctrl+Z attendaient les fiches de suivi près d'une seconde. Dans `core.js`, `addDays`, `cleNom` et le rang du jour gardent leur résultat ; pendant `__ficheResumeEleves` seulement, les semaines (`semFige`) et `statsSemaine` (`cacheCalc`) ne se calculent qu'une fois, le suivi ne bougeant pas. ⚠️ Ne jamais modifier le tableau rendu par `semaines()` : il est partagé pendant un résumé. Côté Suivi PP, `_suivisResumes` compare le CONTENU du suivi (`_suivisEtatJson`), car un Ctrl+Z rend un objet neuf au contenu identique. Mesuré sur une année complète, processeur ralenti quatre fois : 3,7 s → 0,5 s, résultats identiques (empreinte).
