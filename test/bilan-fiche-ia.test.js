@@ -121,7 +121,7 @@ test('données de la fiche illisibles, IA désactivée : rien ne s’ouvre ; él
 });
 
 test('même moteur que les autres fenêtres : envoi, plein écran, journal', () => {
-  const r = evObj(`_iaRequete('fiche', 'x', { modele: 'claude-opus-5-5' }, 'k')`);
+  const r = evObj(`_iaRequete('fiche', 'x', { modele: 'claude-opus-5-6' }, 'k')`);
   assert.strictEqual(r.body.output_config.format, undefined);
   assert.ok(ev(`IA_SORTES.fiche && IA_SORTES_COURT.fiche && IA_PLEIN_MODALES.includes('mif')`));
 });

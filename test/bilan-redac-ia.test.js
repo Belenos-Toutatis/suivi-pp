@@ -77,7 +77,7 @@ test('sans bilan écrit, ou IA désactivée : rien ne s’ouvre', () => {
 });
 
 test('envoi direct : une requête de texte simple, nommée dans le journal', () => {
-  const r = evObj(`_iaRequete('redac', 'x', { modele: 'claude-opus-5-5' }, 'k')`);
+  const r = evObj(`_iaRequete('redac', 'x', { modele: 'claude-opus-5-6' }, 'k')`);
   assert.strictEqual(r.body.output_config.format, undefined, 'pas de forme imposée : du texte');
   assert.deepStrictEqual(r.body.messages, [{ role: 'user', content: 'x' }]);
   assert.ok(ev(`IA_SORTES.redac && IA_SORTES_COURT.redac && IA_PLEIN_MODALES.includes('mir')`));

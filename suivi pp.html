@@ -999,6 +999,13 @@ table.dt tbody tr.row-cur td { background: var(--paper-warm); }
 /* ⚠️ Un enfant de grille vaut `min-width: auto` : à 320 px, un champ + un bouton sur la
    même ligne poussaient la page (343 px mesurés). La ligne passe en flex qui replie. */
 .prefs > div, .prefs > select, .prefs > input { min-width: 0; }   /* un menu posé à même la grille aussi (rubrique 🤖 : 721 px pour 700, audit du 2026-11-22) */
+/* Rubrique 🤖 (v1.107.0) : toute la largeur, libellés en haut de leur ligne, et le journal des coûts sur les deux colonnes
+   (dans la seule colonne de droite il défilait de côté). */
+.prefs.ia-prefs { max-width: none; align-items: start; }
+.ia-prefs > label { padding-top: 6px; }
+.ia-prefs > .ia-large { grid-column: 1 / -1; }
+.ia-prefs .pref-help { margin-top: -2px; }
+.ia-neuf { margin: 4px 0; padding: 6px 10px; border-left: 3px solid var(--ink-blue); background: var(--paper-warm); color: var(--ink-deep); font-size: 13px; }
 .prefs-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* ⚠️ Sur téléphone, une colonne : `max-content 1fr` gardait la seconde colonne à la largeur
    naturelle des menus (220 px) à côté des libellés, et la page débordait de 39 px à 375 px
@@ -2075,6 +2082,15 @@ del.ia-leg { color: var(--com-del); }
 .ia-api-etat:empty { display: none; }
 .ia-api-etat.err { color: var(--alert-fg); background: var(--alert-bg); border: 1px solid var(--alert-bd); padding: 6px 10px; border-radius: 6px; }
 .ia-jt td, .ia-jt th { white-space: nowrap; }
+table.dt.ia-jt { min-width: 0; }
+@media (max-width: 1000px) { table.dt.ia-jt td, table.dt.ia-jt th { padding-inline: 6px; } }
+@media (max-width: 765px) {   /* au téléphone, tout tient sans défiler de côté */
+  table.dt.ia-jt { font-size: 11.5px; }
+  table.dt.ia-jt td, table.dt.ia-jt th { padding: 5px 3px; white-space: normal; letter-spacing: 0; }
+  table.dt.ia-jt td.n { white-space: nowrap; font-size: 11px; }
+  table.dt.ia-jt thead th { font-size: 9.5px; }
+}
+@media (max-width: 360px) { table.dt.ia-jt td, table.dt.ia-jt th { padding-inline: 1px; font-size: 10px; } table.dt.ia-jt td.n { font-size: 10px; } table.dt.ia-jt thead th { font-size: 8px; } }
 /* Le compteur de l'appréciation du bulletin (v1.76.0) ; le bilan remplacé, dans la revue. */
 .bil-n { font-size: 12px; color: var(--pencil); margin-top: 2px; }
 .bil-n:empty { display: none; }
@@ -2106,7 +2122,7 @@ del.ia-leg { color: var(--com-del); }
 .mo.plein textarea.ia-lit { height: calc(100vh - 170px); min-height: 280px; resize: vertical; font-size: 14.5px; }
 /* La dernière vérification : le coût, la case « J'ai relu » et les boutons restent sous le texte, à l'écran. */
 .mo.plein #miaenv-txt { height: calc(100vh - 330px); min-height: 220px; }
-.ia-guide { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--rule-line); border-left: 4px solid var(--ink-blue); border-radius: 6px; background: var(--paper); font-size: 13.5px; max-width: 860px; }
+.ia-guide { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--rule-line); border-left: 4px solid var(--ink-blue); border-radius: 6px; background: var(--paper); font-size: 13.5px; }
 /* ⚠️ Fond --paper, pas --paper-warm : les liens (--link-fg) y tombaient à 4,45:1 en thème clair (audit v1.73.1). */
 .ia-guide summary { cursor: pointer; font-weight: 700; color: var(--ink-blue); }
 .ia-guide ol { margin: 8px 0 6px; padding-left: 22px; }
@@ -4002,8 +4018,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.106.0';
-const APP_BUILD_DATE = '2026-12-23T09:40:43Z';
+const APP_VERSION    = '1.107.0';
+const APP_BUILD_DATE = '2026-12-23T09:51:26Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -5535,7 +5551,8 @@ function _donChip(k) {
     case 'apparence': return { txt: `${_POLICES[_applyPolices().ecran]?.label || 'Andika'} · ${document.documentElement.getAttribute('data-theme') === 'dark' ? 'sombre' : 'clair'}` };
     case 'ia': { if (!_iaOn()) return { txt: 'désactivées', titre: 'Fonctions d\'IA désactivées : rien ne s\'en affiche, rien n\'est effacé' };
       const m = _iaJournalMois(_iaJournal());
-      return _iaCle() ? { txt: m.n ? `${_iaDollars(m.cout)} ce mois` : 'clé ✓', cl: 'ok', titre: 'Une clé d\'API sur ce poste ; ce que les envois ont coûté ce mois-ci' }
+      const neuf = _iaCle() && _iaVeilleLire().neufs.length ? '🆕 ' : '';
+      return _iaCle() ? { txt: neuf + (m.n ? `${_iaDollars(m.cout)} ce mois` : 'clé ✓'), cl: 'ok', titre: `Une clé d'API sur ce poste ; ce que les envois ont coûté ce mois-ci${neuf ? ' ; un nouveau modèle est sorti' : ''}` }
         : { txt: 'sans clé', titre: 'Facultatif : sans clé, les fenêtres 🤖 copient le texte au lieu de l\'envoyer' }; }
     case 'imports': return { txt: '7 imports' };
     case 'sauvegarde': {
@@ -5619,7 +5636,7 @@ function _donRubHTML(k) {
       </div>`;
     }
     case 'disciplines': return _disciplinesTableHTML();
-    case 'ia': return _iaReglagesHTML();
+    case 'ia': setTimeout(() => _iaVeille(), 0); return _iaReglagesHTML();
     case 'salles': return _sallesEditorHTML();
     case 'conseil': return _conseilReglagesHTML();
     case 'instances': return `<div class="pref-help" style="margin-bottom:8px">Les instances proposées à la saisie d'un incident. Renommez, décrivez, décochez celles que votre établissement n'utilise pas, ajoutez les vôtres. Une instance d'office ne se supprime pas : elle se décoche — des entrées d'une autre année peuvent s'en servir.</div>${_instancesTableHTML()}`;
@@ -12939,7 +12956,7 @@ function synthClasseRetirerUI(id) {
 //    décide ; `effort: medium`). Les modèles qui l'acceptent ont `fallbacks: "default"` : un refus de sécurité est
 //    rejoué par l'API sur un autre modèle au lieu de revenir vide.
 // ═══════════════════════════════════════════════════════════════════════════
-const LS_IA_CLE = 'suiviPP_iaCle', LS_IA_API = 'suiviPP_iaApi', LS_IA_JOURNAL = 'suiviPP_iaJournal';
+const LS_IA_CLE = 'suiviPP_iaCle', LS_IA_API = 'suiviPP_iaApi', LS_IA_JOURNAL = 'suiviPP_iaJournal', LS_IA_VEILLE = 'suiviPP_iaVeille';
 const IA_API_URL = 'https://api.anthropic.com/v1/messages', IA_API_VERSION = '2026-10-21';
 const IA_LIENS = {
   cle: 'https://platform.claude.com/settings/keys',
@@ -12947,16 +12964,27 @@ const IA_LIENS = {
   credit: 'https://platform.claude.com/settings/billing',
   usage: 'https://platform.claude.com/usage',
   console: 'https://platform.claude.com/',
+  tarifs: 'https://platform.claude.com/docs/en/about-claude/pricing',
   creditMax: 'https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-and-team-plans',
 };
-// Dollars par million de jetons, relevés le 2026-10-06 (Haiku : jusqu'à 100 000 jetons envoyés, bien au-delà de
-// nos demandes). `relu` : la part du prix d'entrée payée pour un texte relu dans le cache (2026-12-23). `secours` : le modèle accepte `fallbacks` — pas Haiku.
-const IA_TARIFS_DATE = '2026-10-06';
+// Dollars par million de jetons, relevés le 2026-12-23 (Haiku : jusqu'à 100 000 jetons envoyés, bien au-delà de
+// nos demandes). `relu` : la part du prix d'entrée payée pour un texte relu dans le cache. `secours` : le modèle accepte `fallbacks` — pas Haiku.
+const IA_TARIFS_DATE = '2026-12-23';
 const IA_MODELES = [
-  { id: 'claude-opus-5-5', nom: 'Claude Opus 5.5', entree: 4, sortie: 20, relu: 0.05, secours: true, note: 'recommandé' },
-  { id: 'claude-sonnet-5-5', nom: 'Claude Sonnet 5.5', entree: 2, sortie: 10, relu: 0.05, secours: true, note: 'deux fois moins cher' },
+  { id: 'claude-opus-5-6', nom: 'Claude Opus 5.6', entree: 4, sortie: 20, relu: 0.05, secours: true, note: 'recommandé' },
+  { id: 'claude-sonnet-5-6', nom: 'Claude Sonnet 5.6', entree: 2, sortie: 10, relu: 0.05, secours: true, note: 'deux fois moins cher' },
   { id: 'claude-haiku-5-5', nom: 'Claude Haiku 5.5', entree: 0.1, sortie: 0.5, relu: 0.1, secours: false, note: 'le moins cher, moins nuancé' },
-  { id: 'claude-fable-5-1', nom: 'Claude Fable 5.1', entree: 10, sortie: 50, relu: 0.025, secours: true, note: 'le plus capable, le plus cher' },
+  { id: 'claude-fable-5-2', nom: 'Claude Fable 5.2', entree: 8, sortie: 40, relu: 0.025, secours: true, note: 'le plus capable, le plus cher' },
+];
+// Plus proposés, encore connus (v1.107.0) : `vers` = celui qui remplace un choix déjà fait sur ce poste (sans lui, Sonnet choisi
+// deviendrait Opus, deux fois plus cher). Leur nom et leur tarif servent au journal, et au coût d'une reprise par `fallbacks`.
+const IA_ANCIENS = [
+  { id: 'claude-opus-5-5', nom: 'Claude Opus 5.5', entree: 4, sortie: 20, relu: 0.05, vers: 'claude-opus-5-6' },
+  { id: 'claude-sonnet-5-5', nom: 'Claude Sonnet 5.5', entree: 2, sortie: 10, relu: 0.05, vers: 'claude-sonnet-5-6' },
+  { id: 'claude-fable-5-1', nom: 'Claude Fable 5.1', entree: 10, sortie: 50, relu: 0.025, vers: 'claude-fable-5-2' },
+  { id: 'claude-opus-5', nom: 'Claude Opus 5', entree: 5, sortie: 25, relu: 0.1, vers: 'claude-opus-5-6' },
+  { id: 'claude-opus-4-8', nom: 'Claude Opus 4.8', entree: 5, sortie: 25, relu: 0.1, vers: 'claude-opus-5-6' },
+  { id: 'claude-sonnet-5', nom: 'Claude Sonnet 5', entree: 2, sortie: 10, relu: 0.1, vers: 'claude-sonnet-5-6' },
 ];
 const IA_SORTES = { eleve: 'un élève', lot: 'toute la classe', synthese: 'la synthèse de la classe', tons: 'le ton des avis des collègues', redac: 'un bilan à corriger ou reformuler', fiche: 'le bilan d\'une fiche de suivi', rg: 'les remarques générales du bulletin', rgr: 'une remarque à retoucher' };
 const IA_SORTES_COURT = { eleve: 'un élève', lot: 'la classe', synthese: 'synthèse classe', tons: 'ton des avis', redac: 'bilan retravaillé', fiche: 'fiche de suivi', rg: 'remarques bulletin', rgr: 'retouche' };
@@ -12968,11 +12996,70 @@ function _iaLsLire(k, def) { try { const v = localStorage.getItem(k); return v =
 function _iaLsEcrire(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (_) { return false; } }
 function _iaCle() { return String(_iaLsLire(LS_IA_CLE, '') || '').trim(); }
 function _iaCleMasquee(c) { return c ? `${c.slice(0, 7)}…${c.slice(-4)}` : ''; }
-function _iaModele(id) { return IA_MODELES.find(m => m.id === id) || null; }
-function _iaApiReglages() {
-  let o = null; try { o = JSON.parse(_iaLsLire(LS_IA_API, '{}')); } catch (_) {}
+// Le modèle à DEMANDER (un ancien donne son remplaçant) ; `_iaModeleConnu` : celui qui a RÉPONDU, ancien compris.
+function _iaModele(id) { const a = IA_ANCIENS.find(m => m.id === id), k = a ? a.vers : id; return IA_MODELES.find(m => m.id === k) || _iaNeuf(k); }
+function _iaModeleConnu(id) { return IA_MODELES.find(m => m.id === id) || IA_ANCIENS.find(m => m.id === id) || _iaNeuf(id); }
+// ── Un modèle plus récent est-il sorti ? (v1.107.0) ── L'app GARDE le modèle réglé et ANNONCE le nouveau : la liste de l'API ne donne
+// aucun prix, et un modèle neuf peut répondre autrement. Une demande par semaine au plus, à l'ouverture de la rubrique 🤖 ou après un
+// envoi — jamais à l'ouverture de la fenêtre d'envoi (rien ne part avant « J'ai relu ») ; elle ne porte que la clé. Essayé avant que
+// l'app le connaisse, il est compté au tarif de son prédécesseur, et le dit (`neuf`).
+const IA_LIGNES = ['opus', 'sonnet', 'haiku', 'fable'], IA_VEILLE_MS = 7 * 864e5;
+let _iaVeilleTentee = false;
+const _iaDeLigne = l => IA_MODELES.find(m => m.id.startsWith(`claude-${l}-`));
+const _iaConnuId = id => [...IA_MODELES, ...IA_ANCIENS].some(m => m.id === id || (id.startsWith(m.id + '-') && /^\d{8}$/.test(id.slice(m.id.length + 1))));
+// La réponse de l'API → le plus récent de chaque famille, s'il n'est pas dans nos listes — pur.
+function _iaVeilleTrier(data) {
+  const l = (Array.isArray(data) ? data : []).filter(m => _isPlainObj(m) && /^claude-[a-z0-9-]{2,60}$/.test(m.id) && IA_LIGNES.includes(m.line)
+    && (m.lifecycle === undefined || m.lifecycle === 'active') && !isNaN(Date.parse(m.created_at)) && m.capabilities?.structured_outputs?.supported !== false);
+  return IA_LIGNES.map(k => l.filter(m => m.line === k).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || _iaConnuId(b.id) - _iaConnuId(a.id))[0])
+    .filter(m => m && !_iaConnuId(m.id)).map(m => ({ id: m.id, nom: String(m.display_name || m.id).slice(0, 60), ligne: m.line, date: new Date(m.created_at).toISOString().slice(0, 10) }));
+}
+const _iaNeufOk = m => _isPlainObj(m) && /^claude-[a-z0-9-]{2,60}$/.test(m.id) && typeof m.nom === 'string' && IA_LIGNES.includes(m.ligne) && !_iaConnuId(m.id);
+function _iaVeilleLire() {
+  let o = null; try { o = JSON.parse(_iaLsLire(LS_IA_VEILLE, '{}')); } catch (_) {}
   o = _isPlainObj(o) ? o : {};
-  return { modele: (_iaModele(o.modele) || IA_MODELES[0]).id, espace: /^wrkspc_[A-Za-z0-9]+$/.test(o.espace || '') ? o.espace : '' };
+  return { ts: +o.ts || 0, neufs: (Array.isArray(o.neufs) ? o.neufs : []).filter(_iaNeufOk) };
+}
+function _iaReglagesBruts() { let o = null; try { o = JSON.parse(_iaLsLire(LS_IA_API, '{}')); } catch (_) {} return _isPlainObj(o) ? o : {}; }
+// Les nouveaux annoncés, plus celui qu'on essaie (gardé dans le réglage : un plus récent encore peut l'avoir remplacé dans l'annonce).
+function _iaNeufs() {
+  const v = _iaVeilleLire().neufs, e = _iaReglagesBruts().essai;
+  return _iaNeufOk(e) && !v.some(m => m.id === e.id) ? [...v, e] : v;
+}
+function _iaNeuf(id) {
+  const n = _iaNeufs().find(m => m.id === id);
+  return n ? { ..._iaDeLigne(n.ligne), id: n.id, nom: n.nom, ligne: n.ligne, date: n.date, secours: false, neuf: true, note: 'nouveau, prix à vérifier' } : null;
+}
+async function _iaVeille(force) {
+  const cle = _iaCle();
+  if (!cle || !_iaOn()) return;
+  if (!force && (_iaVeilleTentee || Math.abs(Date.now() - _iaVeilleLire().ts) < IA_VEILLE_MS)) return;
+  _iaVeilleTentee = true;
+  const espace = _iaApiReglages().espace;
+  let data = null, err = '';
+  try {
+    const r = await fetch(IA_API_URL.replace(/messages$/, 'models?limit=1000'), { headers: { 'x-api-key': cle, 'anthropic-version': IA_API_VERSION,
+      'anthropic-dangerous-direct-browser-access': 'true', ...(espace ? { 'anthropic-workspace-id': espace } : {}) } });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j && Array.isArray(j.data)) data = j.data; else err = _iaErreurTexte(r.status, j);
+  } catch (_) { err = 'Anthropic est injoignable : vérifiez la connexion.'; }
+  if (data) _iaLsEcrire(LS_IA_VEILLE, JSON.stringify({ ts: Date.now(), neufs: _iaVeilleTrier(data) }));
+  // Seul ce bloc est redessiné : la clé qu'on est en train de coller à côté ne s'efface pas.
+  const b = document.getElementById('ia-neuf'); if (b) b.innerHTML = _iaNeufHTML();
+  _iaApiLigneMaj();
+  if (force) { const n = _iaVeilleLire().neufs.length; toast(err ? `⚠️ ${err}` : n ? `🆕 ${_pl(n, 'nouveau modèle', 'nouveaux modèles')}.` : '✓ Aucun modèle plus récent que ceux de la liste.', err ? 'warn' : 'info'); }
+}
+const _iaCourt = nom => String(nom).replace(/^Claude /, '');
+function _iaNeufHTML() {
+  const v = _iaVeilleLire(), choisi = _iaModele(_iaApiReglages().modele);
+  const tarifs = `<a href="${IA_LIENS.tarifs}" target="_blank" rel="noopener noreferrer">Tarifs ↗</a>`;
+  return v.neufs.filter(n => n.id !== choisi.id).map(n => `<div class="ia-neuf">🆕 <strong>${_escName(n.nom)}</strong> est sorti${/^\d{4}-\d\d-\d\d$/.test(n.date) ? ` le ${_escName(_fmtDateFr(n.date))}` : ''}. Rien ne change tant que vous ne le choisissez pas. <button type="button" class="ia-b" onclick="iaApiModeleUI('${_escJsAttr(n.id)}')">L'essayer</button> ${tarifs}</div>`).join('')
+    + (choisi.neuf ? `<div class="ia-neuf">⚠️ <strong>${_escName(choisi.nom)}</strong> : l'app ne connaît pas encore son prix et compte au tarif de ${_escName(_iaCourt(_iaDeLigne(choisi.ligne).nom))} : les coûts affichés peuvent être faux. ${tarifs}</div>` : '')
+    + (_iaCle() ? `<div class="tb-hint">${v.ts ? `Nouveaux modèles : vérifié le ${_escName(_fmtDateFr(_todayYmd(new Date(v.ts))))}, au plus une fois par semaine.` : 'Nouveaux modèles : pas encore vérifié.'} <button type="button" class="ia-b" onclick="_iaVeille(true)">Vérifier maintenant</button></div>` : '');
+}
+function _iaApiReglages() {
+  const o = _iaReglagesBruts();
+  return { modele: (_iaModele(o.modele) || IA_MODELES[0]).id, espace: /^wrkspc_[A-Za-z0-9]+$/.test(o.espace || '') ? o.espace : '', ...(_iaNeufOk(o.essai) ? { essai: o.essai } : {}) };
 }
 // La requête — pure (testée). `contenu` : le texte exact que montre la fenêtre d'envoi.
 function _iaRequete(sorte, contenu, reg, cle) {
@@ -12995,7 +13082,7 @@ function _iaRequete(sorte, contenu, reg, cle) {
 }
 // `u` : { entree, sortie, cacheW, cacheR } en jetons → dollars.
 function _iaCout(modele, u) {
-  const m = _iaModele(modele) || IA_MODELES[0];
+  const m = _iaModeleConnu(modele) || IA_MODELES[0];
   return ((+u.entree || 0) + 1.25 * (+u.cacheW || 0) + (m.relu ?? 0.1) * (+u.cacheR || 0)) * m.entree / 1e6 + (+u.sortie || 0) * m.sortie / 1e6;
 }
 // Avant l'envoi, sans rien envoyer : ~3,2 caractères par jeton (du français et du JSON), et une réponse moyenne,
@@ -13122,7 +13209,7 @@ function _iaEnvoiOuvrir(sorte, contenu, origine, n) {
   _iaEnvoi = { sorte, contenu, origine, n, ctrl: null, encours: false };
   document.getElementById('miaenv-sous').textContent = `${m.nom} (Anthropic) · ${IA_SORTES[sorte]} · clé ${_iaCleMasquee(_iaCle())}`;
   document.getElementById('miaenv-txt').value = _iaContenuTexte(contenu);
-  document.getElementById('miaenv-cout').innerHTML = `Environ <strong>${_iaJetons(est.entree)}</strong> jetons envoyés et ${_iaJetons(est.sortie)} rendus (réflexion comprise) : <strong>≈ ${_iaDollars(est.cout)}</strong>, une estimation — le coût réel s'affichera après la réponse. Ce mois-ci sur ce poste : ${_iaDollars(mois.cout)} (${_pl(mois.n, 'envoi')}). <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">Crédit restant ↗</a>`;
+  document.getElementById('miaenv-cout').innerHTML = `Environ <strong>${_iaJetons(est.entree)}</strong> jetons envoyés et ${_iaJetons(est.sortie)} rendus (réflexion comprise) : <strong>≈ ${_iaDollars(est.cout)}</strong>, une estimation${m.neuf ? ' <strong>au tarif du modèle précédent</strong> (le prix de ce nouveau modèle est à vérifier)' : ''} — le coût réel s'affichera après la réponse. Ce mois-ci sur ce poste : ${_iaDollars(mois.cout)} (${_pl(mois.n, 'envoi')}). <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">Crédit restant ↗</a>`;
   document.getElementById('miaenv-ok').checked = false;
   _iaEnvoiVerifRender();
   _iaEnvoiEtat('');
@@ -13156,13 +13243,13 @@ function iaEnvoiAnnulerUI() {
 // Note un envoi au journal → la phrase de ce qu'il a coûté.
 function _iaEnvoiNoter(sorte, e) {
   if (!e.entree && !e.sortie && !e.cacheW && !e.cacheR) return '';
-  const modele = _iaModele(e.modele) ? e.modele : e.demande, cout = _iaCout(modele, e);
+  const modele = _iaModeleConnu(e.modele) ? e.modele : e.demande, cout = _iaCout(modele, e);
   _iaJournalAjoute({ ts: Date.now(), sorte, modele, entree: e.entree, sortie: e.sortie, cacheW: e.cacheW, cacheR: e.cacheR, cout,
     stop: e.arrete ? 'arrete' : e.erreur ? 'erreur' : e.stop || '' });
   _iaApiLigneMaj();
   return `Cet envoi : ${_iaJetons(e.entree + (e.cacheW || 0) + (e.cacheR || 0))} jetons envoyés${e.cacheR ? ` (dont ${_iaJetons(e.cacheR)} déjà en cache)` : ''}, ${_iaJetons(e.sortie)} rendus ≈ ${_iaDollars(cout)} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(_iaJournal()).cout)}.`;
 }
-function _iaEnvoiEchec(e) { return e.arrete ? 'Envoi arrêté.' : e.erreur || (e.stop === 'refusal' ? 'Claude a refusé de traiter cette demande (filtre de sécurité) : rien n\'est rangé. Reformulez la consigne, ou passez par « Copier ».' : !e.texte.trim() ? 'La réponse est vide : réessayez.' : null); }
+function _iaEnvoiEchec(e) { return e.arrete ? 'Envoi arrêté.' : e.erreur || (e.stop === 'refusal' ? 'Claude a refusé de traiter cette demande (filtre de sécurité) : rien n\'est rangé. Reformulez la consigne, ou passez par « Copier ».' : e.stop === 'schema_enforcement_failed' ? 'La réponse n\'a pas la forme attendue : rien n\'est rangé. Renvoyez la demande, cela suffit en général.' : !e.texte.trim() ? 'La réponse est vide : réessayez.' : null); }
 async function iaEnvoiGoUI() {
   const st = _iaEnvoi, ok = document.getElementById('miaenv-ok');
   if (!st || st.encours) return;
@@ -13179,6 +13266,7 @@ async function iaEnvoiGoUI() {
   st.encours = false;
   const ouvert = document.getElementById('miaenv').classList.contains('on');
   const prix = _iaEnvoiNoter(st.sorte, e);
+  _iaVeille();
   if (e.arrete) { if (ouvert) { _iaEnvoiBoutons(); _iaEnvoiEtat(`Envoi arrêté : rien n'est rangé. ${prix}`); } else toast(`Envoi à Claude arrêté : rien n'est rangé. ${prix}`, 'warn'); return; }
   const echec = _iaEnvoiEchec(e);
   if (echec) {
@@ -13213,7 +13301,8 @@ function _iaApiLigneHTML() {
   const cle = _iaCle();
   if (!cle) return `📤 L'envoi direct à Claude demande une clé d'API sur ce poste : <button type="button" class="ia-b" onclick="iaVersReglageUI()">la régler…</button>`;
   const j = _iaJournal(), dern = j[j.length - 1], m = _iaModele(_iaApiReglages().modele);
-  return `📤 ${_escName(m.nom)} · clé ${_escName(_iaCleMasquee(cle))}${dern ? ` · dernier envoi ≈ ${_iaDollars(dern.cout)}` : ''} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(j).cout)} · <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">crédit restant ↗</a>`;
+  const neuf = _iaVeilleLire().neufs.find(n => n.id !== m.id && m.id.startsWith(`claude-${n.ligne}-`));
+  return `📤 ${_escName(m.nom)}${neuf ? ` · 🆕 <button type="button" class="ia-b" onclick="iaVersReglageUI()">${_escName(_iaCourt(neuf.nom))} est sorti</button>` : ''} · clé ${_escName(_iaCleMasquee(cle))}${dern ? ` · dernier envoi ≈ ${_iaDollars(dern.cout)}` : ''} · ce mois-ci sur ce poste : ${_iaDollars(_iaJournalMois(j).cout)} · <a href="${IA_LIENS.credit}" target="_blank" rel="noopener noreferrer">crédit restant ↗</a>`;
 }
 function _iaApiLigneMaj() { for (const id of ['mia-api', 'miac-api', 'mias-api', 'mir-api', 'mif-api', 'mrg-api']) { const b = document.getElementById(id); if (b) b.innerHTML = _iaApiLigneHTML(); } }
 function iaVersReglageUI() {
@@ -13919,23 +14008,24 @@ function _iaReglagesHTML() {
   const lien = (k, t) => `<a href="${IA_LIENS[k]}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
   const auj = new Date(), fin = `${auj.getMonth() >= 7 ? auj.getFullYear() + 1 : auj.getFullYear()}-07-31`;
   const prix = m => `${String(m.entree).replace('.', ',')} $ / ${String(m.sortie).replace('.', ',')} $`;
-  const etat = x => ({ max_tokens: 'coupée', refusal: 'refusée', arrete: 'arrêtée', erreur: 'erreur' })[x.stop] || '';
+  const etat = x => ({ max_tokens: 'coupée', refusal: 'refusée', schema_enforcement_failed: 'mauvaise forme', arrete: 'arrêtée', erreur: 'erreur' })[x.stop] || '';
   const lignes = j.slice(-12).reverse().map(x => { const d = new Date(x.ts);
-    return `<tr><td>${_escName(_fmtDateFr(_todayYmd(d)).slice(0, 5))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${_escName(IA_SORTES_COURT[x.sorte] || '')}</td><td>${_escName((_iaModele(x.modele) || { nom: String(x.modele || '') }).nom.replace(/^Claude /, ''))}</td><td class="n">${_iaJetons(x.entree)}</td><td class="n">${_iaJetons(x.sortie)}</td><td class="n">${_iaDollars(+x.cout)}</td><td>${etat(x)}</td></tr>`; }).join('');
-  const inter = `<div class="prefs" style="margin-bottom:12px"><label>Fonctions d'IA</label>
+    return `<tr><td>${_escName(_fmtDateFr(_todayYmd(d)).slice(0, 5))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td>${_escName(IA_SORTES_COURT[x.sorte] || '')}</td><td>${_escName((_iaModeleConnu(x.modele) || { nom: String(x.modele || '') }).nom.replace(/^Claude /, ''))}</td><td class="n">${_iaJetons(x.entree)}</td><td class="n">${_iaJetons(x.sortie)}</td><td class="n">${_iaDollars(+x.cout)}</td><td>${etat(x)}</td></tr>`; }).join('');
+  const inter = `<div class="prefs ia-prefs" style="margin-bottom:12px"><label>Fonctions d'IA</label>
     <div><div class="prefs-row"><button class="btn ${_iaOn() ? 'btn-s' : 'btn-g'} btn-sm" onclick="setPref('iaActive', ${_iaOn() ? 'false' : 'true'})" aria-pressed="${_iaOn()}">${_iaOn() ? '🤖 Activées — clic pour les désactiver' : '🚫 Désactivées — clic pour les réactiver'}</button></div>
     <div class="pref-help">Désactivées, plus rien de l'IA ne s'affiche : ni les boutons 🤖, ni les synthèses rangées (élèves et classe, à l'écran comme sur le papier), ni les couleurs du ton des avis. <strong>Rien n'est effacé</strong> : tout revient en les réactivant. Vos bilans, même retravaillés avec une IA, restent les vôtres et s'affichent toujours.</div></div></div>`;
   if (!_iaOn()) return inter;
   return inter + `<div class="pref-help" style="margin-bottom:10px">Deux façons de demander une synthèse à une IA, au choix dans chaque fenêtre 🤖 : <strong>📋 Copier</strong>, pour la coller dans un assistant — rien ne part de l'app —, ou <strong>📤 Envoyer à Claude</strong>, directement, par l'API d'Anthropic. C'est le même texte relu qui part, et l'envoi direct le montre une dernière fois en entier : il ne part qu'une fois « J'ai relu » coché.</div>
   ${_iaGuideHTML(!cle, fin)}
-  <div class="prefs">
+  <div class="prefs ia-prefs">
     <label for="ia-cle">Clé d'API</label>
-    <div><div class="prefs-row"><input type="password" id="ia-cle" autocomplete="off" spellcheck="false" placeholder="${cle ? 'remplacer par une autre clé' : 'sk-ant-…'}" style="max-width:min(300px,100%);font-family:var(--font-mono)" onkeydown="if(event.key==='Enter'){event.preventDefault();iaApiCleUI(this.value)}" aria-label="Clé d'API d'Anthropic"><button class="btn btn-p btn-sm" onclick="iaApiCleUI(document.getElementById('ia-cle').value)">Enregistrer</button>${cle ? `<span class="don-chip ok" title="La clé enregistrée sur ce poste">${_escName(_iaCleMasquee(cle))}</span><button class="btn btn-g btn-sm" onclick="iaApiCleUI('')">🗑 Effacer de ce poste</button>` : ''}</div>
+    <div><div class="prefs-row"><input type="password" id="ia-cle" autocomplete="off" spellcheck="false" placeholder="${cle ? 'remplacer par une autre clé' : 'sk-ant-…'}" style="width:340px;max-width:min(340px,100%);font-family:var(--font-mono)" onkeydown="if(event.key==='Enter'){event.preventDefault();iaApiCleUI(this.value)}" aria-label="Clé d'API d'Anthropic"><button class="btn btn-p btn-sm" onclick="iaApiCleUI(document.getElementById('ia-cle').value)">Enregistrer</button>${cle ? `<span class="don-chip ok" title="La clé enregistrée sur ce poste">${_escName(_iaCleMasquee(cle))}</span><button class="btn btn-g btn-sm" onclick="iaApiCleUI('')">🗑 Effacer de ce poste</button>` : ''}</div>
       <div style="margin-top:4px">${lien('cle', '🔑 Créer une clé dans la Console')}</div></div>
     <div class="pref-help">Gardée <strong>dans ce navigateur seulement</strong> : jamais dans vos données, ni dans la synchronisation, ni dans un export — sur l'autre poste, collez-la une seconde fois. Elle doit être rangée dans un espace de travail qui a un <strong>plafond de dépense</strong> (cf. <em>Obtenir une clé d'API</em>, ci-dessus). Effacez-la d'un poste que vous ne contrôlez pas.</div>
     <label for="ia-modele">Modèle</label>
-    <select id="ia-modele" onchange="iaApiModeleUI(this.value)" style="max-width:min(460px,100%)">${IA_MODELES.map(m => `<option value="${m.id}"${m.id === reg.modele ? ' selected' : ''}>${_escName(m.nom)} — ${prix(m)} · ${_escName(m.note)}</option>`).join('')}</select>
-    <div class="pref-help">Dollars par million de jetons envoyés / rendus, relevés le ${_escName(_fmtDateFr(IA_TARIFS_DATE))} ; la réflexion du modèle compte dans les jetons rendus. Avec Opus 5.5, la synthèse d'un élève coûte quelques centimes, celle de toute la classe quelques dizaines de centimes.</div>
+    <select id="ia-modele" onchange="iaApiModeleUI(this.value)" style="max-width:min(460px,100%)">${[...IA_MODELES, ..._iaNeufs().map(n => _iaNeuf(n.id))].map(m => `<option value="${m.id}"${m.id === reg.modele ? ' selected' : ''}>${_escName(m.nom)} — ${m.neuf ? '' : `${prix(m)} · `}${_escName(m.note)}</option>`).join('')}</select>
+    <div class="pref-help" id="ia-neuf">${_iaNeufHTML()}</div>
+    <div class="pref-help">Dollars par million de jetons envoyés / rendus, relevés le ${_escName(_fmtDateFr(IA_TARIFS_DATE))} ; la réflexion du modèle compte dans les jetons rendus. Avec Opus, la synthèse d'un élève coûte quelques centimes, celle de toute la classe quelques dizaines de centimes. Pour annoncer les nouveaux modèles, l'app demande leur liste à Anthropic : cette demande ne porte que votre clé, aucune donnée d'élève.</div>
     <label for="ia-espace">Espace de travail</label>
     <input id="ia-espace" value="${_escAttr(reg.espace)}" placeholder="wrkspc_… (facultatif)" style="max-width:min(300px,100%);font-family:var(--font-mono)" onchange="iaApiEspaceUI(this.value)">
     <div class="pref-help">Seulement si la clé n'est limitée à aucun espace de travail : l'identifiant de celui à utiliser (colonne ID de la page ${lien('espaces', 'Espaces de travail')}). Sinon, laissez vide.</div>
@@ -13943,9 +14033,9 @@ function _iaReglagesHTML() {
     <div>Anthropic (Claude), à l'adresse <code>api.anthropic.com</code>.</div>
     <div class="pref-help">Le seul pour l'instant. L'app n'a le droit de joindre que les adresses écrites à l'avance dans son code (sa politique de sécurité) : un autre fournisseur s'ajoutera là, jamais par une adresse tapée ici.</div>
     <label>Ce que les envois ont coûté</label>
-    <div><div class="prefs-row"><strong>Ce mois-ci sur ce poste : ${_iaDollars(mois.cout)}</strong><span class="tb-hint">${_pl(mois.n, 'envoi')}</span>${lien('credit', '💳 Crédit restant')}${lien('usage', '📊 Utilisation')}${j.length ? '<button class="btn btn-g btn-sm" onclick="iaJournalEffacerUI()">Effacer ce journal</button>' : ''}</div>
-      ${j.length ? `<div class="rel-wrap" style="margin-top:6px"><table class="dt ia-jt"><thead><tr><th>Quand</th><th>Pour</th><th>Modèle</th><th class="n">Envoyés</th><th class="n">Rendus</th><th class="n">Coût</th><th></th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<div class="tb-hint" style="margin-top:4px">Aucun envoi depuis ce poste.</div>'}</div>
-    <div class="pref-help">Calculé ici, à chaque envoi, à partir des jetons que l'API compte et renvoie avec sa réponse, au tarif ci-dessus : une estimation à quelques centimes près. Le solde exact — qui compte aussi les envois des autres postes et tout autre usage de vos clés — est dans la Console. Ce journal ne contient que des chiffres, aucune donnée d'élève, et reste sur ce poste.</div>
+    <div><div class="prefs-row"><strong>Ce mois-ci sur ce poste : ${_iaDollars(mois.cout)}</strong><span class="tb-hint">${_pl(mois.n, 'envoi')}</span>${lien('credit', '💳 Crédit restant')}${lien('usage', '📊 Utilisation')}${j.length ? '<button class="btn btn-g btn-sm" onclick="iaJournalEffacerUI()">Effacer ce journal</button>' : ''}</div>${j.length ? '' : '<div class="tb-hint" style="margin-top:4px">Aucun envoi depuis ce poste.</div>'}</div>
+    ${j.length ? `<div class="rel-wrap ia-large"><table class="dt ia-jt"><thead><tr><th>Quand</th><th>Pour</th><th>Modèle</th><th class="n">Envoyés</th><th class="n">Rendus</th><th class="n">Coût</th><th></th></tr></thead><tbody>${lignes}</tbody></table></div>` : ''}
+    <div class="pref-help ia-large" style="margin-top:0">Calculé ici, à chaque envoi, à partir des jetons que l'API compte et renvoie avec sa réponse, au tarif ci-dessus : une estimation à quelques centimes près. Le solde exact — qui compte aussi les envois des autres postes et tout autre usage de vos clés — est dans la Console. Ce journal ne contient que des chiffres, aucune donnée d'élève, et reste sur ce poste.</div>
   </div>`;
 }
 function iaApiCleUI(v) {
@@ -13957,7 +14047,10 @@ function iaApiCleUI(v) {
   toast(c ? '🔑 Clé enregistrée sur ce poste seulement.' : 'Clé effacée de ce poste.');
 }
 function _iaApiEcrire(maj) { _iaLsEcrire(LS_IA_API, JSON.stringify(Object.assign(_iaApiReglages(), maj))); renderDonnees(); _iaApiLigneMaj(); }
-function iaApiModeleUI(id) { if (_iaModele(id)) _iaApiEcrire({ modele: id }); }
+function iaApiModeleUI(id) {
+  const m = _iaModele(id);
+  if (m) _iaApiEcrire({ modele: m.id, essai: m.neuf ? { id: m.id, nom: m.nom, ligne: m.ligne, date: m.date } : undefined });
+}
 function iaApiEspaceUI(v) {
   const s = String(v || '').trim();
   if (s && !/^wrkspc_[A-Za-z0-9]+$/.test(s)) { toast('⚠️ L\'identifiant d\'un espace de travail commence par « wrkspc_ ».', 'warn'); renderDonnees(); return; }

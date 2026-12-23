@@ -19,7 +19,7 @@ const CLE = 'sk-ant-api03-ABCDEFGHIJKLMNOP_test-1234';
 const html = fs.readFileSync(path.join(__dirname, '..', 'suivi pp.html'), 'utf8');
 
 // Un flux SSE comme celui de l'API, découpé en morceaux arbitraires.
-function flux(texte, { modele = 'claude-opus-5-5', entree = 8000, sortie = 3000, stop = 'end_turn', avant = [] } = {}) {
+function flux(texte, { modele = 'claude-opus-5-6', entree = 8000, sortie = 3000, stop = 'end_turn', avant = [] } = {}) {
   const evs = [
     { type: 'message_start', message: { id: 'msg_1', model: modele, usage: { input_tokens: entree, output_tokens: 1 } } },
     { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } },
@@ -37,7 +37,7 @@ const morceaux = (s, n) => { const r = []; for (let i = 0; i < s.length; i += n)
 
 test('la requête : le contenu exact, les en-têtes du navigateur, ni température ni réglage de réflexion', () => {
   ev(DEMO);
-  const r = evObj(`[_iaRequete('eleve', 'CONSIGNE\\n\\nTEXTE', { modele: 'claude-opus-5-5', espace: '' }, ${JSON.stringify(CLE)}),
+  const r = evObj(`[_iaRequete('eleve', 'CONSIGNE\\n\\nTEXTE', { modele: 'claude-opus-5-6', espace: '' }, ${JSON.stringify(CLE)}),
     _iaRequete('lot', '{"a":1}', { modele: 'claude-haiku-5-5', espace: 'wrkspc_01ABC' }, ${JSON.stringify(CLE)})]`);
   const [a, b] = r;
   assert.strictEqual(a.url, 'https://api.anthropic.com/v1/messages');
@@ -45,7 +45,7 @@ test('la requête : le contenu exact, les en-têtes du navigateur, ni températu
   assert.strictEqual(a.headers['x-api-key'], CLE);
   assert.strictEqual(a.headers['anthropic-version'], '2026-10-21');
   assert.strictEqual(a.headers['anthropic-dangerous-direct-browser-access'], 'true');
-  assert.strictEqual(a.body.model, 'claude-opus-5-5');
+  assert.strictEqual(a.body.model, 'claude-opus-5-6');
   assert.strictEqual(a.body.stream, true);
   assert.strictEqual(a.body.fallbacks, 'default');
   assert.strictEqual(a.headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
@@ -67,12 +67,12 @@ test('le flux : morceaux coupés n’importe où, \\r\\n, réflexion ignorée, u
     const e = evObj(`(() => { const s = _iaSSE(); let e = _iaFluxInit(); for (const m of ${JSON.stringify(morceaux(brut, n))}) for (const x of s.pousse(m)) e = _iaFlux(e, x); return e; })()`);
     assert.strictEqual(e.texte, 'Bonne période, [Élève] progresse.', `morceaux de ${n}`);
     assert.strictEqual(e.entree, 8123); assert.strictEqual(e.sortie, 3456); assert.strictEqual(e.stop, 'end_turn');
-    assert.strictEqual(e.modele, 'claude-opus-5-5');
+    assert.strictEqual(e.modele, 'claude-opus-5-6');
   }
   // Un modèle refuse, un autre reprend : ce que le premier avait écrit ne compte plus.
   const repris = flux('Texte du second.', { avant: [
     { type: 'content_block_start', index: 9, content_block: { type: 'text', text: 'Début du premier' } },
-    { type: 'content_block_start', index: 10, content_block: { type: 'fallback', from: { model: 'claude-opus-5-5' }, to: { model: 'claude-opus-5' } } }] });
+    { type: 'content_block_start', index: 10, content_block: { type: 'fallback', from: { model: 'claude-opus-5-6' }, to: { model: 'claude-opus-5' } } }] });
   const e2 = evObj(`(() => { const s = _iaSSE(); let e = _iaFluxInit(); for (const x of s.pousse(${JSON.stringify(repris)})) e = _iaFlux(e, x); return e; })()`);
   assert.strictEqual(e2.texte, 'Texte du second.');
   assert.strictEqual(e2.secours, 'claude-opus-5');
@@ -82,7 +82,7 @@ test('le flux : morceaux coupés n’importe où, \\r\\n, réflexion ignorée, u
 
 test('le coût : au tarif du modèle, mis en mots ; le journal compte le mois, sans aucune donnée d’élève', () => {
   ev(DEMO);
-  const c = evObj(`[_iaCout('claude-opus-5-5', { entree: 1e6, sortie: 1e6 }), _iaCout('claude-sonnet-5-5', { entree: 10000, sortie: 5000 }),
+  const c = evObj(`[_iaCout('claude-opus-5-6', { entree: 1e6, sortie: 1e6 }), _iaCout('claude-sonnet-5-6', { entree: 10000, sortie: 5000 }),
     _iaCout('inconnu', { entree: 1e6 }), _iaDollars(0.1234), _iaDollars(0.004), _iaDollars(0), _iaJetons(12345)]`);
   assert.strictEqual(c[0], 24);
   assert.ok(Math.abs(c[1] - 0.07) < 1e-9);
@@ -138,6 +138,7 @@ test('un envoi complet (toute la classe) sur un fetch simulé : rien ne part san
       return { ok: true, status: 200, body: { getReader: () => ({ read: async () => i < m.length ? { value: enc.encode(m[i++]), done: false } : { done: true } }) } }; };`);
   ev(`localStorage.setItem(LS_IA_CLE, ${JSON.stringify(CLE)})`);
   ev(`(() => { const cls = getCls(), col = _ficheMoments(cls).find(c => c.key === 'bil:conseil:0'); _iaLotOuvrir(cls, col); })()`);
+  ev(`localStorage.setItem(LS_IA_VEILLE, JSON.stringify({ ts: Date.now(), neufs: [] }))`);   // liste des modèles déjà vérifiée : seul l'envoi compte ici
   const avantIA = ev(`Object.values(S.eleves).reduce((n, s) => n + (s.synthIA || []).length, 0)`);
   const codes = evObj(`_iaLot.codes`);
   const sids = Object.keys(codes);
@@ -283,4 +284,85 @@ test('fonctions d\'IA désactivées : la synthèse de la classe écrite à la ma
   assert.deepStrictEqual(apres, { ia: false, n: 2, vue: true });
   // Rangée depuis une IA : marquée.
   assert.strictEqual(e(`(() => { const cls = getCls(); cls.synthClasse = []; synthClasseSet(cls, { type: 'conseil', date: _ficheMoments(cls)[0].date }, 'x', true); return cls.synthClasse[0].ia; })()`), true);
+});
+
+test('modèles renouvelés : le choix du poste suit sa famille, l’ancien garde son nom et son tarif dans le journal', () => {
+  ev(DEMO);
+  const choix = id => ev(`(() => { localStorage.setItem(LS_IA_API, JSON.stringify({ modele: '${id}', espace: '' })); const m = _iaApiReglages().modele; localStorage.removeItem(LS_IA_API); return m; })()`);
+  assert.deepStrictEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-1', 'claude-sonnet-5-6', 'inconnu', 'constructor'].map(choix),
+    ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-opus-5-6']);
+  assert.strictEqual(ev(`_iaRequete('eleve', 'x', { modele: 'claude-sonnet-5-5' }, 'k').body.model`), 'claude-sonnet-5-6');
+  assert.ok(evObj(`IA_ANCIENS.every(a => IA_MODELES.some(m => m.id === a.vers) && !IA_MODELES.some(m => m.id === a.id))`), 'chaque ancien mène à un modèle proposé');
+  // Une demande à Opus 5.6 reprise par Opus 5 : comptée au tarif de celui qui a répondu.
+  assert.deepStrictEqual(evObj(`['claude-opus-5', 'claude-fable-5-1', 'claude-fable-5-2'].map(m => _iaCout(m, { entree: 1e6, sortie: 1e6 }))`), [30, 60, 48]);
+  assert.strictEqual(ev(`_iaModeleConnu('claude-fable-5-1').nom`), 'Claude Fable 5.1');
+});
+
+test('réponse hors de la forme imposée : dite, rien n’est posé, même si du JSON est arrivé', () => {
+  ev(DEMO);
+  assert.match(ev(`_iaEnvoiEchec({ texte: '{"syntheses":[{"eleve":"[Élève 1]","syn', stop: 'schema_enforcement_failed' })`), /forme attendue/);
+  assert.strictEqual(ev(`_iaEnvoiEchec({ texte: '{}', stop: 'end_turn' })`), null);
+});
+
+test('rubrique 🤖 : toute la largeur, et le journal des coûts sur les deux colonnes', () => {
+  ev(DEMO);
+  const h = ev(`(() => { localStorage.setItem(LS_IA_JOURNAL, JSON.stringify([{ ts: Date.now(), sorte: 'lot', modele: 'claude-opus-5-5', entree: 1, sortie: 1, cout: 0.1, stop: '' }])); const r = _iaReglagesHTML(); localStorage.removeItem(LS_IA_JOURNAL); return r; })()`);
+  assert.match(h, /class="prefs ia-prefs"/);
+  assert.match(h, /<div class="rel-wrap ia-large"><table class="dt ia-jt">/);
+  assert.match(h, /Opus 5\.5/, 'l’ancien modèle garde son nom');
+  assert.doesNotMatch(h, /Aucun envoi/);
+  assert.match(ev(`_iaReglagesHTML()`), /Aucun envoi depuis ce poste/);
+});
+
+test('nouveaux modèles : annoncés, jamais pris d’office ; essayés, comptés au tarif du prédécesseur et sans `fallbacks`', () => {
+  ev(DEMO);
+  ev(`for (const k of [LS_IA_CLE, LS_IA_API, LS_IA_VEILLE]) localStorage.removeItem(k)`);
+  const M = (id, line, created_at, plus) => ({ type: 'model', id, line, created_at, display_name: 'Claude ' + id.slice(7), lifecycle: 'active', ...plus });
+  const data = [M('claude-opus-6', 'opus', '2027-03-02T00:00:00Z'), M('claude-opus-5-6', 'opus', '2026-12-21T00:00:00Z'), M('claude-opus-4-7', 'opus', '2026-04-01T00:00:00Z'),
+    M('claude-sonnet-5-6', 'sonnet', '2026-12-21T00:00:00Z'), M('claude-sonnet-4-6', 'sonnet', '2026-02-01T00:00:00Z'),
+    M('claude-haiku-6', 'haiku', '2027-01-01T00:00:00Z', { lifecycle: 'deprecated' }), M('claude-haiku-5-5', 'haiku', '2026-10-07T00:00:00Z'),
+    M('claude-mythos-9', 'mythos', '2027-05-01T00:00:00Z'), M("claude-x');alert(1)//", 'fable', '2027-05-01T00:00:00Z'), null, { id: 3 }];
+  assert.deepStrictEqual(evObj(`_iaVeilleTrier(${JSON.stringify(data)})`), [{ id: 'claude-opus-6', nom: 'Claude opus-6', ligne: 'opus', date: '2027-03-02' }]);
+  assert.deepStrictEqual(evObj(`[_iaVeilleTrier(null), _iaVeilleTrier([]), _iaVeilleLire()]`), [[], [], { ts: 0, neufs: [] }]);
+  const r = evObj(`(() => {
+    localStorage.setItem(LS_IA_CLE, ${JSON.stringify(CLE)});
+    localStorage.setItem(LS_IA_VEILLE, JSON.stringify({ ts: Date.now(), neufs: _iaVeilleTrier(${JSON.stringify(data)}) }));
+    const avant = _iaApiReglages().modele, ligne = _iaApiLigneHTML(), html = _iaReglagesHTML();
+    iaApiModeleUI('claude-opus-6');
+    const q = _iaRequete('eleve', 'x', _iaApiReglages(), 'k'), cout = _iaCout('claude-opus-6', { entree: 1e6, sortie: 1e6 });
+    localStorage.removeItem(LS_IA_VEILLE);   // annonce effacée ou remplacée : l'essai tient
+    iaApiEspaceUI('wrkspc_01ABC');
+    const apres = _iaApiReglages(), html2 = _iaReglagesHTML();
+    iaApiModeleUI('claude-sonnet-5-6'); const fin = _iaApiReglages();
+    for (const k of [LS_IA_CLE, LS_IA_API]) localStorage.removeItem(k);
+    return { avant, ligne, html, body: q.body, headers: q.headers, cout, apres, html2, fin };
+  })()`);
+  assert.strictEqual(r.avant, 'claude-opus-5-6', 'le modèle réglé reste');
+  assert.match(r.ligne, /🆕.*est sorti/); assert.match(r.html, /L'essayer/);
+  assert.strictEqual(r.body.model, 'claude-opus-6'); assert.ok(!('fallbacks' in r.body) && !('anthropic-beta' in r.headers));
+  assert.strictEqual(r.cout, 24);
+  assert.strictEqual(r.apres.modele, 'claude-opus-6'); assert.strictEqual(r.apres.espace, 'wrkspc_01ABC');
+  assert.match(r.html2, /compte au tarif de Opus 5\.6/);
+  assert.deepStrictEqual(r.fin, { modele: 'claude-sonnet-5-6', espace: 'wrkspc_01ABC' });
+});
+
+test('la liste des modèles : une demande par semaine au plus, sans clé rien, et elle ne porte que la clé', async () => {
+  ev(DEMO);
+  ev(`for (const k of [LS_IA_CLE, LS_IA_API, LS_IA_VEILLE]) localStorage.removeItem(k)`);
+  const r = JSON.parse(await ev(`(async () => {
+    const vrai = fetch, vus = []; let ok = true;
+    fetch = async (u, o) => { vus.push([u, o]); return { ok, status: ok ? 200 : 500, json: async () => ({ data: [] }) }; };
+    const n = []; const dit = () => n.push(vus.length);
+    try {
+      _iaVeilleTentee = false; await _iaVeille(); dit();
+      localStorage.setItem(LS_IA_CLE, 'sk-ant-api03-xxxxxxxxxxxx'); ok = false;
+      await _iaVeille(); dit(); await _iaVeille(); dit();                 // en échec : pas de nouvel essai dans la séance
+      ok = true; _iaVeilleTentee = false; await _iaVeille(); dit();
+      _iaVeilleTentee = false; await _iaVeille(); dit();                  // vérifié il y a un instant
+      await _iaVeille(true); dit();
+      return JSON.stringify({ n, vus: vus.map(([u, o]) => [u, o.method || 'GET', o.body === undefined, Object.keys(o.headers).sort()]) });
+    } finally { fetch = vrai; localStorage.removeItem(LS_IA_CLE); localStorage.removeItem(LS_IA_VEILLE); }
+  })()`));
+  assert.deepStrictEqual(r.n, [0, 1, 1, 2, 2, 3]);
+  assert.deepStrictEqual(r.vus[0], ['https://api.anthropic.com/v1/models?limit=1000', 'GET', true, ['anthropic-dangerous-direct-browser-access', 'anthropic-version', 'x-api-key']]);
 });

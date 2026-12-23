@@ -66,7 +66,7 @@ test('ce qui part pour l’analyse : textes pseudonymisés, mélangés, sans él
   assert.deepStrictEqual(Object.keys(st.json.avis[0]).sort(), ['id', 'rubrique', 'texte']);
   assert.notDeepStrictEqual(st.items.map(i => i.sid + i.did + i.k), evObj(`_tonsAFaire(${CAMP}, false).map(i => i.sid + i.did + i.k)`), 'ordre mélangé');
   // La requête impose la forme de la réponse.
-  const r = evObj(`_iaRequete('tons', '{}', { modele: 'claude-opus-5-5', espace: '' }, 'sk-ant-api03-xxxxxxxxxxxx')`);
+  const r = evObj(`_iaRequete('tons', '{}', { modele: 'claude-opus-5-6', espace: '' }, 'sk-ant-api03-xxxxxxxxxxxx')`);
   assert.deepStrictEqual(r.body.output_config.format.schema.required, ['resultats']);
 });
 

@@ -157,12 +157,13 @@ d'API, un pour voir où on en est dans son usage — et savoir à chaque fois ce
 - **La réponse** arrive à l'étape 3 de la fenêtre d'origine, comme collée (`_iaReponseVers`) : même revue, mêmes
   noms remis, **rien n'est rangé tout seul**. Pour toute la classe, la forme est IMPOSÉE (`output_config.format`,
   `IA_SCHEMA_LOT` = `{ syntheses: [{ eleve, synthese }] }`, ce que `_iaLotLire` lit déjà). Coupée (`max_tokens`),
-  refusée (`refusal`), vide, en erreur : dit, rien n'est posé.
+  refusée (`refusal`), hors de la forme imposée (`schema_enforcement_failed`, HTTP 200, depuis les modèles 5.6 :
+  du JSON coupé peut être arrivé), vide, en erreur : dit, rien n'est posé.
 - **La requête** (`_iaRequete`, pure) : `POST https://api.anthropic.com/v1/messages`, `x-api-key`,
   `anthropic-version: 2026-10-21`, ⚠️ `anthropic-dangerous-direct-browser-access: true` (sans lui, le navigateur refuse
   l'appel — CORS), `stream: true`, `output_config.effort: 'medium'`, `max_tokens` 32 000 (classe) / 16 000. ⚠️ **Ni
   `temperature` ni `thinking`** : la version 2026-10-21 refuse les paramètres d'échantillonnage, et la réflexion
-  d'Opus 5.5 ne se coupe pas (400). `fallbacks: "default"` + bêta `server-side-fallback-2026-07-01` sauf Haiku (qui
+  d'Opus, de Sonnet et de Fable ne se coupe pas (400). `fallbacks: "default"` + bêta `server-side-fallback-2026-07-01` sauf Haiku (qui
   n'en a pas) : un refus de sécurité est rejoué par l'API sur un autre modèle. `anthropic-workspace-id` seulement si
   un espace est réglé (clé non limitée à un espace : sinon 400).
 - **Le flux** (`_iaSSE`, `_iaFlux`, purs) : événements découpés n'importe où (un `\r` de fin de morceau attend son
@@ -173,9 +174,22 @@ d'API, un pour voir où on en est dans son usage — et savoir à chaque fois ce
   l'export (testé), et jamais réécrite dans la page (masquée « sk-ant-…ABCD »). Une clé d'administration
   (`sk-ant-admin…`) est refusée. Modèle et espace : réglages du POSTE aussi (`suiviPP_iaApi`). Rubrique **🤖 Intelligence
   artificielle** de 💾 Données (`_iaReglagesHTML`, entre Apparence et Importer) : clé, *🔑 Créer une clé dans la Console*
-  (`platform.claude.com/settings/keys`), modèle (`IA_MODELES` : Opus 5.5 par défaut, Sonnet 5.5, Haiku 5.5, Fable 5.1,
-  avec leurs tarifs relevés le 2026-10-06), espace de travail, fournisseur. Conseil écrit : une clé limitée à un espace
+  (`platform.claude.com/settings/keys`), modèle (`IA_MODELES` : Opus 5.6 par défaut, Sonnet 5.6, Haiku 5.5, Fable 5.2,
+  avec leurs tarifs relevés le 2026-12-23), espace de travail, fournisseur. Conseil écrit : une clé limitée à un espace
   « Suivi PP » avec un plafond de dépense.
+- **Renouveler les modèles** (v1.107.0) : remplacer l'entrée dans `IA_MODELES`, mettre l'ancienne dans `IA_ANCIENS` avec `vers` (son
+  remplaçant de la même famille : le choix fait sur un poste suit, sans passer à un modèle plus cher), avancer `IA_TARIFS_DATE`. Tarifs :
+  `platform.claude.com/docs/en/about-claude/pricing`. Lire le guide de migration : une fin de réponse (`stop_reason`) nouvelle se traite
+  dans `_iaEnvoiEchec`. `IA_ANCIENS` porte aussi les modèles de reprise (Opus 5, Opus 4.8, Sonnet 5) pour compter juste.
+- **Annonce des nouveaux modèles** (v1.107.0 ; l'utilisateur : *« est-ce que le logiciel peut automatiquement utiliser le dernier modèle et
+  donner le prix ? »*) : l'app garde le modèle RÉGLÉ et annonce le nouveau. `_iaVeille` lit `GET /v1/models` (une fois par semaine au plus :
+  ouverture de la rubrique 🤖, ou après un envoi ; jamais à l'ouverture de la fenêtre d'envoi), `_iaVeilleTrier` retient le plus récent de
+  chaque famille (`line`, `created_at`) s'il n'est ni dans `IA_MODELES` ni dans `IA_ANCIENS`. ⚠️ Cette liste ne donne AUCUN prix, et la page des
+  tarifs n'est pas lisible depuis un navigateur (CSP, pas de CORS) : un modèle essayé avant sa mise à jour dans l'app (`neuf`, gardé dans
+  `essai`) est compté au tarif de son prédécesseur, et c'est écrit. Sans `fallbacks` : on ne sait pas s'il l'accepte. Rien dans la démo : il
+  faut une clé.
+- **La rubrique 🤖 prend toute la largeur** (v1.107.0, `.ia-prefs`) : l'utilisateur voyait le journal des coûts défiler de côté dans une
+  colonne bridée à 620 px. Le tableau et sa note passent sur les deux colonnes (`.ia-large`) ; sous 765 px il se resserre.
 - **Le pas-à-pas pour obtenir une clé** (v1.73.1, l'utilisateur : *« ce n'est pas indiqué dans le logiciel, ce serait
   bien que ce soit fait et expliqué »*) : en tête de la rubrique, `_iaGuideHTML` — **ouvert tant qu'aucune clé n'est
   enregistrée**, replié ensuite. Six étapes, dans CET ordre : la Console (et le crédit mensuel de l'abonnement Max,
