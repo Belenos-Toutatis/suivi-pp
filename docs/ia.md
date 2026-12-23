@@ -260,6 +260,11 @@ classe. Une ligne par élève : ses données à gauche, la remarque à droite. E
 - **La consigne** : `RG_CONSIGNE` (celle de la pratique de l'utilisateur), réécrite dans `prefs.rgConsigne` (`''` = celle proposée),
   depuis la fenêtre ou 💾 Données ▸ 🎓 Conseil de classe. L'app y ajoute les règles techniques et le catalogue (`_rgSysteme`). La ligne
   « N'écrivez jamais : « … » » est LUE par l'app (`_rgInterdits`) pour signaler ces expressions, y compris dans un texte tapé à la main.
+- **Consignes en Markdown** (v1.106.0, `CONSIGNES`) : les quatre consignes qui se réécrivent (remarque générale, un élève, toute la classe,
+  synthèse de la classe) se sauvegardent en `.md` et se rechargent, dans leur fenêtre et dans 💾 Données ▸ 🎓 Conseil de classe. Le fichier est
+  le texte tel quel sous un commentaire `<!-- Suivi PP · consigne remarque · date -->`, retiré à la lecture : il sert à prévenir quand on
+  charge une consigne à la place d'une autre. Tout fichier texte est accepté (UTF-8 ou Windows-1252). ⚠️ Trop long = REFUSÉ, jamais coupé.
+  Un cran d'undo ; `_consignesAligner` remet les champs ouverts après Ctrl+Z. `consigne-*.md` est exclu du dépôt.
 - **Choix fermés** : le schéma JSON (`_rgSchema`) n'admet que les mentions et avertissements COCHÉS ; sans aucun avertissement coché, le
   champ disparaît (l'API refuse une liste de choix vide). Ce que le professeur principal a déjà décidé part avec les données, et la
   première proposition n'y touche pas ; une retouche demandée, si.

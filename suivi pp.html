@@ -2528,7 +2528,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
       <button class="btn btn-s btn-sm" onclick="openImportStudents()" title="Coller une liste depuis Pronote ou un tableur, ou charger un fichier (.csv, .xlsx, .ods)">📥 Importer des élèves</button>
       <button class="btn btn-g btn-sm" onclick="openTrombiImport()" title="Les photos des élèves, depuis le trombinoscope PDF de Mon Bureau Numérique — dans la fiche et au survol des noms">📥 Importer des photos</button>
       <button class="btn btn-g btn-sm" onclick="openClassesModal()" title="Créer, renommer, réordonner ou supprimer une classe">🏫 Classes…</button>
-      <button class="btn btn-g btn-sm" onclick="openTagsModal()" title="Les options suivies : LATIN, BILINGUE, DNL…">🏷 Options…</button>
+      <button class="btn btn-g btn-sm" onclick="openTagsModal()" title="Les options suivies (LATIN, BILINGUE, DNL…) et le nom que MBN ou Pronote leur donne">🏷 Options…</button>
       <button class="btn btn-g btn-sm ia-only" onclick="openSynthIAClasse()" title="Une synthèse par élève, pour toute la classe en une seule demande à un assistant : un JSON dont les noms sont remplacés par des repères, relu avant de partir">🤖 Synthèses par une IA…</button>
       <button class="btn btn-g btn-sm" onclick="openRemarques()" title="La remarque générale du bulletin de chaque élève, avec sa mention et les avertissements proposés : à la main, ou rédigée puis retouchée par une IA">🎓 Remarques du bulletin…</button>
       <button class="btn btn-g btn-sm" onclick="openMbnConseil()" title="Écrire les bilans du conseil, comme appréciations générales, dans le conseil de classe de Mon Bureau Numérique — par un favori que vous lancez dans votre session MBN">🏫 Vers MBN…</button>
@@ -2545,6 +2545,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
   <div id="tab-suivis"    class="tab fige"><div class="sh"><h2>📋 Fiches de suivi</h2></div><div id="suivis-body"></div></div>
   <div id="tab-donnees"   class="tab">
     <div class="sh"><h2>💾 Données et réglages</h2></div>
+    <input type="file" id="consigne-fic" accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="consigneFichierUI(this)">
     <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importJSON(event)">
     <input type="file" id="imp-file-pdc" accept=".json" style="display:none" onchange="importPlanDeClasse(event)">
     <input type="file" id="imp-file-recup" accept=".json" style="display:none" onchange="recupChampsFichier(event)">
@@ -2801,8 +2802,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <div id="mia-forme" class="ia-row ia-forme"></div>
     <details class="ia-cons">
       <summary>Consigne donnée à l'IA (copiée avant le texte)</summary>
-      <textarea id="mia-cons" rows="7" aria-label="Consigne donnée à l'IA" onchange="iaConsigneUI(this.value)"></textarea>
-      <div class="ia-row"><button class="btn btn-g btn-sm" id="mia-cons-raz" onclick="iaConsigneUI(null)" title="Revenir à la consigne proposée">↺ Consigne proposée</button><span class="tb-hint">La même pour tous les élèves, gardée dans vos réglages.</span></div>
+      <textarea id="mia-cons" rows="7" maxlength="4000" aria-label="Consigne donnée à l'IA" onchange="iaConsigneUI(this.value)"></textarea>
+      <div class="ia-row"><button class="btn btn-g btn-sm" id="mia-cons-raz" onclick="iaConsigneUI(null)" title="Revenir à la consigne proposée">↺ Consigne proposée</button><button class="btn btn-g btn-sm" onclick="consigneChargerUI('eleve')" title="Reprendre une consigne enregistrée en Markdown (.md) : elle remplace celle-ci, Ctrl+Z la rend">📂 Charger un .md…</button><button class="btn btn-g btn-sm" onclick="consigneSauverUI('eleve')" title="Garder cette consigne dans un fichier Markdown (.md), lisible et modifiable dans n'importe quel éditeur de texte">💾 Sauvegarder en .md</button><span class="tb-hint">La même pour tous les élèves, gardée dans vos réglages.</span></div>
     </details>
     <div class="ia-etape"><span class="ia-n">2</span>Ce qui va partir : relisez, corrigez<button type="button" class="ia-b ia-lien ia-plein-b" onclick="iaPleinUI(this)" aria-pressed="false" title="Afficher le texte à relire sur tout l'écran">⛶ Plein écran</button></div>
     <div class="tb-hint">Les noms que l'app connaît sont déjà remplacés par des repères entre crochets. Corrigez tout ce qui pourrait encore faire reconnaître l'élève : ce texte est exactement ce qui sera copié ou envoyé, après la consigne.</div>
@@ -2899,8 +2900,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <div id="miac-forme" class="ia-row ia-forme"></div>
     <details class="ia-cons">
       <summary>Consigne donnée à l'IA (dans le JSON)</summary>
-      <textarea id="miac-cons" rows="8" aria-label="Consigne donnée à l'IA pour toute la classe" onchange="iaConsigneUI(this.value,true)"></textarea>
-      <div class="ia-row"><button class="btn btn-g btn-sm" id="miac-cons-raz" onclick="iaConsigneUI(null,true)" title="Revenir à la consigne proposée">↺ Consigne proposée</button><span class="tb-hint">Elle demande une réponse en JSON, une synthèse par repère.</span></div>
+      <textarea id="miac-cons" rows="8" maxlength="4000" aria-label="Consigne donnée à l'IA pour toute la classe" onchange="iaConsigneUI(this.value,true)"></textarea>
+      <div class="ia-row"><button class="btn btn-g btn-sm" id="miac-cons-raz" onclick="iaConsigneUI(null,true)" title="Revenir à la consigne proposée">↺ Consigne proposée</button><button class="btn btn-g btn-sm" onclick="consigneChargerUI('classe')" title="Reprendre une consigne enregistrée en Markdown (.md) : elle remplace celle-ci, Ctrl+Z la rend">📂 Charger un .md…</button><button class="btn btn-g btn-sm" onclick="consigneSauverUI('classe')" title="Garder cette consigne dans un fichier Markdown (.md), lisible et modifiable dans n'importe quel éditeur de texte">💾 Sauvegarder en .md</button><span class="tb-hint">Elle demande une réponse en JSON, une synthèse par repère.</span></div>
     </details>
     <div class="ia-etape"><span class="ia-n">2</span>Ce qui va partir : relisez, corrigez<button type="button" class="ia-b ia-lien ia-plein-b" onclick="iaPleinUI(this)" aria-pressed="false" title="Afficher le texte à relire sur tout l'écran">⛶ Plein écran</button><button type="button" class="ia-b" onclick="iaCorrFenetreUI()" title="Une fenêtre à poser à côté de la conversation : repère → photo et nom, recherche par numéro, un clic ouvre la fiche. Rien à copier.">🖥 Fenêtre des correspondances</button></div>
     <div class="tb-hint">Une section par élève, sous son repère (« ### [Élève 14] » : ne touchez pas à ces lignes, elles séparent les élèves). Le JSON est fait de ce texte, et de rien d'autre.</div>
@@ -2936,7 +2937,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
       <details class="ia-cons">
         <summary>Consigne donnée à l'IA</summary>
         <textarea id="mrg-cons" class="rg-cons" rows="16" maxlength="8000" aria-label="Consigne de la remarque générale" onchange="rgConsigneUI(this.value)"></textarea>
-        <div class="ia-row"><button class="btn btn-g btn-sm" id="mrg-cons-raz" onclick="rgConsigneUI(null)">↺ Remettre la consigne par défaut</button><span class="tb-hint">Les mentions possibles, la longueur et la forme de la réponse sont ajoutées par l'app.</span></div>
+        <div class="ia-row"><button class="btn btn-g btn-sm" id="mrg-cons-raz" onclick="rgConsigneUI(null)">↺ Remettre la consigne par défaut</button><button class="btn btn-g btn-sm" onclick="consigneChargerUI('remarque')" title="Reprendre une consigne enregistrée en Markdown (.md) : elle remplace celle-ci, Ctrl+Z la rend">📂 Charger un .md…</button><button class="btn btn-g btn-sm" onclick="consigneSauverUI('remarque')" title="Garder cette consigne dans un fichier Markdown (.md), lisible et modifiable dans n'importe quel éditeur de texte">💾 Sauvegarder en .md</button><span class="tb-hint">Les mentions possibles, la longueur et la forme de la réponse sont ajoutées par l'app.</span></div>
       </details>
       <div class="ia-etape"><span class="ia-n">2</span>Ce qui va partir : relisez, corrigez</div>
       <div class="tb-hint">Une section par élève, sous son repère (« ### [Élève 14] » : ne touchez pas à ces lignes). Les noms que l'app connaît sont déjà remplacés ; corrigez ce qui pourrait encore faire reconnaître quelqu'un.</div>
@@ -3020,8 +3021,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
     <div id="mias-forme" class="ia-row ia-forme"></div>
     <details class="ia-cons">
       <summary>Consigne donnée à l'IA (dans le JSON)</summary>
-      <textarea id="mias-cons" rows="7" aria-label="Consigne donnée à l'IA pour la synthèse de la classe" onchange="iaConsigneUI(this.value,'synthese')"></textarea>
-      <div class="ia-row"><button class="btn btn-g btn-sm" id="mias-cons-raz" onclick="iaConsigneUI(null,'synthese')" title="Revenir à la consigne proposée">↺ Consigne proposée</button><span class="tb-hint">Elle demande de ne citer aucun élève ; la longueur se règle au-dessus.</span></div>
+      <textarea id="mias-cons" rows="7" maxlength="4000" aria-label="Consigne donnée à l'IA pour la synthèse de la classe" onchange="iaConsigneUI(this.value,'synthese')"></textarea>
+      <div class="ia-row"><button class="btn btn-g btn-sm" id="mias-cons-raz" onclick="iaConsigneUI(null,'synthese')" title="Revenir à la consigne proposée">↺ Consigne proposée</button><button class="btn btn-g btn-sm" onclick="consigneChargerUI('synthese')" title="Reprendre une consigne enregistrée en Markdown (.md) : elle remplace celle-ci, Ctrl+Z la rend">📂 Charger un .md…</button><button class="btn btn-g btn-sm" onclick="consigneSauverUI('synthese')" title="Garder cette consigne dans un fichier Markdown (.md), lisible et modifiable dans n'importe quel éditeur de texte">💾 Sauvegarder en .md</button><span class="tb-hint">Elle demande de ne citer aucun élève ; la longueur se règle au-dessus.</span></div>
     </details>
     <div class="ia-etape"><span class="ia-n">2</span>Ce qui va partir : relisez, corrigez<button type="button" class="ia-b ia-lien ia-plein-b" onclick="iaPleinUI(this)" aria-pressed="false" title="Afficher le texte à relire sur tout l'écran">⛶ Plein écran</button><button type="button" class="ia-b" onclick="iaCorrFenetreUI()" title="Une fenêtre à poser à côté de la conversation : repère → photo et nom, recherche par numéro, un clic ouvre la fiche. Rien à copier.">🖥 Fenêtre des correspondances</button></div>
     <div class="tb-hint">La classe en tête, puis une section par élève qui a un bilan (« ### [Élève 14] » : ne touchez pas à ces lignes). Le JSON est fait de ce texte, et de rien d'autre.</div>
@@ -3230,7 +3231,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 <!-- ═══════════════ OPTIONS (tags) ═══════════════ -->
 <div id="mtags" class="mo" onclick="closeMod(this,event)">
   <div class="mb" style="max-width:min(860px,94vw);width:100%">
-    <h2>🏷 Options suivies</h2>
+    <h2>🏷 Options et correspondance avec MBN</h2>
     <div class="tb-hint" style="margin-bottom:10px">Les codes de groupes de Pronote (<code>LATIN</code>, <code>BIL</code>, <code>DNL</code>…). Ils se créent tout seuls à l'import, et servent de matière aux choix d'options d'orientation.</div>
     <div id="mtags-list"></div>
     <div id="mtags-form"></div>
@@ -4001,8 +4002,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.105.0';
-const APP_BUILD_DATE = '2026-12-23T09:28:07Z';
+const APP_VERSION    = '1.106.0';
+const APP_BUILD_DATE = '2026-12-23T09:40:43Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -4396,7 +4397,7 @@ const _MODAL_RERENDER = {
   mmbncc:   () => _mbnCcRender(),
   mbulannot: () => _bulARender(),
   // Après Ctrl+Z : la proposition reste affichée, de nouveau « à enregistrer ».
-  mrg:      () => { if (!_rg) return; for (const [sid, e] of Object.entries(_rg.el)) if (S.eleves[sid] && e.v.length) e.base = _rgEnreg(_rg, sid).texte; _rgRender(); },
+  mrg:      () => { if (!_rg) return; for (const [sid, e] of Object.entries(_rg.el)) if (S.eleves[sid] && e.v.length) e.base = _rgEnreg(_rg, sid).texte; _rg.interdits = null; _rgRender(); },
   mtags:    () => renderTagsModal(),
   mclasses: () => renderClassesModal(),
 };
@@ -4405,6 +4406,7 @@ function _refreshOpenConsultModals() {
     const el = document.getElementById(id);
     if (el && el.classList.contains('on')) { try { fn(); } catch (err) { console.warn('re-render après undo :', id, err); } }
   }
+  _consignesAligner();
 }
 
 function _restoreSnapshot(json) {
@@ -5454,8 +5456,8 @@ function renderDonnees() {
 // orange = une action attendue. La rubrique ouverte est retenue sur le POSTE (`suiviPP_donRub`), le filtre de recherche
 // pour la séance. Les blocs eux-mêmes sont ceux d'avant (mêmes ids, mêmes fonctions) : seul leur rangement change.
 const DON_RUBS = [
-  { k: 'classe', ic: '🏫', t: 'Classe et élèves', sous: 'les classes, leurs options et les codes de régime de l\'établissement',
-    mots: 'classe classes annee renommer options tags codes groupes pronote regimes entree sortie demi pension' },
+  { k: 'classe', ic: '🏫', t: 'Classe et élèves', sous: 'les classes, leurs options (et leur nom dans MBN), les codes de régime de l\'établissement',
+    mots: 'classe classes annee renommer options correspondance correspondances mbn ecrite catho devfaits devoirs faits religion tags codes groupes pronote regimes entree sortie demi pension' },
   { k: 'periodes', ic: '🗓', t: 'Année et périodes', sous: 'le découpage de l\'année et le relevé des carnets',
     mots: 'periodes periode semestre trimestre dates debut conseil code absent couleurs paliers carnet observations' },
   { k: 'conseil', ic: '🎓', t: 'Conseil de classe', sous: 'les mentions, avertissements et blâmes de l\'établissement ; la consigne de la remarque générale du bulletin',
@@ -5586,7 +5588,7 @@ function _donRubHTML(k) {
       </div>`;
       return sec('Classes', `<div class="don-ligne">${cls ? `Classe affichée : <strong>${_escName(cls.nom)}</strong> · ${_escName(cls.annee || '')} · ${_pl((cls.eleves || []).length, 'élève')}` : '<span class="tb-hint">Aucune classe : importez des élèves, ou créez-en une.</span>'}
           <button class="btn btn-g btn-sm" onclick="openClassesModal()">🏫 Gérer les classes…</button></div>`, `<span class="tb-hint">${_pl(Object.keys(S.classes || {}).length, 'classe')} · une par année, choisie en tête de page</span>`)
-        + sec('🏷 Options suivies', `<div class="pref-help" style="margin-bottom:8px">Les codes de groupes de Pronote (<code>LATIN</code>, <code>BIL</code>, <code>DNL</code>…), matière des choix d'orientation. ${_pdcOrigine(cls) ? '🪑 <strong>Un import depuis <em>Plan de classe</em> remplace les options d\'un élève qui en a là-bas</strong> (le catalogue, lui, n\'est que complété) : une option cochée ici à la main est à cocher aussi là-bas. Un élève sans option là-bas garde les siennes ; une option retirée là-bas jusqu\'à la dernière est donc à retirer ici.' : 'Un import (Pronote ou Plan de classe) peut en ajouter, il ne renomme ni ne supprime les vôtres.'}</div>
+        + sec('🏷 Options et correspondance avec MBN', `<div class="pref-help" style="margin-bottom:8px">Les codes de groupes de Pronote (<code>LATIN</code>, <code>BIL</code>, <code>DNL</code>…), matière des choix d'orientation. ${_pdcOrigine(cls) ? '🪑 <strong>Un import depuis <em>Plan de classe</em> remplace les options d\'un élève qui en a là-bas</strong> (le catalogue, lui, n\'est que complété) : une option cochée ici à la main est à cocher aussi là-bas. Un élève sans option là-bas garde les siennes ; une option retirée là-bas jusqu\'à la dernière est donc à retirer ici.' : 'Un import (Pronote ou Plan de classe) peut en ajouter, il ne renomme ni ne supprime les vôtres.'}</div>
           <div style="max-width:760px">${_tagsTableHTML()}${_tagsFormHTML('dtags')}</div>`)
         + sec('🍽 Régimes', regimes);
     }
@@ -5918,6 +5920,33 @@ function _optDeCode(code) {
   if (exacte) return { etat: 'exacte', tag: exacte };
   const f = OPT_FAMILLES.find(x => x.test(k)), l = f ? Object.values(S.tags).filter(t => f.test(_optCle(t.abbr)) || f.test(_optCle(t.name))) : [];
   return l.length === 1 ? { etat: 'reconnue', tag: l[0] } : { etat: 'nouvelle', tag: null };
+}
+// La correspondance se déduit aussi du fichier (v1.106.0) : si ceux que le fichier note « INSTRU » ont tous REL dans l'app, et
+// que rien d'autre dans le fichier ne dit leur REL, INSTRU est REL. `eleves` = [{ lus: [codes], tags: [ids] }], un par élève
+// déjà dans l'app → Map code → { tag, oui, n }. PUR. Plusieurs codes peuvent mener à la même option (LATG1 et LATG2).
+// ⚠️ Prudent, car une fausse correspondance se verrait mal : au moins deux élèves, trois quarts d'accord dans les DEUX sens (un
+// écart reste possible : c'est l'élève à qui l'option manque vraiment), au moins un élève sans ce code ni cette option (toute la
+// classe a DF et EPS : cela ne dit rien), une seule option possible. Un choix de l'utilisateur n'est jamais remis en cause.
+function _optDeduire(eleves) {
+  const lus = eleves.map(e => [...new Set(e.lus || [])]), tags = eleves.map(e => e.tags || []), choix = _optCorr(), out = new Map();
+  const etats = new Map([...new Set(lus.flat())].map(c => [c, _optDeCode(c)]));
+  const inconnus = [...etats].filter(([c, o]) => o.etat === 'nouvelle' && !Object.prototype.hasOwnProperty.call(choix, _optCle(c).slice(0, 6))).map(([c]) => c);
+  if (!inconnus.length) return out;
+  const cand = new Map(inconnus.map(c => [c, []]));
+  for (const t of Object.keys(S.tags)) {
+    // Les élèves dont l'option n'est dite par aucun code du fichier déjà compris.
+    const seuls = lus.map((l, i) => tags[i].includes(t) && !l.some(c => etats.get(c).tag?.id === t)), total = seuls.filter(Boolean).length;
+    if (total < 2) continue;
+    const pris = inconnus.map(c => {
+      const avec = lus.map((l, i) => l.includes(c) ? i : -1).filter(i => i >= 0), oui = avec.filter(i => seuls[i]);
+      return { c, n: avec.length, oui, contraste: lus.some((l, i) => !l.includes(c) && !tags[i].includes(t)) };
+    }).filter(x => x.oui.length >= 2 && x.oui.length >= x.n * .75 && x.contraste);
+    const pleins = pris.filter(x => x.oui.length >= total * .75), tous = pris.flatMap(x => x.oui);
+    const bons = pleins.length === 1 ? pleins : !pleins.length && new Set(tous).size === tous.length && tous.length >= total * .75 ? pris : [];
+    for (const x of bons) cand.get(x.c).push({ tag: S.tags[t], oui: x.oui.length, n: x.n });
+  }
+  for (const [c, l] of cand) if (l.length === 1) out.set(c, l[0]);
+  return out;
 }
 // Retient un choix (`null` : l'oublie). Sans pushUndo ni save. ⚠️ Objet remplacé, jamais modifié en place.
 function _optCorrSet(code, v) {
@@ -8182,6 +8211,9 @@ function _recapBilan(cls, lu, manuel) {
   const cleObs = e => [e.date, e.motif].map(x => _impNormHeader(String(x || ''))).join('|');
   const obs = { nouveaux: [], connus: 0, retirables: [] }, abs = { nouveaux: [], modifies: [], connus: 0, retirables: [] };
   const pun = [], fiche = [], diff = [], codes = new Map();   // codes : code du fichier → nombre d'élèves
+  const codesLus = l => [...new Set((l?.groupes || []).map(c => _impDefaultCodeInterp(_impStripClassPrefix(c))).filter(i => i.kind === 'tag').flatMap(i => i.abbrs))];
+  const deduites = _optDeduire(sids.filter(sid => S.eleves[sid]).map(sid => ({ lus: codesLus(L.find(l => l.sid === sid)), tags: S.eleves[sid].tags })));
+  const deCode = c => deduites.has(c) ? { etat: 'deduite', ...deduites.get(c) } : _optDeCode(c);
   for (const sid of sids) {
     const lignes = L.filter(l => l.sid === sid), stu = S.eleves[sid] || {};
     const dispo = new Map();
@@ -8229,24 +8261,25 @@ function _recapBilan(cls, lu, manuel) {
     const interp = (l.groupes || []).map(c => _impDefaultCodeInterp(_impStripClassPrefix(c)));
     const g = interp.find(i => i.kind === 'grp');
     champ('groupe', 'Groupe', g ? g.n : null, g ? `G${g.n}` : '', v => `G${v}`);
-    const lus = [...new Set(interp.filter(i => i.kind === 'tag').flatMap(i => i.abbrs))];
+    const lus = codesLus(l);
     for (const c of lus) codes.set(c, (codes.get(c) || 0) + 1);
     // « CATHO » et REL sont la même option : on compare après la correspondance (v1.105.0).
-    const abbrs = [...new Set(lus.map(c => [c, _optDeCode(c)]).filter(([, o]) => o.etat !== 'ignoree').map(([c, o]) => o.tag ? o.tag.abbr : c))];
+    const abbrs = [...new Set(lus.map(c => [c, deCode(c)]).filter(([, o]) => o.etat !== 'ignoree').map(([c, o]) => o.tag ? o.tag.abbr : c))];
     champ('tags', 'Options', abbrs.length ? abbrs : null, abbrs.join(', '));
     // L'élève a déjà des options : on propose d'AJOUTER celles qui manquent, jamais d'en retirer.
     const manque = vide(stu.tags) ? [] : abbrs.filter(a => { const t = tagByAbbr(a); return !t || !stu.tags.includes(t.id); });
     if (manque.length) diff.push({ sid, champ: 'tags', label: 'Options', avant: stu.tags, apres: manque, texte: `+ ${manque.join(', ')}`,
       avantTexte: stu.tags.map(id => S.tags[id]?.abbr).filter(Boolean).join(', '), cle: `${sid}|tags` });
   }
-  const options = [...codes].map(([code, n]) => { const o = _optDeCode(code); return { code, n, etat: o.etat, tag: o.tag ? o.tag.id : null }; }).sort((a, b) => a.code.localeCompare(b.code));
+  const options = [...codes].map(([code, n]) => { const o = deCode(code); return { code, n, etat: o.etat, tag: o.tag ? o.tag.id : null, ...(o.etat === 'deduite' ? { oui: o.oui, sur: o.n } : {}) }; }).sort((a, b) => a.code.localeCompare(b.code));
   return { obs, abs, pun, fiche, diff, options, eleves, photos: _recapPhotos(_recapRattache(cls, lu, manuel)), sids };
 }
 // Sans pushUndo ni save. `choix` : { obs, abs (bool), retObs, retAbs (Set d'ids), pun, fiche (Set de clés) }.
 // Les élèves à ajouter sont créés d'abord ; `n.ids` = id provisoire (« +page ») → id de l'élève créé.
 function _recapAppliquer(bil, choix) {
-  const n = { obs: 0, retObs: 0, abs: 0, maj: 0, retAbs: 0, pun: 0, fiche: 0, eleves: 0, ids: new Map() };
+  const n = { obs: 0, retObs: 0, abs: 0, maj: 0, retAbs: 0, pun: 0, fiche: 0, eleves: 0, opt: 0, ids: new Map() };
   const cls = getCls();
+  for (const o of bil.options || []) if (o.etat === 'deduite') { _optCorrSet(o.code, o.tag); n.opt++; }
   for (const e of cls ? bil.eleves || [] : []) {
     const id = uid('e');
     S.eleves[id] = { id, nom: e.nom, prenom: e.prenom, classe_id: cls.id, groupe: null, civilite: null, tags: [], arrivalDate: null, departureDate: null };
@@ -8356,7 +8389,7 @@ async function _recapPhotosEcrire(items, forcees) {
 function _recapPrevu(bil, C) {
   return (C.obs ? bil.obs.nouveaux.length : 0) + [...C.retObs].filter(id => bil.obs.retirables.some(x => x.ev.id === id)).length
     + (C.abs ? bil.abs.nouveaux.length + bil.abs.modifies.length : 0) + [...C.retAbs].filter(id => bil.abs.retirables.some(x => x.ev.id === id)).length
-    + C.pun.size + C.fiche.size + (C.diff?.size || 0) + (bil.eleves?.length || 0);
+    + C.pun.size + C.fiche.size + (C.diff?.size || 0) + (bil.eleves?.length || 0) + (bil.options || []).filter(o => o.etat === 'deduite').length;
 }
 function _recapRender() {
   const box = document.getElementById('mrecap-body'), cls = getCls();
@@ -8423,7 +8456,7 @@ function _recapRender() {
     const cat = Object.values(S.tags).sort((a, b) => String(a.abbr).localeCompare(String(b.abbr), 'fr'));
     const dit = { reconnue: 'reconnue par l\'app', reglee: 'votre choix, retenu', nouvelle: 'pas dans vos options', ignoree: 'votre choix, retenu', exacte: 'votre choix, retenu' };
     blocs.push(`<section class="rc-sec"><h3>🏷 Options écrites autrement <span class="tb-hint">— à gauche MBN, à droite l'app ; retenu pour les prochains imports</span></h3><div class="rc-opt">${autres.map(o => `<span><strong>${_escName(o.code)}</strong> <span class="tb-hint">${_pl(o.n, 'élève')}</span></span><select onchange="recapUI('option', '${_escJsAttr(o.code)}', this.value)" aria-label="${_escAttr(o.code)} correspond à">
-      ${cat.filter(t => _optCle(t.abbr) !== o.code).map(t => `<option value="${_escAttr(t.id)}"${o.tag === t.id ? ' selected' : ''}>= ${_escName(t.abbr)}${t.name && t.name !== t.abbr ? ` (${_escName(t.name)})` : ''}</option>`).join('')}<option value="+"${o.etat === 'nouvelle' || o.etat === 'exacte' ? ' selected' : ''}>une option à part : ${_escName(o.code)}</option><option value="-"${o.etat === 'ignoree' ? ' selected' : ''}>ne pas importer</option></select><span class="tb-hint">${dit[o.etat]}</span>`).join('')}</div></section>`);
+      ${cat.filter(t => _optCle(t.abbr) !== o.code).map(t => `<option value="${_escAttr(t.id)}"${o.tag === t.id ? ' selected' : ''}>= ${_escName(t.abbr)}${t.name && t.name !== t.abbr ? ` (${_escName(t.name)})` : ''}</option>`).join('')}<option value="+"${o.etat === 'nouvelle' || o.etat === 'exacte' ? ' selected' : ''}>une option à part : ${_escName(o.code)}</option><option value="-"${o.etat === 'ignoree' ? ' selected' : ''}>ne pas importer</option></select><span class="tb-hint">${o.etat === 'deduite' ? `déduite : ${o.oui === o.sur ? `les ${o.sur} élèves ont` : `${o.oui} élèves sur ${o.sur} ont`} déjà ${_escName(S.tags[o.tag]?.abbr || '')}` : dit[o.etat]}</span>`).join('')}</div></section>`);
   }
   // Fiche
   if (!PUN || bil.fiche.length) blocs.push(`<section class="rc-sec"><h3>🪪 Compléter les fiches <span class="tb-hint">— seulement ce qui est vide dans l'app</span></h3>${bil.fiche.length
@@ -8464,7 +8497,7 @@ function recapAppliquerUI() {
     if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
     if (document.querySelector('.tab.on')?.id === 'tab-donnees') renderDonnees();
     toast(`✓ Vie scolaire : ${[n.eleves && `${_pl(n.eleves, 'élève')} ajouté${n.eleves > 1 ? 's' : ''}`, n.obs && _pl(n.obs, 'observation'), n.pun && _pl(n.pun, 'incident'), n.abs && (n.abs > 1 ? `${n.abs} absences et retards` : '1 absence ou retard'), n.maj && `${n.maj} mis à jour`,
-      n.fiche && `${_pl(n.fiche, 'information')} de fiche`, (n.retObs + n.retAbs) && _pl(n.retObs + n.retAbs, 'retrait')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
+      n.fiche && `${_pl(n.fiche, 'information')} de fiche`, n.opt && `${_pl(n.opt, 'correspondance')} d'option`, (n.retObs + n.retAbs) && _pl(n.retObs + n.retAbs, 'retrait')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
   }
   if (photos.length) return _recapPhotosEcrire(photos, forcees).then(r => {
     if (!r) return appAlert('Photos non enregistrées', `L'autorisation d'écrire dans le dossier des pièces jointes n'a pas été accordée.${nDon ? ' Le reste de l\'import est fait.' : ''}`, 'error').then(() => _vieSuite(file));
@@ -11643,10 +11676,11 @@ async function _iaPressePapiers(t, message) {
     toast(ok ? message : 'Copie impossible ici : sélectionnez le texte à la main.', ok ? 'info' : 'warn');
   }
 }
+const IA_MAX_CONSIGNE = 4000;
 // `sorte` : rien (un élève), true (toute la classe, une synthèse par élève), 'synthese' (la synthèse DE la classe).
 function iaConsigneUI(v, sorte) {
   const [cle, defaut, ta] = sorte === 'synthese' ? ['iaConsigneSynthClasse', IA_CONSIGNE_SYNTH_CLASSE, 'mias-cons'] : sorte ? ['iaConsigneClasse', IA_CONSIGNE_CLASSE, 'miac-cons'] : ['iaConsigne', IA_CONSIGNE, 'mia-cons'];
-  const t = v === null ? '' : String(v).replace(/\r\n/g, '\n').slice(0, 4000);
+  const t = v === null ? '' : String(v).replace(/\r\n/g, '\n').slice(0, IA_MAX_CONSIGNE);
   const n = t.trim() === '' || t.trim() === defaut ? '' : t;
   if ((_prefs()[cle] || '') === n) { _iaConsigneRaz(); return; }
   pushUndo();
@@ -13449,6 +13483,54 @@ function rgConsigneUI(v) {
   if (_rg) { _rg.interdits = null; _rgListeRender(); }
 }
 function _rgConsRaz() { for (const id of ['mrg-cons-raz', 'rg-cons-reg-raz']) { const b = document.getElementById(id); if (b) b.disabled = !String(_prefs().rgConsigne || '').trim(); } }
+// ── Les consignes en Markdown (v1.106.0) : les quatre qui se réécrivent, sauvegardées et reprises de la même façon ──
+const CONSIGNES = {
+  remarque: { nom: 'remarque générale du bulletin', max: RG_MAX_CONSIGNE, champs: ['mrg-cons', 'rg-cons-reg'], lire: () => _rgConsigne(), ecrire: v => rgConsigneUI(v) },
+  eleve: { nom: 'synthèse d\'un élève', max: IA_MAX_CONSIGNE, champs: ['mia-cons'], lire: () => _iaConsigne(), ecrire: v => iaConsigneUI(v) },
+  classe: { nom: 'synthèses de toute la classe', max: IA_MAX_CONSIGNE, champs: ['miac-cons'], lire: () => _iaConsigneClasse(), ecrire: v => iaConsigneUI(v, true) },
+  synthese: { nom: 'synthèse de la classe', max: IA_MAX_CONSIGNE, champs: ['mias-cons'], lire: () => _iaConsigneSynthClasse(), ecrire: v => iaConsigneUI(v, 'synthese') },
+};
+// Le fichier = le texte tel quel, sous une ligne de commentaire (invisible une fois mis en forme) qui dit de quelle consigne
+// il s'agit. PURS.
+function _consigneMd(k, texte, ymd) { return `<!-- Suivi PP · consigne ${k} · ${ymd} -->\n\n${String(texte).trim()}\n`; }
+function _consigneLire(md) {
+  const t = String(md || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), m = t.match(/^\s*<!-- Suivi PP · consigne ([a-z]+) ·[^\n]*-->/);
+  return { sorte: m && Object.prototype.hasOwnProperty.call(CONSIGNES, m[1]) ? m[1] : '', texte: (m ? t.slice(m[0].length) : t).trim() };
+}
+function _consignesAligner() {
+  for (const c of Object.values(CONSIGNES)) for (const id of c.champs) { const a = document.getElementById(id); if (a && a.value !== c.lire()) a.value = c.lire(); }
+  _iaConsigneRaz(); _rgConsRaz();
+}
+function consigneSauverUI(k) {
+  const c = CONSIGNES[k], nom = `consigne-${_iaPlie(c.nom).replace(/[^a-z0-9]+/g, '-')}-${_todayYmd()}.md`;
+  const url = URL.createObjectURL(new Blob([_consigneMd(k, c.lire(), _todayYmd())], { type: 'text/markdown;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = nom; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`💾 ${nom} : dans vos téléchargements.`, 5000);
+}
+function consigneChargerUI(k) { const i = document.getElementById('consigne-fic'); i.dataset.sorte = k; i.value = ''; i.click(); }
+async function consigneFichierUI(input) {
+  const f = input.files && input.files[0], k = input.dataset.sorte, c = CONSIGNES[k];
+  if (!f || !c) return;
+  let t = null;
+  if (f.size <= 200000) try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { t = new TextDecoder('windows-1252').decode(buf); }
+  } catch (_) { t = null; }
+  input.value = '';
+  if (t === null || t.includes('\0')) return appAlert('Consigne non chargée', `« ${_escName(f.name)} » n'est pas un fichier texte. Choisissez un fichier Markdown (.md) ou texte (.txt). La consigne n'a pas changé.`);
+  const l = _consigneLire(t);
+  if (!l.texte) return appAlert('Consigne non chargée', `« ${_escName(f.name)} » est vide. La consigne n'a pas changé.`);
+  // Jamais coupée en silence : une consigne amputée perdrait ses dernières règles sans que rien ne le dise.
+  if (l.texte.length > c.max) return appAlert('Consigne trop longue', `« ${_escName(f.name)} » compte ${l.texte.length} caractères, pour ${c.max} au plus ici. Raccourcissez-le, puis chargez-le de nouveau. La consigne n'a pas changé.`);
+  const poser = () => {
+    if (l.texte === c.lire().trim()) return toast('Cette consigne est déjà en place : rien n\'a changé.');
+    c.ecrire(l.texte); _consignesAligner();
+    toast(`✓ Consigne chargée depuis ${f.name} — Ctrl+Z rend la précédente.`, 5000);
+  };
+  if (l.sorte && l.sorte !== k) return _uiConfirm({ title: 'Une autre consigne', message: `Ce fichier contient la consigne « ${CONSIGNES[l.sorte].nom} ». La charger quand même pour « ${c.nom} » ?`, okLabel: 'Charger quand même', onOk: poser });
+  poser();
+}
 // ── La liste ──
 function _rgRender() { _rgTeteRender(); _rgListeRender(); }
 function _rgAEnregistrer(st) { return _rgSids(st).filter(sid => _rgChange(st, sid)); }
@@ -13778,7 +13860,7 @@ function _conseilReglagesHTML() {
     ${_iaOn() ? `<label for="rg-cons-reg" style="font-weight:700">Consigne donnée à l'IA</label>
     <div class="pref-help" style="margin:2px 0 6px">Elle s'applique à toutes les remarques. Les expressions entre « » de la ligne « N'écrivez jamais » sont aussi signalées par l'app dans les textes que vous écrivez vous-même. Les mentions, la longueur et la forme de la réponse sont ajoutées par l'app.</div>
     <textarea id="rg-cons-reg" class="rg-cons" rows="22" maxlength="${RG_MAX_CONSIGNE}" onchange="rgConsigneUI(this.value)">${_escName(_rgConsigne())}</textarea>
-    <div class="ia-row"><button class="btn btn-g btn-sm" id="rg-cons-reg-raz" onclick="rgConsigneUI(null)"${String(_prefs().rgConsigne || '').trim() ? '' : ' disabled'}>↺ Remettre la consigne par défaut</button></div>` : ''}`;
+    <div class="ia-row"><button class="btn btn-g btn-sm" id="rg-cons-reg-raz" onclick="rgConsigneUI(null)"${String(_prefs().rgConsigne || '').trim() ? '' : ' disabled'}>↺ Remettre la consigne par défaut</button><button class="btn btn-g btn-sm" onclick="consigneChargerUI('remarque')" title="Reprendre une consigne enregistrée en Markdown (.md) : elle remplace celle-ci, Ctrl+Z la rend">📂 Charger un .md…</button><button class="btn btn-g btn-sm" onclick="consigneSauverUI('remarque')" title="Garder cette consigne dans un fichier Markdown (.md), lisible et modifiable dans n'importe quel éditeur de texte">💾 Sauvegarder en .md</button></div>` : ''}`;
 }
 function mentionDefUI(id, patch) {
   if (['label', 'phrase'].some(k => typeof patch[k] === 'string' && !patch[k].trim())) { toast('⚠️ Ce champ ne peut pas être vide — décochez la ligne plutôt.', 'warn'); renderDonnees(); return; }
@@ -15509,7 +15591,7 @@ function _tagsTableHTML() {
   const count = {};
   for (const s of Object.values(S.eleves)) for (const t of (s.tags || [])) count[t] = (count[t] || 0) + 1;
   return `<div class="rel-wrap"><table class="dt">
-    <thead><tr><th>Code</th><th>Nom complet</th><th title="Ce que Mon Bureau Numérique ou Pronote écrit pour cette option">Écrite aussi</th><th>Couleur</th><th style="text-align:right">Élèves</th><th style="cursor:default"></th></tr></thead>
+    <thead><tr><th>Code</th><th>Nom complet</th><th title="Ce que Mon Bureau Numérique ou Pronote écrit pour cette option">Écrite dans MBN</th><th>Couleur</th><th style="text-align:right">Élèves</th><th style="cursor:default"></th></tr></thead>
     <tbody>${list.map(t => `<tr>
       <td>${_tagBadgeHTML(t)}</td>
       <td>${_escName(t.name || '')}</td>
@@ -15519,8 +15601,16 @@ function _tagsTableHTML() {
       <td style="white-space:nowrap">
         <button class="btn btn-g btn-sm" onclick="tagRename('${_escJsAttr(t.id)}')" title="Renommer">✏️ Renommer</button>
         <button class="btn btn-d btn-sm" onclick="tagDelete('${_escJsAttr(t.id)}')" title="Supprimer l'option et la retirer de tous les élèves">🗑 Supprimer</button>
-      </td></tr>`).join('')}</tbody></table></div>`;
+      </td></tr>`).join('')}</tbody></table></div>${_optCorrHTML()}`;
 }
+// Sous le catalogue : à quoi sert la colonne « Écrite dans MBN », et les codes mis de côté à un import (sans option, ils n'ont
+// pas de ligne au-dessus : c'est le seul endroit où revenir sur ce choix).
+function _optCorrHTML() {
+  const l = Object.entries(_optCorr()).filter(([, v]) => v === '-' || v === '+').sort(([a], [b]) => a.localeCompare(b));
+  return `<div class="tb-hint" style="margin-top:8px"><strong>Correspondance avec MBN et Pronote :</strong> si l'option y porte un autre nom, tapez-le dans « Écrite dans MBN » (plusieurs : séparés par des virgules). <code>CATHO</code> pour <code>REL</code> et <code>DEVFAI</code> pour <code>DF</code> sont reconnus sans rien régler, et un import ajoute lui-même les noms qu'il déduit des options déjà réglées.</div>${l.length
+    ? `<div class="ia-row"><span class="tb-hint">Mis de côté à un import :</span>${l.map(([k, v]) => `<button class="btn btn-g btn-sm" onclick="optOublierUI('${_escJsAttr(k)}')" title="Oublier ce choix : le prochain import le proposera de nouveau">${_escName(k)} — ${v === '-' ? 'pas importé' : 'option à part'} ✕</button>`).join('')}</div>` : ''}`;
+}
+function optOublierUI(k) { pushUndo(); _optCorrSet(k, null); if (!_undoSiRien()) { save(); toast(`${k} : choix oublié, le prochain import le proposera de nouveau.`); } _tagsRefresh(); }
 // Formulaire de création : deux exemplaires (modale, onglet), distingués par le préfixe des ids.
 function _tagsFormHTML(prefix) {
   return `<div class="tb" style="margin-top:10px;border-radius:var(--radius-md)">
@@ -16003,6 +16093,8 @@ function _impAnalyze(text, opts) {
   const codesSeen = {}; // CODE → { count, interp, raw:Set }
   const interpOf = code => {
     if (!codesSeen[code]) codesSeen[code] = { count: 0, interp: codeMap[code] || _optInterp(code), raw: new Set() };
+    const d = !codeMap[code] && opts.deduites?.get(_impDefaultCodeInterp(code).abbrs?.[0]);
+    if (d && !codesSeen[code].count) Object.assign(codesSeen[code], { interp: { kind: 'tag', abbrs: [String(d.tag.abbr).toUpperCase()] }, deduite: d });
     return codesSeen[code];
   };
   const createClasses = opts.createClasses !== false;
@@ -16021,7 +16113,7 @@ function _impAnalyze(text, opts) {
     if (row.every(c => !String(c || '').trim())) return; // ligne vide
     const rec = { line: lineNo, nom: '', prenom: '', groupe: null, classeId: null, classeRaw: '', civilite: null,
                   tagAbbrs: [], statuses: {}, arrivalDate: null, departureDate: null, remarque: '', naissance: null, regime: null, sortie: null, entree: null, joursDP: null,
-                  warnings: [], ok: true, dup: false };
+                  lus: [], warnings: [], ok: true, dup: false };
     if (det.mode === 'table') {
       // 1) nom complet d'abord, 2) Nom / Prénom explicites par-dessus
       mapping.forEach((k, c) => {
@@ -16055,7 +16147,7 @@ function _impAnalyze(text, opts) {
           for (const raw of _impSplitCodes(cell)) {
             const code = _impStripClassPrefix(raw);
             if (!code) continue;
-            const e = interpOf(code); e.count++; e.raw.add(raw); any = true;
+            const e = interpOf(code); e.count++; e.raw.add(raw); any = true; rec.lus.push(..._impDefaultCodeInterp(code).abbrs || []);
             const it = e.interp;
             if (it.kind === 'grp') rec.groupe = it.n;
             else if (it.kind === 'tag') for (const a of _impInterpAbbrs(it)) { if (!rec.tagAbbrs.includes(a)) rec.tagAbbrs.push(a); }
@@ -16101,8 +16193,13 @@ function _impAnalyze(text, opts) {
     }
     records.push(rec);
   });
+  // Les élèves déjà là disent ce que veut dire un code inconnu : seconde lecture, avec les correspondances déduites.
+  if (!opts.deduites) {
+    const d = _optDeduire(records.filter(x => x.existingSid && S.eleves[x.existingSid]).map(x => ({ lus: x.lus, tags: S.eleves[x.existingSid].tags })));
+    if (d.size) return _impAnalyze(text, { ...opts, deduites: d });
+  }
   const codes = Object.entries(codesSeen)
-    .map(([code, e]) => ({ code, count: e.count, interp: e.interp, raw: [...e.raw] }))
+    .map(([code, e]) => ({ code, count: e.count, interp: e.interp, raw: [...e.raw], ...(e.deduite ? { deduite: e.deduite } : {}) }))
     .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
   return { mode: det.mode, sep: det.sep, header: det.header, rows: det.rows, cols, mapping, records, codes, newClasses };
 }
@@ -16247,12 +16344,12 @@ function _impRenderCodes(res) {
       <option value="tag"${it.kind === 'tag' ? ' selected' : ''}>🏷 Option</option>
       <option value="ignore"${it.kind === 'ignore' ? ' selected' : ''}>— ignorer —</option>
     </select>`;
-  const rows = codes.map(({ code, count, interp, raw }) => {
+  const rows = codes.map(({ code, count, interp, raw, deduite }) => {
     const abbrs = _impInterpAbbrs(interp);
     const hint = abbrs.map(a => `${_escName(a)}${tagByAbbr(a) ? '' : ' <span style="color:var(--ok-fg)">✚</span>'}`).join(' · ');
     const abbrCell = interp.kind === 'tag'
       ? `<input data-code="${_escAttr(code)}" data-field="abbr" value="${_escAttr(abbrs.join(' '))}" maxlength="40" onchange="_impSetCode('${_escJsAttr(code)}','abbr',this.value)" style="width:110px;font-family:var(--font-mono);text-transform:uppercase;padding:2px 5px;font-size:.85em" title="Une ou plusieurs options, séparées par un espace : « BIL LCE » en crée deux (6 caractères max chacune)">
-         <span class="tb-hint">${hint || '<span style="color:var(--danger-fg)">aucune option</span>'}</span>`
+         <span class="tb-hint">${hint || '<span style="color:var(--danger-fg)">aucune option</span>'}${deduite ? ` — déduite : ${deduite.oui} élève${deduite.oui > 1 ? 's' : ''} sur ${deduite.n} l'${deduite.oui > 1 ? 'ont' : 'a'} déjà` : ''}</span>`
       : '';
     return `<tr>
       <td style="padding:2px 6px;font-family:var(--font-mono)" title="${_escAttr(raw.join(', '))}">${_escName(code)}</td>
@@ -16348,8 +16445,10 @@ function _impRenderPreview(res, cls) {
     ${dupSkipped ? `<div class="tb-hint" style="margin-top:4px">${dupSkipped} élève${dupSkipped > 1 ? 's' : ''} déjà présent${dupSkipped > 1 ? 's' : ''} — décochez « Ignorer les élèves déjà présents » pour les réimporter quand même.</div>` : ''}
     ${Object.keys(res.newClasses || {}).length ? `<div style="font-size:.84em;color:var(--ok-fg);margin-top:4px">✚ Classes à créer : ${Object.entries(res.newClasses).map(([id, lab]) => `<strong>${_escName(id)}</strong>${lab !== id ? ` <span style="color:var(--pencil)">(« ${_escName(lab)} »)</span>` : ''}`).join(', ')}</div>` : ''}`;
   if (btn) {
-    btn.disabled = ok.length === 0;
-    btn.textContent = ok.length ? `Importer ${ok.length} élève${ok.length > 1 ? 's' : ''}` : 'Importer';
+    // Tous déjà dans la classe : il reste parfois à compléter leurs fiches, ou une correspondance d'option à retenir.
+    const comp = _impACompleter(res).length, ded = (res.codes || []).filter(c => c.deduite).length;
+    btn.disabled = !ok.length && !comp && !ded;
+    btn.textContent = ok.length ? `Importer ${ok.length} élève${ok.length > 1 ? 's' : ''}` : comp ? `Compléter ${_pl(comp, 'élève')}` : ded ? `Retenir ${ded > 1 ? `les ${ded} correspondances` : 'la correspondance'}` : 'Importer';
   }
 }
 
@@ -16416,8 +16515,8 @@ function importStudents() {
   const recs = (res?.records || []).filter(r => r.ok);
   // Les élèves DÉJÀ PRÉSENTS (lignes écartées comme doublons) : l'import COMPLÈTE ce qui est
   // vide chez eux — naissance, régime, régime de sortie (v1.45.1) — sans rien remplacer.
-  const aCompleter = _impACompleter(res);
-  if (!recs.length && !aCompleter.length) return toast('⚠️ Aucun élève à importer.', 'warn');
+  const aCompleter = _impACompleter(res), deduites = (res?.codes || []).filter(c => c.deduite);
+  if (!recs.length && !aCompleter.length && !deduites.length) return toast('⚠️ Aucun élève à importer.', 'warn');
 
   pushUndo();
   const nComp = _impCompleter(aCompleter);
@@ -16461,6 +16560,7 @@ function importStudents() {
     n++;
   }
 
+  for (const c of deduites) _optCorrSet(_impDefaultCodeInterp(c.code).abbrs[0], c.deduite.tag.id);
   _optRetenir(_imp.codeMap);
   document.getElementById('imp-txt').value = '';
   _imp = { sig: '', mapping: null, header: null, codeMap: {}, timer: null, result: null };
@@ -16476,7 +16576,10 @@ function importStudents() {
   renderStudents();
   if (nComp) toast(`${nComp} élève${nComp > 1 ? 's' : ''} déjà présent${nComp > 1 ? 's' : ''} complété${nComp > 1 ? 's' : ''} (naissance, régime, sortie qui étaient vides).`);
   const detail = Object.entries(counts).map(([id, c]) => `${c} dans ${id}`).join(', ');
+  const dit = deduites.map(c => `${_impDefaultCodeInterp(c.code).abbrs[0]} = ${c.deduite.tag.abbr}`).join(', ');
+  if (!n) { if (dit) toast(`✓ ${nComp ? `${_pl(nComp, 'élève')} complété${nComp > 1 ? 's' : ''}, c` : 'C'}orrespondance retenue : ${dit}.`); return; }
   let msg = `${n} élève(s) importé(s) (${detail}).`;
+  if (dit) msg += ` 🏷 Correspondance retenue : ${dit}.`;
   if (createdClasses.length) msg += ` ✚ ${createdClasses.length} classe(s) créée(s) : ${createdClasses.join(', ')}`;
   if (createdTags.length) {
     const uniq = [...new Set(createdTags)];
