@@ -4070,8 +4070,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.110.0';
-const APP_BUILD_DATE = '2026-12-23T15:55:08Z';
+const APP_VERSION    = '1.111.0';
+const APP_BUILD_DATE = '2026-12-23T16:20:12Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -15599,6 +15599,10 @@ function _ficheEvenements(cls, stu, col) {
     E.push({ date: x.debut, k: 'abs', fin: x.fin, retard: x.kind === 'retard', html: `<strong>${m}</strong>${_escName(t.slice(m.length))}` }); });
   (stu.journal || []).filter(x => _isPlainObj(x) && dans(x.date)).forEach(x => E.push({ date: x.date, k: 'contact', html: `<strong>${_escName(_journalType(x.type).label)}</strong> — ${_mdMini(x.texte || '', true)}${_journalPjLiensHTML(stu.id, x)}` }));
   _bilansOf(sid).filter(x => dans(x.date)).forEach(x => E.push({ date: x.date, k: 'bilan', html: `<strong>${_escName(_bilanLabel(x))}</strong> — ${_escName(x.texte)}` }));
+  // Mention et avertissements d'un conseil (v1.111.0, demandé) : l'évolution d'un conseil à l'autre se lit.
+  (Array.isArray(stu.mentions) ? stu.mentions : []).filter(x => _isPlainObj(x) && dans(x.date)).forEach(x => {
+    const l = [x.pos, ...(Array.isArray(x.neg) ? x.neg : [])].filter(Boolean).map(id => _escName(_mentionLabel(id)));
+    if (l.length) E.push({ date: x.date, k: 'bilan', html: `<strong>${_escName(_bilanLabel(x))}</strong> : ${l.join(' · ')}` }); });
   _decisionsOf(sid).filter(x => dans(x.date)).forEach(x => E.push({ date: x.date, k: 'bilan', html: `<strong>Décisions — ${_escName(_bilanLabel(x))}</strong> — ${_mdMini(x.texte, true)}` }));
   _docsOfCurrent().filter(d => (d.classIds || []).includes(cid) && dans(d.dateDistribution) && _docExpected(d).some(x => x.id === sid)).forEach(d => {
     const r = _retour(d, sid);

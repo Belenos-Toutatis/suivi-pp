@@ -24,3 +24,10 @@ test('aucune absence dans la classe : ni ligne ni chiffre ; un camarade en a : l
   base([]); assert.ok(!/>Absences</.test(ev(`H('a')`)));
   base([A('absence', '2025-10-06', '2025-10-06')]); assert.match(ev(`H('b')`), /<small>Absences<\/small><b>0</);
 });
+test('mention et avertissements du conseil : une entrée datée, dans la fenêtre, échappée ; rien de choisi = rien', () => {
+  base([]); ev(`S.prefs.mentions = [..._mentions().map(({ office, ...x }) => x), { id:'zz', sens:'neg', label:'<i>Blâme</i>', phrase:'', quand:'', actif:true }]; globalThis.P = _mentionsActives('pos')[0];
+    S.eleves.a.mentions = [{ id:'m1', ts:1, date:'2025-12-10', type:'conseil', pos:P.id, neg:['zz'] }, { id:'m2', ts:2, date:'2025-12-11', type:'conseil', pos:'', neg:[] }, { id:'m3', ts:3, date:'2026-06-01', type:'conseil', pos:P.id, neg:[] }];`);
+  const E = J(`_ficheEvenements(getCls(), S.eleves.a, col).filter(e => e.k === 'bilan')`);
+  assert.strictEqual(E.length, 1); assert.strictEqual(E[0].date, '2025-12-10');
+  assert.ok(E[0].html.includes(ev(`P.label`))); assert.match(E[0].html, /&lt;i&gt;Blâme/); assert.ok(!E[0].html.includes('<i>'));
+});
