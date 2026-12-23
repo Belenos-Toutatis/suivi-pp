@@ -903,6 +903,7 @@ table.dt tbody tr.row-cur td { background: var(--paper-warm); }
   border: 1px solid var(--rule-line);
 }
 .tagpick input { width: 13px; height: 13px; margin: 0; }
+.rc-file ~ .rc-body { max-height: 46vh; }   /* la ligne « Fichier 1 sur 3 » : les boutons restent visibles */
 .rc-body { max-height: 58vh; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
 .rc-sec h3 { font-size: .98em; margin: 0 0 4px; }
 .rc-list { display: flex; flex-direction: column; gap: 3px; font-size: .88em; margin-top: 4px; }
@@ -914,6 +915,8 @@ table.dt tbody tr.row-cur td { background: var(--paper-warm); }
 .rc-ph label.off { border-style: dashed; } .rc-ph label.off img { opacity: .5; }
 .rc-ph img { width: 64px; height: 80px; object-fit: cover; border-radius: 4px; background: var(--paper-deep); }
 .rc-grid { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 10px; margin-top: 6px; align-items: center; }
+.rc-opt { display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 320px) 1fr; gap: 6px 10px; align-items: center; }
+@media (max-width: 600px) { .rc-opt { grid-template-columns: 1fr; } }
 .struct-mots { display: flex; flex-wrap: wrap; gap: 4px; max-height: 150px; overflow-y: auto; }
 .struct-mots .tagpick { background: var(--paper-warm); font-weight: 500; }
 .struct-mots .tagpick small { color: var(--pencil); font-weight: 400; }
@@ -3226,7 +3229,7 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 
 <!-- ═══════════════ OPTIONS (tags) ═══════════════ -->
 <div id="mtags" class="mo" onclick="closeMod(this,event)">
-  <div class="mb" style="max-width:640px;width:100%">
+  <div class="mb" style="max-width:min(860px,94vw);width:100%">
     <h2>🏷 Options suivies</h2>
     <div class="tb-hint" style="margin-bottom:10px">Les codes de groupes de Pronote (<code>LATIN</code>, <code>BIL</code>, <code>DNL</code>…). Ils se créent tout seuls à l'import, et servent de matière aux choix d'options d'orientation.</div>
     <div id="mtags-list"></div>
@@ -3998,8 +4001,8 @@ textarea.ta-auto { field-sizing: content; min-height: 7.5em; overflow-y: hidden;
 //   ⚠️ À bumper à CHAQUE push, à l'heure UTC RÉELLE (`date -u +"%Y-%m-%dT%H:%M:%SZ"`) :
 //   une date en avance fait s'annoncer l'app périmée à elle-même.
 // ═══════════════════════════════════════════════════════════
-const APP_VERSION    = '1.104.1';
-const APP_BUILD_DATE = '2026-12-23T09:20:22Z';
+const APP_VERSION    = '1.105.0';
+const APP_BUILD_DATE = '2026-12-23T09:28:07Z';
 // Tolérance : on ne signale une MAJ que si le dernier commit dépasse APP_BUILD_DATE
 // de PLUS de cette marge. Absorbe le délai entre « je fige la date » et « le commit
 // s'horodate » — sinon faux positif sur sa propre version.
@@ -4118,6 +4121,8 @@ const DEFAULT_PREFS = {
   mentions: null,
   rgConsigne: '',
   rgPassage: true,
+  // Options (v1.105.0) : ce que MBN ou Pronote écrit → l'option de l'app. { CODE: id d'option | '+' (option à part) | '-' (ne pas importer) }
+  codesOptions: null,
   // Les colonnes MASQUÉES de la liste des élèves (v1.41.0) — des clés ; écran et papier.
   elevesColsOff: [],
   // Les RÉGIMES D'ENTRÉE et DE SORTIE de l'établissement (v1.45.2, vus dans l'export MBN de
@@ -4975,6 +4980,11 @@ function _sanitizeRefs() {
     const n = d.classIds.length;
     d.classIds = d.classIds.filter(cid => own(S.classes, cid));
     if (d.classIds.length !== n) avert(`document ${did} : classe(s) inconnue(s) retirée(s)`);
+  }
+  // Correspondance des codes d'option (v1.105.0) : des codes simples, vers une option qui existe.
+  if (_isPlainObj(S.prefs) && S.prefs.codesOptions) {
+    const o = S.prefs.codesOptions, l = _isPlainObj(o) ? Object.entries(o).filter(([k, v]) => /^[A-Z0-9]{1,6}$/.test(k) && (v === '+' || v === '-' || own(S.tags, v))) : [];
+    if (!l.length) S.prefs.codesOptions = null; else if (l.length !== Object.keys(o).length) S.prefs.codesOptions = Object.fromEntries(l);
   }
   for (const m of Object.values(S.matieres)) if (herite(S.disciplines, m.disc)) delete m.disc;
   for (const byId of Object.values(S.moyennes)) for (const r of Object.values(byId)) r.matieres = r.matieres.filter(mid => !herite(S.matieres, mid));
@@ -5891,6 +5901,47 @@ function tagByAbbr(abbr) {
   const u = String(abbr).toUpperCase();
   return Object.values(S.tags).find(t => String(t.abbr).toUpperCase() === u) || null;
 }
+// ── CE QU'ÉCRIT MBN → L'OPTION DE L'APP (v1.105.0) ── l'utilisateur : « il s'agit de la même option dans le logiciel et dans
+// MBN, qui les note de manière un peu longue ». « 5DE-CATHO » est REL, « DEVFAITS » est DF : une correspondance RETENUE
+// (`prefs.codesOptions`), lue par les deux imports, réglée dans la fenêtre d'import ou dans le catalogue des options.
+// Clé : le code sans préfixe de classe, en 6 caractères (`_impDefaultCodeInterp`).
+// Reconnues sans rien régler — seulement si UNE option de l'app, et une seule, est de la même famille.
+const OPT_FAMILLES = [/^DF$|^DEVF|DEVOIRS?FAITS?/, /^REL$|RELIG|^CATH|CATHOLI|CATECH/, /^LAT$|LATIN/, /^BIL$|BILIN|BILANG/];
+const _optCle = c => String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function _optCorr() { const o = _prefs().codesOptions; return _isPlainObj(o) ? o : {}; }
+// → { etat: 'exacte' | 'reglee' | 'reconnue' | 'nouvelle' | 'ignoree', tag }. Un choix de l'utilisateur prime. PUR.
+function _optDeCode(code) {
+  const k = _optCle(code).slice(0, 6), o = _optCorr(), v = Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null, exacte = tagByAbbr(code) || tagByAbbr(k);
+  if (v === '-') return { etat: 'ignoree', tag: null };
+  if (v === '+') return { etat: exacte ? 'exacte' : 'nouvelle', tag: exacte };
+  if (v && Object.prototype.hasOwnProperty.call(S.tags, v)) return { etat: 'reglee', tag: S.tags[v] };
+  if (exacte) return { etat: 'exacte', tag: exacte };
+  const f = OPT_FAMILLES.find(x => x.test(k)), l = f ? Object.values(S.tags).filter(t => f.test(_optCle(t.abbr)) || f.test(_optCle(t.name))) : [];
+  return l.length === 1 ? { etat: 'reconnue', tag: l[0] } : { etat: 'nouvelle', tag: null };
+}
+// Retient un choix (`null` : l'oublie). Sans pushUndo ni save. ⚠️ Objet remplacé, jamais modifié en place.
+function _optCorrSet(code, v) {
+  const k = _optCle(code).slice(0, 6), o = { ..._optCorr() };
+  if (!k) return;
+  if (v) o[k] = v; else delete o[k];
+  _prefs().codesOptions = Object.keys(o).length ? o : null;
+}
+// L'interprétation proposée à l'import d'une liste : l'habituelle, passée par la correspondance.
+function _optInterp(code) {
+  const it = _impDefaultCodeInterp(code);
+  if (it.kind !== 'tag') return it;
+  const o = _optDeCode(it.abbrs[0]);
+  return o.etat === 'ignoree' ? { kind: 'ignore' } : o.tag ? { kind: 'tag', abbrs: [String(o.tag.abbr).toUpperCase()] } : it;
+}
+// Les corrections faites à la main dans l'aperçu d'une liste sont retenues pour la fois suivante. Sans pushUndo ni save.
+function _optRetenir(codeMap) {
+  for (const [code, it] of Object.entries(codeMap || {})) {
+    const d = _impDefaultCodeInterp(code), l = _impInterpAbbrs(it);
+    if (d.kind !== 'tag' || !it) continue;
+    if (it.kind === 'ignore') _optCorrSet(d.abbrs[0], '-');
+    else if (it.kind === 'tag' && l.length === 1) { const t = tagByAbbr(l[0]); if (t) _optCorrSet(d.abbrs[0], l[0] === d.abbrs[0] ? (OPT_FAMILLES.some(f => f.test(l[0])) ? '+' : null) : t.id); }
+  }
+}
 function _nextTagColor() {
   const used = Object.values(S.tags || {}).map(t => t.color);
   return TAG_COLORS.find(c => !used.includes(c)) || TAG_COLORS[Object.keys(S.tags || {}).length % TAG_COLORS.length];
@@ -5910,6 +5961,7 @@ function createTag(abbr, name, color) {
 function deleteTag(id) {
   if (!S.tags[id]) return;
   delete S.tags[id];
+  for (const [k, v] of Object.entries(_optCorr())) if (v === id) _optCorrSet(k, null);
   for (const stu of Object.values(S.eleves)) {
     if (Array.isArray(stu.tags)) stu.tags = stu.tags.filter(t => t !== id);
   }
@@ -7681,13 +7733,43 @@ function _elevesSansListeHTML() {
 function _mbnOuHTML(k) { return MBN_OU[k] ? `<div class="mbn-ou">📍 <strong>Où le trouver dans Mon Bureau Numérique :</strong> ${MBN_OU[k]}.</div>` : ''; }
 // 🏫 Vie scolaire (v1.100.0) : UNE entrée pour les deux fichiers de MBN — le récapitulatif (PDF) et l'export des
 // observations (tableur). Le contenu du fichier décide de la fenêtre de revue : `mrecap` ou `mobsmbn`.
-const _VIE_CHOIX = (classe, texte) => `<label class="btn ${classe}" style="cursor:pointer">📂 ${texte} <input type="file" accept="application/pdf,.pdf,.xlsx,.ods,.csv,.tsv,.txt" style="display:none" onchange="vieScolaireFichierUI(this)"></label>`;
+const _VIE_CHOIX = (classe, texte) => `<label class="btn ${classe}" style="cursor:pointer">📂 ${texte} <input type="file" multiple accept="application/pdf,.pdf,.xlsx,.ods,.csv,.tsv,.txt" style="display:none" onchange="vieScolaireFichierUI(this)"></label>`;
+// Plusieurs fichiers d'un coup (v1.105.0, demandé) : une FILE, chacun avec sa revue — le suivant dépend de ce que le précédent
+// a ajouté (élèves, observations du PDF que l'export complète). Le PDF d'abord, puis les observations, puis les punitions.
+let _vieFile = null;   // { noms: [nom], k: rang du fichier affiché, reste: [File] } | null
+const _vieSuivants = () => _vieFile ? _vieFile.reste.length : 0;
 async function vieScolaireFichierUI(input) {
-  const f = input?.files?.[0];
-  if (!f) return;
+  const l = [...(input?.files || [])];
+  if (!l.length) return;
   input.value = '';
-  let pdf = /\.pdf$/i.test(f.name);
-  try { if (!pdf) pdf = _pdfLatin1(new Uint8Array(await f.slice(0, 1024).arrayBuffer())).includes('%PDF-'); } catch (_) {}
+  const tri = [];
+  for (const f of l) tri.push({ f, r: await _vieRang(f) });
+  tri.sort((a, b) => a.r - b.r);
+  const file = l.length > 1 ? { noms: tri.map(x => x.f.name), k: 0, reste: tri.slice(1).map(x => x.f) } : null;
+  await _vieOuvrir(tri[0].f, file);
+}
+// PDF 0, observations 1, punitions 2 (d'après le CONTENU ; un fichier illisible passe en dernier et dira pourquoi).
+async function _vieRang(f) {
+  if (await _vieEstPdf(f)) return 0;
+  try { return _punMbnEst(await _tableurLire(f)) ? 2 : 1; } catch (_) { return 3; }
+}
+async function _vieEstPdf(f) {
+  if (/\.pdf$/i.test(f.name)) return true;
+  try { return _pdfLatin1(new Uint8Array(await f.slice(0, 1024).arrayBuffer())).includes('%PDF-'); } catch (_) { return false; }
+}
+// Le fichier suivant de la file (après « Appliquer », ou passé). `file` : celle d'avant la fermeture de la fenêtre.
+function _vieSuite(file) {
+  if (!file || !file.reste.length) return;
+  return _vieOuvrir(file.reste[0], { ...file, k: file.k + 1, reste: file.reste.slice(1) });
+}
+function viePasserUI() { return _vieSuite(_vieFile); }
+function _vieFileHTML() {
+  const q = _vieFile;
+  return q ? `<div class="al rc-file" style="margin-bottom:8px"><strong>Fichier ${q.k + 1} sur ${q.noms.length}</strong> : ${_escName(q.noms[q.k])}${q.reste.length ? ` · ensuite : ${_escName(q.noms.slice(q.k + 1).join(', '))}` : ''}</div>` : '';
+}
+const _viePasserHTML = () => _vieSuivants() ? '<button class="btn btn-g" onclick="viePasserUI()">Passer ce fichier ▸</button>' : '';
+async function _vieOuvrir(f, file) {
+  const pdf = await _vieEstPdf(f);
   // ⚠️ Le tableur est lu AVANT de choisir : l'export des punitions a les mêmes colonnes Élève, Type, Motif et une date,
   // il passait pour des observations (v1.102.0).
   let rows = null, err = null;
@@ -7696,8 +7778,10 @@ async function vieScolaireFichierUI(input) {
   const [voulue, autre] = pdf || pun ? ['mrecap', 'mobsmbn'] : ['mobsmbn', 'mrecap'];
   if (document.getElementById(autre)?.classList.contains('on')) closeMod2(autre);
   const ouvrir = !document.getElementById(voulue)?.classList.contains('on');
-  if (pdf || pun) { if (ouvrir) openRecapImport(); if (pdf) await recapFichier(f); else recapPunitions(f.name, rows); }
-  else { _obsMbnImp = err ? { fichier: f.name, err } : null; if (rows) obsMbnFichier(f.name, rows); else _obsMbnRender(); if (ouvrir) openMod('mobsmbn'); }
+  if ((pdf || pun) && ouvrir) openRecapImport();
+  _vieFile = file || null;   // après les fermetures, qui vident la file
+  if (pdf || pun) { if (pdf) await recapFichier(f); else recapPunitions(f.name, rows); }
+  else { _obsMbnImp = err ? { fichier: f.name, err } : null; if (rows) obsMbnFichier(f.name, rows); else _obsMbnRender(); if (ouvrir) { openMod('mobsmbn'); _modalReturnTo['mobsmbn'] = () => { _vieFile = null; }; } }
 }
 function obsMbnFichier(nom, rows) {
   const lu = _obsMbnLire(rows);
@@ -7754,11 +7838,11 @@ function _obsMbnRender() {
   const cls = getCls();
   if (!box || !cls) return;
   const I = _obsMbnImp;
-  const choix = _VIE_CHOIX('btn-p', 'Choisir le fichier…');
+  const choix = _VIE_CHOIX('btn-p', 'Choisir un ou plusieurs fichiers…');
   const intro = `<div class="tb-hint" style="margin-bottom:10px">Dans Mon Bureau Numérique, l'export des <strong>observations</strong> de la classe (.xlsx) : élève, type, motif, demandeur, date. Elles sont gardées <strong>à part</strong> du relevé du carnet, et comptées à côté de lui. Réimporter le même export n'ajoute que les nouvelles ; une observation déjà lue dans le récapitulatif PDF est reconnue, et complétée (heure, commentaire).</div>`;
-  const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mobsmbn')">Fermer</button></div>`;
+  const fermer = `<div class="ma">${_viePasserHTML()}<button class="btn btn-g" onclick="closeMod2('mobsmbn')">Fermer</button></div>`;
   if (!I) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
-  if (I.err) { box.innerHTML = intro + _mbnOuHTML('observations') + `<div class="al al-w">⚠️ ${_escName(I.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
+  if (I.err) { box.innerHTML = _vieFileHTML() + intro + _mbnOuHTML('observations') + `<div class="al al-w">⚠️ ${_escName(I.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   const L = _obsMbnLignes();
   const bil = _obsMbnBilan(cls, L);
   const nom = sid => { const s = S.eleves[sid]; return s ? `${s.nom} ${s.prenom}` : sid; };
@@ -7778,11 +7862,11 @@ function _obsMbnRender() {
   const nRet = bil.retirables.filter(x => I.retirer.has(x.ev.id)).length;
   const nC = bil.completes.length, n = bil.nouveaux.length + nRet + nC;
   const comp = nC ? `<div class="al" style="margin-top:8px"><strong>${pl(nC, 'observation')}</strong> déjà lue${nC > 1 ? 's' : ''} dans le récapitulatif PDF ${nC > 1 ? 'reçoivent' : 'reçoit'} l'heure et le commentaire de l'export.</div>` : '';
-  box.innerHTML = intro + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(I.fichier)} · ${pl(L.length, 'observation')}${bil.debut ? ` du ${_escName(_fmtDateFr(bil.debut))} au ${_escName(_fmtDateFr(bil.fin))}` : ''} · ${bil.connus} déjà dans l'app · <strong>${pl(bil.nouveaux.length, 'nouvelle')}</strong></div>
+  box.innerHTML = _vieFileHTML() + intro + `<div class="tb-hint" style="margin-bottom:6px">📄 ${_escName(I.fichier)} · ${pl(L.length, 'observation')}${bil.debut ? ` du ${_escName(_fmtDateFr(bil.debut))} au ${_escName(_fmtDateFr(bil.fin))}` : ''} · ${bil.connus} déjà dans l'app · <strong>${pl(bil.nouveaux.length, 'nouvelle')}</strong></div>
     ${I.illisibles?.length ? `<div class="al al-w">⚠️ ${pl(I.illisibles.length, 'ligne')} sans date lisible, écartée${I.illisibles.length > 1 ? 's' : ''} (ligne${I.illisibles.length > 1 ? 's' : ''} ${I.illisibles.join(', ')}).</div>` : ''}
     ${table}${comp}${rat}${ret}
-    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Un autre fichier…')}</span>
-      <button class="btn btn-g" onclick="closeMod2('mobsmbn')">Annuler</button>
+    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Autres fichiers…')}</span>
+      <button class="btn btn-g" onclick="closeMod2('mobsmbn')">${_vieSuivants() ? 'Tout arrêter' : 'Annuler'}</button>${_viePasserHTML()}
       <button class="btn btn-p" onclick="obsMbnAppliquerUI()"${n ? '' : ' disabled'}>✓ ${[bil.nouveaux.length && `Ajouter ${pl(bil.nouveaux.length, 'observation')}`, nC && `compléter ${pl(nC, 'observation')}`, nRet && `retirer ${pl(nRet, 'observation')}`].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase()) || 'Rien à faire'}</button></div>`;
 }
 function obsMbnAppliquerUI() {
@@ -7794,11 +7878,13 @@ function obsMbnAppliquerUI() {
   pushUndo();
   _obsMbnAppliquer(bil.nouveaux, ret, bil.completes);
   save();
+  const file = _vieFile;
   closeMod2('mobsmbn');
   renderCarnets();
   if (document.querySelector('.tab.on')?.id === 'tab-eleves') renderStudents();
   const dit = (n, mot) => n ? `${n} ${mot}${n > 1 ? 's' : ''}` : '';
   toast(`✓ Observations MBN : ${[dit(bil.nouveaux.length, 'ajoutée'), dit(bil.completes.length, 'complétée'), dit(ret.length, 'retirée')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
+  return _vieSuite(file);
 }
 
 // ══ Le RÉCAPITULATIF VIE SCOLAIRE de MBN, en PDF (v1.58.0) ══
@@ -8095,7 +8181,7 @@ function _recapBilan(cls, lu, manuel) {
   const per = lu.periode || null, dans = d => !!per && d >= per.a && d <= per.b;
   const cleObs = e => [e.date, e.motif].map(x => _impNormHeader(String(x || ''))).join('|');
   const obs = { nouveaux: [], connus: 0, retirables: [] }, abs = { nouveaux: [], modifies: [], connus: 0, retirables: [] };
-  const pun = [], fiche = [], diff = [];
+  const pun = [], fiche = [], diff = [], codes = new Map();   // codes : code du fichier → nombre d'élèves
   for (const sid of sids) {
     const lignes = L.filter(l => l.sid === sid), stu = S.eleves[sid] || {};
     const dispo = new Map();
@@ -8143,14 +8229,18 @@ function _recapBilan(cls, lu, manuel) {
     const interp = (l.groupes || []).map(c => _impDefaultCodeInterp(_impStripClassPrefix(c)));
     const g = interp.find(i => i.kind === 'grp');
     champ('groupe', 'Groupe', g ? g.n : null, g ? `G${g.n}` : '', v => `G${v}`);
-    const abbrs = [...new Set(interp.filter(i => i.kind === 'tag').flatMap(i => i.abbrs))];
+    const lus = [...new Set(interp.filter(i => i.kind === 'tag').flatMap(i => i.abbrs))];
+    for (const c of lus) codes.set(c, (codes.get(c) || 0) + 1);
+    // « CATHO » et REL sont la même option : on compare après la correspondance (v1.105.0).
+    const abbrs = [...new Set(lus.map(c => [c, _optDeCode(c)]).filter(([, o]) => o.etat !== 'ignoree').map(([c, o]) => o.tag ? o.tag.abbr : c))];
     champ('tags', 'Options', abbrs.length ? abbrs : null, abbrs.join(', '));
     // L'élève a déjà des options : on propose d'AJOUTER celles qui manquent, jamais d'en retirer.
     const manque = vide(stu.tags) ? [] : abbrs.filter(a => { const t = tagByAbbr(a); return !t || !stu.tags.includes(t.id); });
     if (manque.length) diff.push({ sid, champ: 'tags', label: 'Options', avant: stu.tags, apres: manque, texte: `+ ${manque.join(', ')}`,
       avantTexte: stu.tags.map(id => S.tags[id]?.abbr).filter(Boolean).join(', '), cle: `${sid}|tags` });
   }
-  return { obs, abs, pun, fiche, diff, eleves, photos: _recapPhotos(_recapRattache(cls, lu, manuel)), sids };
+  const options = [...codes].map(([code, n]) => { const o = _optDeCode(code); return { code, n, etat: o.etat, tag: o.tag ? o.tag.id : null }; }).sort((a, b) => a.code.localeCompare(b.code));
+  return { obs, abs, pun, fiche, diff, options, eleves, photos: _recapPhotos(_recapRattache(cls, lu, manuel)), sids };
 }
 // Sans pushUndo ni save. `choix` : { obs, abs (bool), retObs, retAbs (Set d'ids), pun, fiche (Set de clés) }.
 // Les élèves à ajouter sont créés d'abord ; `n.ids` = id provisoire (« +page ») → id de l'élève créé.
@@ -8200,7 +8290,7 @@ function openRecapImport() {
   _recapFermer();
   _recapRender();
   openMod('mrecap');
-  _modalReturnTo['mrecap'] = _recapFermer;
+  _modalReturnTo['mrecap'] = () => { _recapFermer(); _vieFile = null; };
 }
 // La classe lue dans le PDF n'est pas la classe ouverte : { label } à signaler, sinon null. PUR.
 function _recapAutreClasse(cls, lu) {
@@ -8233,6 +8323,7 @@ function recapUI(quoi, cle, on) {
   else if (quoi === 'retObs' || quoi === 'retAbs') { if (on) _recap[quoi].add(cle); else _recap[quoi].delete(cle); }
   else if (quoi === 'pun' || quoi === 'fiche') { const set = _recap[quoi + 'Off']; if (on) set.delete(cle); else set.add(cle); }
   else if (quoi === 'diff') { if (on) _recap.diffOn.add(cle); else _recap.diffOn.delete(cle); }
+  else if (quoi === 'option') { pushUndo(); _optCorrSet(cle, on); if (!_undoSiRien()) save(); }
   else if (quoi === 'photo') _recap.photo[cle] = !!on;
   else if (quoi === 'photosTout') { for (const x of _recapBilan(getCls(), _recap.lu, _recap.manuel).photos.items) _recap.photo[x.page] = !!on; }
   else if (quoi === 'rattacher') _recap.manuel[cle] = on || '';
@@ -8271,15 +8362,15 @@ function _recapRender() {
   const box = document.getElementById('mrecap-body'), cls = getCls();
   if (!box || !cls) return;
   const R = _recap;
-  const choix = _VIE_CHOIX('btn-p', 'Choisir le fichier (PDF ou Excel)…');
-  const intro = R?.lu ? '' : `<div class="tb-hint" style="margin-bottom:6px">Trois fichiers de Mon Bureau Numérique, l'app reconnaît lequel :</div>
+  const choix = _VIE_CHOIX('btn-p', 'Choisir un ou plusieurs fichiers (PDF, Excel)…');
+  const intro = R?.lu ? '' : `<div class="tb-hint" style="margin-bottom:6px">Trois fichiers de Mon Bureau Numérique, à choisir ensemble ou un par un ; l'app les reconnaît :</div>
     <ul style="margin:0 0 8px;padding-left:20px"><li>le <strong>récapitulatif vie scolaire</strong> de la classe (<strong>PDF</strong>, une page par élève) : observations, punitions (rangées en incidents), absences et retards, <strong>photos</strong>, et l'identité des élèves — nom, prénom, naissance, options, groupe, régimes. Un élève absent de la classe peut y être ajouté.${_mbnOuHTML('recap')}</li>
     <li>l'<strong>export des observations</strong> (<strong>Excel</strong>) : les observations seules, avec leur heure et leur commentaire.${_mbnOuHTML('observations')}</li>
     <li>l'<strong>export des punitions</strong> (<strong>Excel</strong>) : rangées en incidents, avec la date de la retenue, si elle a été faite et le commentaire.${_mbnOuHTML('punitions')}</li></ul>
-    <div class="tb-hint" style="margin-bottom:10px">Le fichier est lu sur cet ordinateur ; rien n'est appliqué avant que vous ne validiez, et Ctrl+Z défait tout sauf les photos (ce sont des fichiers).</div>`;
-  const fermer = `<div class="ma"><button class="btn btn-g" onclick="closeMod2('mrecap')">Fermer</button></div>`;
+    <div class="tb-hint" style="margin-bottom:10px">Les fichiers sont lus sur cet ordinateur, chacun a sa vérification ; rien n'est appliqué avant que vous ne validiez, et Ctrl+Z défait tout sauf les photos (ce sont des fichiers).</div>`;
+  const fermer = `<div class="ma">${_viePasserHTML()}<button class="btn btn-g" onclick="closeMod2('mrecap')">Fermer</button></div>`;
   if (!R) { box.innerHTML = intro + `<div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
-  if (R.err) { box.innerHTML = intro + `<div class="al al-w">⚠️ ${_escName(R.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
+  if (R.err) { box.innerHTML = _vieFileHTML() + intro + `<div class="al al-w">⚠️ ${_escName(R.err)}</div><div class="ma" style="justify-content:flex-start">${choix}</div>` + fermer; return; }
   const bil = _recapBilan(cls, R.lu, R.manuel), C = _recapChoix(bil);
   const nom = sid => { const s = S.eleves[sid] || bil.eleves.find(e => e.sid === sid); return s ? `${s.nom} ${s.prenom}` : sid; };
   const per = R.lu.periode;
@@ -8326,6 +8417,14 @@ function _recapRender() {
       + liste(bil.abs.modifies, m => `<div>${_escName(nom(m.sid))} · ${_escName(_absMbnTexte(m.avant))} → <strong>${_escName(_absMbnTexte(m.apres))}</strong></div>`)
     : `<p class="tb-hint">Rien de nouveau${bil.abs.connus ? ` (${bil.abs.connus} déjà à jour)` : ''}.</p>`}${bil.abs.retirables.length
     ? `<div class="al" style="margin-top:6px">${bil.abs.retirables.length} absence${bil.abs.retirables.length > 1 ? 's' : ''} ou retard${bil.abs.retirables.length > 1 ? 's' : ''} de l'app, dans la période, n'y ${bil.abs.retirables.length > 1 ? 'figurent' : 'figure'} pas. Rien n'est retiré sans être coché :${liste(bil.abs.retirables, x => ck('retAbs', x.ev.id, R.retAbs.has(x.ev.id), `${_escName(nom(x.sid))} · ${_escName(_absMbnTexte(x.ev))}`))}</div>` : ''}</section>`);
+  // Options : ce que MBN écrit, ce que l'app utilise (v1.105.0) — seulement les codes qui ne sont pas écrits pareil
+  const autres = bil.options.filter(o => o.etat !== 'exacte' || Object.prototype.hasOwnProperty.call(_optCorr(), o.code));
+  if (!PUN && autres.length) {
+    const cat = Object.values(S.tags).sort((a, b) => String(a.abbr).localeCompare(String(b.abbr), 'fr'));
+    const dit = { reconnue: 'reconnue par l\'app', reglee: 'votre choix, retenu', nouvelle: 'pas dans vos options', ignoree: 'votre choix, retenu', exacte: 'votre choix, retenu' };
+    blocs.push(`<section class="rc-sec"><h3>🏷 Options écrites autrement <span class="tb-hint">— à gauche MBN, à droite l'app ; retenu pour les prochains imports</span></h3><div class="rc-opt">${autres.map(o => `<span><strong>${_escName(o.code)}</strong> <span class="tb-hint">${_pl(o.n, 'élève')}</span></span><select onchange="recapUI('option', '${_escJsAttr(o.code)}', this.value)" aria-label="${_escAttr(o.code)} correspond à">
+      ${cat.filter(t => _optCle(t.abbr) !== o.code).map(t => `<option value="${_escAttr(t.id)}"${o.tag === t.id ? ' selected' : ''}>= ${_escName(t.abbr)}${t.name && t.name !== t.abbr ? ` (${_escName(t.name)})` : ''}</option>`).join('')}<option value="+"${o.etat === 'nouvelle' || o.etat === 'exacte' ? ' selected' : ''}>une option à part : ${_escName(o.code)}</option><option value="-"${o.etat === 'ignoree' ? ' selected' : ''}>ne pas importer</option></select><span class="tb-hint">${dit[o.etat]}</span>`).join('')}</div></section>`);
+  }
   // Fiche
   if (!PUN || bil.fiche.length) blocs.push(`<section class="rc-sec"><h3>🪪 Compléter les fiches <span class="tb-hint">— seulement ce qui est vide dans l'app</span></h3>${bil.fiche.length
     ? liste(bil.fiche, f => ck('fiche', f.cle, C.fiche.has(f.cle), `${_escName(nom(f.sid))} · ${_escName(f.label)} : <strong>${_escName(f.texte)}</strong>${f.champ === 'tags' ? ` <span class="tb-hint">(${f.apres.filter(a => !tagByAbbr(a)).length ? 'les options inconnues seront ajoutées au catalogue' : 'options déjà au catalogue'})</span>` : ''}`))
@@ -8340,11 +8439,11 @@ function _recapRender() {
     ${P.defaut ? `<p class="tb-hint">${_pl(P.defaut, 'page')} avec la même image pour plusieurs élèves (sans doute la silhouette par défaut) : non reprise.</p>` : ''}${P.illisibles ? `<p class="tb-hint">${_pl(P.illisibles, 'photo')} illisible${P.illisibles > 1 ? 's' : ''}.</p>` : ''}</section>`);
   const nPh = C.photos.length, n = _recapPrevu(bil, C) + nPh;
   const haut = box.querySelector('.rc-body')?.scrollTop || 0;   // cocher une case ne renvoie pas la liste en haut
-  box.innerHTML = intro + `<div class="tb-hint" style="margin-bottom:8px">📄 ${_escName(R.fichier)} · ${_pl(R.lu.eleves.length, 'élève')} lu${R.lu.eleves.length > 1 ? 's' : ''}${per ? ` · évènements du ${_escName(_fmtDateFr(per.a))} au ${_escName(_fmtDateFr(per.b))}` : ''}${(t => t ? ` · ⚠️ ${_pl(t, 'ligne')} illisible${t > 1 ? 's' : ''}, écartée${t > 1 ? 's' : ''}` : '')(R.lu.eleves.reduce((a, e) => a + e.illisibles, 0))}</div>
+  box.innerHTML = _vieFileHTML() + intro + `<div class="tb-hint" style="margin-bottom:8px">📄 ${_escName(R.fichier)} · ${_pl(R.lu.eleves.length, 'élève')} lu${R.lu.eleves.length > 1 ? 's' : ''}${per ? ` · évènements du ${_escName(_fmtDateFr(per.a))} au ${_escName(_fmtDateFr(per.b))}` : ''}${(t => t ? ` · ⚠️ ${_pl(t, 'ligne')} illisible${t > 1 ? 's' : ''}, écartée${t > 1 ? 's' : ''}` : '')(R.lu.eleves.reduce((a, e) => a + e.illisibles, 0))}</div>
     <div class="rc-body">${blocs.join('')}</div>
-    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Un autre fichier…')}</span>
-      <button class="btn btn-g" onclick="closeMod2('mrecap')">Annuler</button>
-      <button class="btn btn-p" onclick="recapAppliquerUI()"${n ? '' : ' disabled'}>${n ? '✓ Appliquer' : 'Rien à faire'}</button></div>`;
+    <div class="ma" style="flex-wrap:wrap"><span style="margin-right:auto">${_VIE_CHOIX('btn-g', 'Autres fichiers…')}</span>
+      <button class="btn btn-g" onclick="closeMod2('mrecap')">${_vieSuivants() ? 'Tout arrêter' : 'Annuler'}</button>${_viePasserHTML()}
+      <button class="btn btn-p" onclick="recapAppliquerUI()"${n ? '' : ' disabled'}>${n ? (_vieSuivants() ? '✓ Appliquer, puis le suivant' : '✓ Appliquer') : 'Rien à faire'}</button></div>`;
   const rb = box.querySelector('.rc-body'); if (rb && haut) rb.scrollTop = haut;
 }
 function recapAppliquerUI() {
@@ -8357,6 +8456,7 @@ function recapAppliquerUI() {
   if (nDon) { pushUndo(); n = _recapAppliquer(bil, C); save(); }
   const vrai = sid => n?.ids.get(sid) || sid;
   const photos = C.photos.map(x => ({ ...x, sid: vrai(x.sid) })), forcees = new Set(C.photos.filter(x => _recap.photo[x.page] === true && _photoHas(x.sid)).map(x => x.sid));
+  const file = _vieFile;
   closeMod2('mrecap');
   if (nDon) {
     if (n.eleves) refreshSelector();
@@ -8367,9 +8467,11 @@ function recapAppliquerUI() {
       n.fiche && `${_pl(n.fiche, 'information')} de fiche`, (n.retObs + n.retAbs) && _pl(n.retObs + n.retAbs, 'retrait')].filter(Boolean).join(', ')} — Ctrl+Z pour annuler.`);
   }
   if (photos.length) return _recapPhotosEcrire(photos, forcees).then(r => {
-    if (!r) return appAlert('Photos non enregistrées', `L'autorisation d'écrire dans le dossier des pièces jointes n'a pas été accordée.${nDon ? ' Le reste de l\'import est fait.' : ''}`, 'error');
+    if (!r) return appAlert('Photos non enregistrées', `L'autorisation d'écrire dans le dossier des pièces jointes n'a pas été accordée.${nDon ? ' Le reste de l\'import est fait.' : ''}`, 'error').then(() => _vieSuite(file));
     toast(`📷 ${_pl(r.ok, 'photo')} enregistrée${r.ok > 1 ? 's' : ''}${r.gardees ? `, ${r.gardees} déjà là, gardée${r.gardees > 1 ? 's' : ''}` : ''}${r.ko ? `, ${r.ko} en échec (voir la console)` : ''}.`, r.ko ? 'warn' : undefined);
+    return _vieSuite(file);
   });
+  return _vieSuite(file);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15407,10 +15509,11 @@ function _tagsTableHTML() {
   const count = {};
   for (const s of Object.values(S.eleves)) for (const t of (s.tags || [])) count[t] = (count[t] || 0) + 1;
   return `<div class="rel-wrap"><table class="dt">
-    <thead><tr><th>Code</th><th>Nom complet</th><th>Couleur</th><th style="text-align:right">Élèves</th><th style="cursor:default"></th></tr></thead>
+    <thead><tr><th>Code</th><th>Nom complet</th><th title="Ce que Mon Bureau Numérique ou Pronote écrit pour cette option">Écrite aussi</th><th>Couleur</th><th style="text-align:right">Élèves</th><th style="cursor:default"></th></tr></thead>
     <tbody>${list.map(t => `<tr>
       <td>${_tagBadgeHTML(t)}</td>
       <td>${_escName(t.name || '')}</td>
+      <td><input type="text" value="${_escAttr(Object.entries(_optCorr()).filter(([, v]) => v === t.id).map(([k]) => k).sort().join(', '))}" maxlength="80" aria-label="Autres écritures de ${_escAttr(t.abbr)}" title="Les codes de MBN ou de Pronote pour cette option, séparés par des virgules (préfixe de classe et suite du code inutiles : « 5DE-CATHO » → CATHO)" style="width:120px;font-family:var(--font-mono);text-transform:uppercase" onchange="tagSetCodes('${_escJsAttr(t.id)}',this.value)"></td>
       <td><input type="color" value="${_escAttr(_safeColor(t.color))}" onchange="tagSetColor('${_escJsAttr(t.id)}',this.value)" title="Couleur de la pastille — l'encre est recalculée pour rester lisible" style="width:44px;height:26px;padding:1px;cursor:pointer"></td>
       <td style="text-align:right">${count[t.id] || 0}</td>
       <td style="white-space:nowrap">
@@ -15449,6 +15552,16 @@ function tagRename(tid) {
     title: '✏️ Nom de l\'option', label: `Nom complet de « ${t.abbr} »`, value: t.name || '', maxlength: 40,
     onOk: v => { pushUndo(); t.name = v; if (_undoSiRien()) return; save(); _tagsRefresh(); },   // même nom : pas de cran vide
   });
+}
+// Les autres écritures d'une option. Un code déjà pris par une autre option change d'option.
+function tagSetCodes(tid, texte) {
+  if (!S.tags[tid]) return;
+  pushUndo();
+  for (const [k, v] of Object.entries(_optCorr())) if (v === tid) _optCorrSet(k, null);
+  for (const c of String(texte || '').split(/[\s,;]+/)) { const d = _impDefaultCodeInterp(_impStripClassPrefix(c)), k = d.kind === 'tag' ? _optCle(d.abbrs[0]) : ''; if (k && k !== _optCle(S.tags[tid].abbr)) _optCorrSet(k, tid); }
+  if (_undoSiRien()) return _tagsRefresh();
+  save();
+  _tagsRefresh();
 }
 function tagSetColor(tid, color) {
   const t = S.tags[tid];
@@ -15889,7 +16002,7 @@ function _impAnalyze(text, opts) {
   const codeMap = opts.codeMap || {};
   const codesSeen = {}; // CODE → { count, interp, raw:Set }
   const interpOf = code => {
-    if (!codesSeen[code]) codesSeen[code] = { count: 0, interp: codeMap[code] || _impDefaultCodeInterp(code), raw: new Set() };
+    if (!codesSeen[code]) codesSeen[code] = { count: 0, interp: codeMap[code] || _optInterp(code), raw: new Set() };
     return codesSeen[code];
   };
   const createClasses = opts.createClasses !== false;
@@ -16148,7 +16261,7 @@ function _impRenderCodes(res) {
       <td style="padding:2px 6px;white-space:nowrap">${abbrCell}</td>
     </tr>`;
   }).join('');
-  box.innerHTML = `<div class="tb-hint" style="margin:6px 0 2px">Codes de groupes rencontrés — <code>GP1</code>/<code>GP2</code> font le groupe, le reste devient une option (préfixe de classe retiré). Corrigez l'interprétation ou le code de l'option (plusieurs possibles, séparés par un espace ; ✚ = option qui sera créée) :</div>
+  box.innerHTML = `<div class="tb-hint" style="margin:6px 0 2px">Codes de groupes rencontrés — <code>GP1</code>/<code>GP2</code> font le groupe, le reste devient une option (préfixe de classe retiré). Corrigez l'interprétation ou le code de l'option (plusieurs possibles, séparés par un espace ; ✚ = option qui sera créée). Vos corrections sont retenues pour la fois suivante :</div>
     <div id="imp-codes-scroll" style="max-height:170px;overflow:auto;border:1px solid var(--rule-line);border-radius:3px;background:var(--paper)">
       <table style="border-collapse:collapse;font-size:.86em;width:100%">
         <thead style="position:sticky;top:0;background:var(--paper-warm)"><tr>
@@ -16348,6 +16461,7 @@ function importStudents() {
     n++;
   }
 
+  _optRetenir(_imp.codeMap);
   document.getElementById('imp-txt').value = '';
   _imp = { sig: '', mapping: null, header: null, codeMap: {}, timer: null, result: null };
   closeMod2('mi');
